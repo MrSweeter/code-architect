@@ -4,9 +4,35 @@ import { eraForCommits } from '../formulas';
 import type { EraDef, EraId, GameState } from '../types';
 import type { EngineContext } from './context';
 
-/** A release is named after the era it completes: leaving era 1 ships v1.0, the Singularity is v4.0. */
+export interface Version {
+    major: number;
+    minor: number;
+    patch: number;
+}
+
+/** A release is named after the era it completes: leaving era 1 ships v1.0.0, the Singularity is v4.0.0. */
 export function releaseVersion(completedEra: EraId): string {
-    return `v${completedEra}.0`;
+    return formatVersion({ major: completedEra, minor: 0, patch: 0 });
+}
+
+export function formatVersion({ major, minor, patch }: Version): string {
+    return `v${major}.${minor}.${patch}`;
+}
+
+/**
+ * The game's own version, flavour only. MAJOR counts releases shipped (era 1 plays as v0.x.y),
+ * MINOR the Refactors since the last release, PATCH the bugs patched this run. It never goes
+ * backward: each part only resets when the part above it goes up.
+ */
+export function currentVersion(state: GameState): Version {
+    const major = state.singularityAt === null ? state.era - 1 : state.era;
+    return { major, minor: state.eraRefactors, patch: state.runPatches };
+}
+
+/** The tag the next Refactor will create. */
+export function nextMinorVersion(state: GameState): string {
+    const { major, minor } = currentVersion(state);
+    return formatVersion({ major, minor: minor + 1, patch: 0 });
 }
 
 /** Adds earned Commits and announces the next release when they unlock it. */
@@ -46,6 +72,8 @@ export function shipRelease(state: GameState, ctx: EngineContext): boolean {
     }
     state.money -= next.releaseCost;
     state.era = next.id;
+    state.eraRefactors = 0;
+    state.runPatches = 0;
     ctx.emit({ type: 'released', era: next.id });
     return true;
 }
@@ -69,6 +97,8 @@ export function reachSingularity(state: GameState, ctx: EngineContext): boolean 
     }
     state.money -= BALANCE.singularityCost;
     state.singularityAt = state.stats.playSeconds;
+    state.eraRefactors = 0;
+    state.runPatches = 0;
     ctx.emit({ type: 'singularity', playSeconds: state.singularityAt });
     return true;
 }

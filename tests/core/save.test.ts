@@ -58,7 +58,17 @@ describe('save', () => {
 
     it('migrates a v1 save: the era it had reached becomes the stored era', () => {
         const restored = deserializeState(JSON.stringify({ version: 1, lifetimeCommits: 150, commits: 20 }), NOW);
-        expect(restored).toMatchObject({ version: 2, era: 3, lifetimeCommits: 150, singularityAt: null });
+        expect(restored).toMatchObject({ version: 3, era: 3, lifetimeCommits: 150, singularityAt: null });
+    });
+
+    it('migrates a v2 save: the version counters start at 0', () => {
+        const restored = deserializeState(JSON.stringify({ version: 2, era: 2, refactorCount: 14 }), NOW);
+        expect(restored).toMatchObject({ version: 3, era: 2, refactorCount: 14, eraRefactors: 0, runPatches: 0 });
+    });
+
+    it('repairs damaged version counters', () => {
+        const restored = deserializeState(JSON.stringify({ version: 3, eraRefactors: 'x', runPatches: -2 }), NOW);
+        expect(restored).toMatchObject({ eraRefactors: 0, runPatches: 0 });
     });
 
     it('rejects garbage and saves from a newer game', () => {

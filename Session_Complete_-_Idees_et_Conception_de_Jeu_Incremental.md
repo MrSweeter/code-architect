@@ -58,8 +58,9 @@ Le jeu évolue visuellement en fonction du total de Commits gagnés au fil des R
 * **Ce qui est réinitialisé :** L'argent, les instructions du script et leurs niveaux (sauf la part conservée par *Héritage de Code*), la RAM occupée.
 * **La monnaie de prestige :** Les **Commits Git**, calculés à partir de l'argent généré pendant la partie en cours (voir formules, Partie 4 §6).
 * **Double rôle des Commits :** Les Commits **non dépensés** augmentent les gains de +20 % x (Commits)^0,65 (100 Commits = +400 %). Dépenser des Commits dans l'arbre Git réduit donc ce bonus passif : c'est un arbitrage volontaire.
-* **Releases et changement d'ère :** Aucune ère ne change d'elle-même. Le **total de Commits gagnés** (jamais réduit par les dépenses) débloque la **release** de l'ère en cours, nommée d'après l'ère qu'elle termine : `v1.0` termine l'Ère 1, `v2.0` l'Ère 2, `v3.0` l'Ère 3. Le joueur la livre (`git tag v1.0 && deploy --prod`) avec l'argent de la partie en cours ; rien n'est réinitialisé, et l'ère suivante s'ouvre avec ses instructions et sa RAM.
-* **Fin du jeu, la Singularité :** En Ère 4, la dernière release est `git tag v4.0 && ai.rewrite(self)` : l'IA réécrit son propre code. Un écran de fin affiche les statistiques de la partie, puis le jeu continue sans limite.
+* **Releases et changement d'ère :** Aucune ère ne change d'elle-même. Le **total de Commits gagnés** (jamais réduit par les dépenses) débloque la **release** de l'ère en cours, nommée d'après l'ère qu'elle termine : `v1.0.0` termine l'Ère 1, `v2.0.0` l'Ère 2, `v3.0.0` l'Ère 3. Le joueur la livre (`git tag v1.0.0 && deploy --prod`) avec l'argent de la partie en cours ; rien n'est réinitialisé, et l'ère suivante s'ouvre avec ses instructions et sa RAM.
+* **Fin du jeu, la Singularité :** En Ère 4, la dernière release est `git tag v4.0.0 && ai.rewrite(self)` : l'IA réécrit son propre code. Un écran de fin affiche les statistiques de la partie, puis le jeu continue sans limite.
+* **Version du jeu (cosmétique) :** Le jeu affiche sa propre version `vMAJEUR.MINEUR.PATCH`. MAJEUR = releases livrées (l'Ère 1 se joue en `v0.x.y`) ; MINEUR = Refactorings depuis la dernière release (remis à 0 à chaque release et à la Singularité) ; PATCH = bugs patchés pendant la partie en cours, à la main ou par le Garbage Collector (remis à 0 à chaque Refactoring). Chaque partie ne revient à 0 que quand la partie au-dessus augmente : la version ne recule jamais. Elle ne modifie aucun chiffre du jeu ; elle s'affiche dans la barre d'état, sur le bouton de Refactoring (`git tag v0.4.0`) et dans la console.
 * **Les améliorations permanentes (L'Arbre de Compétences Git, détail en Partie 4 §5) :**
   * **Compilation JIT :** Augmente la vitesse d'exécution globale de +25 % par niveau (additif).
   * **Garbage Collector (Ramasse-miettes) :** Patche automatiquement les bugs et en récupère une partie de la récompense.
@@ -145,9 +146,9 @@ L'artboard actuel présente l'évolution visuelle sur 3 écrans côte à côte :
 | ID | Nom de l'Ère | Ouverte par (Commits gagnés, prix de la release) | RAM de base | Palette & Style UI | Mécanique exclusive |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `era_1` | **1970s Terminal** | Début du jeu | 4 (4 KB) | Fond `#0a140a`, texte `#33ff33`, police monospace, effet CRT. | Saisie manuelle, RAM juste suffisante pour les 4 instructions de l'ère. |
-| `era_2` | **2000s Dark IDE** | `v1.0` : 10 Commits, 25 k$ | 12 (12 MB) | Fond `#1e1e1e`, coloration syntaxique, onglets de fichiers. | Onglets multiples (`main.js`, `utils.js`) et apparition des Bugs. |
-| `era_3` | **Cloud & Big Data** | `v2.0` : 100 Commits, 25 M$ | 26 (26 GB) | Fond `#0f172a`, accents cyan, dashboards et graphiques temps réel. | Threads parallèles, serveurs cloud, attaques DDoS. |
-| `era_4` | **Quantique** | `v3.0` : 1 000 Commits, 25 Md$ | 44 (44 TB) | Fond `#0b0420`, néons violet/magenta, géométrie abstraite. | Qubits, superposition et intrication. |
+| `era_2` | **2000s Dark IDE** | `v1.0.0` : 10 Commits, 25 k$ | 12 (12 MB) | Fond `#1e1e1e`, coloration syntaxique, onglets de fichiers. | Onglets multiples (`main.js`, `utils.js`) et apparition des Bugs. |
+| `era_3` | **Cloud & Big Data** | `v2.0.0` : 100 Commits, 25 M$ | 26 (26 GB) | Fond `#0f172a`, accents cyan, dashboards et graphiques temps réel. | Threads parallèles, serveurs cloud, attaques DDoS. |
+| `era_4` | **Quantique** | `v3.0.0` : 1 000 Commits, 25 Md$ | 44 (44 TB) | Fond `#0b0420`, néons violet/magenta, géométrie abstraite. | Qubits, superposition et intrication. |
 
 La RAM de base de chaque ère (Ères 2 à 4) est volontairement inférieure à la RAM requise. Le joueur choisit quelles instructions installer, ou investit dans *Extension Mémoire* (+2 slots/niv) pour tout faire tenir. Il faut 2 niveaux d'extension en Ère 2, 4 en Ère 3 et 7 en Ère 4.
 
@@ -285,7 +286,7 @@ Notation : $n_{\text{id}}$ = niveau de l'amélioration `id`. Le palier (*milesto
 ### 3. Résumé Chiffré
 * **Nombre total de niveaux achetables (hors infinis) :** **884 niveaux** cumulés (4 uniques + 100 + 250 + 50 + 3 x 15 + 20 + 25 + 50 + 25 + 250 + 50 + 5 + 10). Les plafonds de 250 (`var_mult`, `jit_compiler`) sont théoriques : leurs coûts exponentiels les rendent inatteignables en 2 à 4 h.
 * **Paliers de maîtrise (*Milestones*) :** Tous les **25 niveaux** de `var_x`, un **bonus x1,75** automatique est accordé sur cette ligne de code. Les paliers x2 sur `var_mult` et `sleep_time` ont été retirés : ils faisaient croître le revenu plus vite que les coûts.
-* **Validé par simulation** (`npm run sim`, 6 profils de bots) : un joueur actif livre `v1.0` en ~13 min, `v2.0` en ~1 h, `v3.0` en ~2 h 15 et atteint la Singularité en ~2 h 30 ; un joueur occasionnel l'atteint en ~3 h 45, un joueur inactif ouvre l'Ère 4 en ~5 h 20.
+* **Validé par simulation** (`npm run sim`, 6 profils de bots) : un joueur actif livre `v1.0.0` en ~13 min, `v2.0.0` en ~1 h, `v3.0.0` en ~2 h 15 et atteint la Singularité en ~2 h 30 ; un joueur occasionnel l'atteint en ~3 h 45, un joueur inactif ouvre l'Ère 4 en ~5 h 20.
 
 ---
 
@@ -294,7 +295,7 @@ Notation : $n_{\text{id}}$ = niveau de l'amélioration `id`. Le palier (*milesto
 | Sujet | Décision |
 | :--- | :--- |
 | Nombre d'ères | 4 ères (Terminal, Dark IDE, Cloud, Quantique). L'artboard reste à scinder. |
-| Seuils d'ères | 10 / 100 / 1 000 Commits **gagnés au total** débloquent les releases `v1.0` / `v2.0` / `v3.0` (25 k$ / 25 M$ / 25 Md$) ; l'ère ne change qu'à la livraison. |
+| Seuils d'ères | 10 / 100 / 1 000 Commits **gagnés au total** débloquent les releases `v1.0.0` / `v2.0.0` / `v3.0.0` (25 k$ / 25 M$ / 25 Md$) ; l'ère ne change qu'à la livraison. |
 | Commits | +20 % x (Commits **non dépensés**)^0,65 : dépenser dans l'arbre Git est un arbitrage. |
 | `quantum_sup` | Le x1 000 fixe remplace le carré (X²), qui faisait exploser l'économie. |
 | Héritage de Code | Renommé `code_legacy` (ex-`starting_ram`), plafonné à 5 niveaux (50 %). |
@@ -305,4 +306,5 @@ Notation : $n_{\text{id}}$ = niveau de l'amélioration `id`. Le palier (*milesto
 | Formule de coût | $C_{\text{base}} \times \text{mult}^n$ avec le multiplicateur propre à chaque amélioration. |
 | Exemple de critique | `gain *= 10` sur le cycle, au lieu de `money *= 5` sur le solde total. |
 | Équilibrage (v3) | Mesuré au simulateur : paliers x1,75 sur `var_x` seul, `sleep_time` x0,95, bonus de Commits +20 % x Commits^0,65, Refactoring en racine cubique (diviseur 400), coûts de l'Ère 2 et multiplicateurs relevés. |
-| Fin du jeu | La Singularité (`git tag v4.0 && ai.rewrite(self)`, 1e18 $ en une partie d'Ère 4), écran de fin, puis jeu sans fin. |
+| Fin du jeu | La Singularité (`git tag v4.0.0 && ai.rewrite(self)`, 1e18 $ en une partie d'Ère 4), écran de fin, puis jeu sans fin. |
+| Version du jeu | `vMAJEUR.MINEUR.PATCH`, cosmétique : releases livrées, Refactorings depuis la dernière release, bugs patchés dans la partie en cours. Ne recule jamais. |

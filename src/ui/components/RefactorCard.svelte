@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { nextRelease, releaseBlocker, releaseVersion } from '../../core/engine/release';
+    import { nextMinorVersion, nextRelease, releaseBlocker, releaseVersion } from '../../core/engine/release';
     import { legacyKeepShare, moneyForCommits, prestigeGain } from '../../core/formulas';
     import type { GameState } from '../../core/types';
     import type { Formatter } from '../lib/formatter';
@@ -61,7 +61,7 @@
         </div>
     {:else}
         <Button variant="primary" disabled={gain < 1} onclick={() => (confirming = true)}>
-            <code>{fmt.t('refactor.button')}</code>
+            <code>{fmt.t('refactor.button', { version: nextMinorVersion(state) })}</code>
         </Button>
     {/if}
 </section>

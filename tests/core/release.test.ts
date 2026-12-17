@@ -1,20 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../../src/core/data/balance';
 import { ERAS } from '../../src/core/data/eras';
+import { patchAnomaly } from '../../src/core/engine/anomalies';
+import { refactor } from '../../src/core/engine/prestige';
 import {
+    currentVersion,
     earnCommits,
+    formatVersion,
+    nextMinorVersion,
     reachSingularity,
     releaseBlocker,
     releaseVersion,
     shipRelease,
     singularityBlocker,
 } from '../../src/core/engine/release';
+import type { GameState } from '../../src/core/types';
 import { makeContext, makeState } from '../helpers';
 
 describe('releases', () => {
     it('are named after the era they complete', () => {
-        expect(releaseVersion(1)).toBe('v1.0');
-        expect(releaseVersion(4)).toBe('v4.0');
+        expect(releaseVersion(1)).toBe('v1.0.0');
+        expect(releaseVersion(4)).toBe('v4.0.0');
     });
 
     it('never change era by themselves: Commits unlock a release, the run money pays it', () => {
@@ -76,5 +82,83 @@ describe('singularity', () => {
         expect(ctx.events).toEqual([{ type: 'singularity', playSeconds: 9180 }]);
         expect(reachSingularity(state, ctx)).toBe(false);
         expect(singularityBlocker(state)).toBe('done');
+    });
+});
+
+describe('version', () => {
+    const version = (state: GameState) => formatVersion(currentVersion(state));
+
+    function spawnAndPatch(state: GameState, ctx: ReturnType<typeof makeContext>) {
+        const uid = state.nextAnomalyUid++;
+        state.anomalies.push({ uid, kind: 'mem_leak', spawnedAt: 0, expiresAt: 20, autoPatchAt: null, lockedSlots: 0 });
+        expect(patchAnomaly(state, uid, ctx)).toBe(true);
+    }
+
+    function refactorOnce(state: GameState, ctx: ReturnType<typeof makeContext>) {
+        state.runMoneyEarned = 4e5;
+        expect(refactor(state, ctx)).toBeGreaterThan(0);
+    }
+
+    it('starts at v0.0.0: era 1 is still in development', () => {
+        expect(version(makeState())).toBe('v0.0.0');
+    });
+
+    it('bumps PATCH per bug patched, MINOR per Refactor, MAJOR per release', () => {
+        const state = makeState();
+        const ctx = makeContext();
+        spawnAndPatch(state, ctx);
+        expect(version(state)).toBe('v0.0.1');
+        expect(ctx.events.at(-1)).toMatchObject({ type: 'anomaly-patched', version: 'v0.0.1' });
+        expect(nextMinorVersion(state)).toBe('v0.1.0');
+        refactorOnce(state, ctx);
+        expect(version(state)).toBe('v0.1.0');
+        expect(ctx.events).toContainEqual({ type: 'refactor', commits: 10, version: 'v0.1.0' });
+        spawnAndPatch(state, ctx);
+        expect(version(state)).toBe('v0.1.1');
+        state.money = ERAS[2].releaseCost;
+        expect(shipRelease(state, ctx)).toBe(true);
+        expect(version(state)).toBe('v1.0.0');
+    });
+
+    it('becomes the last era at the Singularity, then free play keeps adding minors', () => {
+        const state = makeState({
+            patch: { era: 4, lifetimeCommits: 1000, money: BALANCE.singularityCost, eraRefactors: 6, runPatches: 2 },
+        });
+        const ctx = makeContext();
+        expect(version(state)).toBe('v3.6.2');
+        expect(reachSingularity(state, ctx)).toBe(true);
+        expect(version(state)).toBe('v4.0.0');
+        refactorOnce(state, ctx);
+        expect(version(state)).toBe('v4.1.0');
+    });
+
+    it('never goes backward', () => {
+        const state = makeState();
+        const ctx = makeContext();
+        // Every part stays below 1000 here, so one number orders versions like tuples.
+        const rank = () => {
+            const { major, minor, patch } = currentVersion(state);
+            return major * 1e6 + minor * 1e3 + patch;
+        };
+        const steps = [
+            () => spawnAndPatch(state, ctx),
+            () => spawnAndPatch(state, ctx),
+            () => refactorOnce(state, ctx),
+            () => spawnAndPatch(state, ctx),
+            () => refactorOnce(state, ctx),
+            () => {
+                state.money = ERAS[2].releaseCost;
+                shipRelease(state, ctx);
+            },
+            () => spawnAndPatch(state, ctx),
+            () => refactorOnce(state, ctx),
+        ];
+        let previous = rank();
+        for (const step of steps) {
+            step();
+            expect(rank()).toBeGreaterThan(previous);
+            previous = rank();
+        }
+        expect(version(state)).toBe('v1.1.0');
     });
 });

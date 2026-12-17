@@ -48,10 +48,11 @@ export function logForEvent(event: GameEvent): LogDraft | null {
                 tone: 'success',
                 render: (fmt) =>
                     event.auto
-                        ? fmt.t('console.autoPatched', { label: def.consoleLabel })
+                        ? fmt.t('console.autoPatched', { label: def.consoleLabel, version: event.version })
                         : fmt.t('console.patched', {
                               label: def.consoleLabel,
                               reward: fmt.t(`anomaly.${def.kind}.reward`),
+                              version: event.version,
                           }),
             };
         }
@@ -73,7 +74,8 @@ export function logForEvent(event: GameEvent): LogDraft | null {
         case 'refactor':
             return {
                 tone: 'success',
-                render: (fmt) => fmt.t('console.refactor', { commits: fmt.number(event.commits) }),
+                render: (fmt) =>
+                    fmt.t('console.refactor', { commits: fmt.number(event.commits), version: event.version }),
             };
         case 'offline':
             return {
