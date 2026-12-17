@@ -1,0 +1,180 @@
+import { BALANCE } from '../core/data/balance';
+import { ERAS } from '../core/data/eras';
+import { UPGRADES } from '../core/data/upgrades';
+import type { EngineContext } from '../core/engine/context';
+import { canRefactor } from '../core/engine/prestige';
+import { buySkill, buyUpgrade, skillBlocker, upgradeBlocker } from '../core/engine/purchase';
+import { nextRelease, reachSingularity, releaseBlocker, shipRelease, singularityBlocker } from '../core/engine/release';
+import { currentEra, incomePerSecond, prestigeGain, ramMax, skillCost, upgradeCost } from '../core/formulas';
+import { ERA_IDS, type GameState, type SkillId, UPGRADE_IDS, type UpgradeId } from '../core/types';
+
+export interface Policy {
+    /** Manual clicks per second while the bot is at the keyboard. */
+    clicksPerSecond: number;
+    /** Seconds between two visits to the shop; 1 means always watching. */
+    shopEvery: number;
+    /** Seconds before an anomaly is patched by hand; `null` never patches. */
+    patchDelay: number | null;
+    /** Share of the Commits the bot may spend after a Refactoring (0 hoards them all). */
+    commitSpendShare: number;
+    /** Refactor once the gain reaches this share of the lifetime Commits (1 = doubling). */
+    refactorRatio: number;
+    /** Refactor anyway after this many seconds in a run, if it earns at least one Commit. */
+    maxRunSeconds: number;
+    /** Skills bought in this order once the era RAM needs are met. */
+    skillPriority: SkillId[];
+}
+
+const DEFAULT_SKILLS: SkillId[] = ['auto_patcher', 'jit_compiler', 'commit_boost', 'code_legacy', 'offline_calc'];
+
+export const PROFILES = {
+    speedrunner: {
+        clicksPerSecond: 10,
+        shopEvery: 1,
+        patchDelay: 1,
+        commitSpendShare: 0.3,
+        refactorRatio: 0.5,
+        maxRunSeconds: 10 * 60,
+        skillPriority: ['jit_compiler', 'commit_boost', 'auto_patcher', 'code_legacy'],
+    },
+    active: {
+        clicksPerSecond: 5,
+        shopEvery: 1,
+        patchDelay: 2,
+        commitSpendShare: 0.5,
+        refactorRatio: 1,
+        maxRunSeconds: 20 * 60,
+        skillPriority: DEFAULT_SKILLS,
+    },
+    casual: {
+        clicksPerSecond: 2,
+        shopEvery: 30,
+        patchDelay: 8,
+        commitSpendShare: 0.5,
+        refactorRatio: 1,
+        maxRunSeconds: 30 * 60,
+        skillPriority: DEFAULT_SKILLS,
+    },
+    idle: {
+        clicksPerSecond: 1,
+        shopEvery: 120,
+        patchDelay: null,
+        commitSpendShare: 0.5,
+        refactorRatio: 2,
+        maxRunSeconds: 60 * 60,
+        skillPriority: ['auto_patcher', 'offline_calc', 'jit_compiler', 'commit_boost', 'code_legacy'],
+    },
+    hoarder: {
+        clicksPerSecond: 5,
+        shopEvery: 1,
+        patchDelay: 2,
+        commitSpendShare: 0,
+        refactorRatio: 1,
+        maxRunSeconds: 20 * 60,
+        skillPriority: DEFAULT_SKILLS,
+    },
+    spender: {
+        clicksPerSecond: 5,
+        shopEvery: 1,
+        patchDelay: 2,
+        commitSpendShare: 1,
+        refactorRatio: 1,
+        maxRunSeconds: 20 * 60,
+        skillPriority: ['jit_compiler', 'code_legacy', 'commit_boost', 'auto_patcher'],
+    },
+} satisfies Record<string, Policy>;
+
+export type ProfileName = keyof typeof PROFILES;
+
+/** Installs new instructions first, then buys the cheapest level; loops until nothing is affordable. */
+export function spendMoney(state: GameState, ctx: EngineContext): void {
+    for (let guard = 0; guard < 500; guard++) {
+        const candidates = UPGRADE_IDS.filter((id) => upgradeBlocker(state, id) === null);
+        if (candidates.length === 0) {
+            return;
+        }
+        const install = candidates.find((id) => state.upgrades[id] === 0);
+        buyUpgrade(state, install ?? cheapest(state, candidates), ctx);
+    }
+}
+
+function cheapest(state: GameState, ids: UpgradeId[]): UpgradeId {
+    let best = ids[0] as UpgradeId;
+    for (const id of ids) {
+        if (upgradeCost(state, id) < upgradeCost(state, best)) {
+            best = id;
+        }
+    }
+    return best;
+}
+
+function eraRamNeeded(state: GameState): number {
+    let needed = 0;
+    for (const id of UPGRADE_IDS) {
+        if (UPGRADES[id].era <= currentEra(state)) {
+            needed += UPGRADES[id].ramCost;
+        }
+    }
+    return needed;
+}
+
+/** RAM first when the era needs it, then skills in the profile order, within the spending budget. */
+export function spendCommits(state: GameState, ctx: EngineContext, policy: Policy): void {
+    const floor = state.commits * (1 - policy.commitSpendShare);
+    for (let guard = 0; guard < 500; guard++) {
+        const wanted: SkillId[] = ramMax(state) < eraRamNeeded(state) ? ['ram_expansion'] : policy.skillPriority;
+        const target = wanted.find(
+            (id) => skillBlocker(state, id) === null && state.commits - skillCost(state, id) >= floor,
+        );
+        if (!target) {
+            return;
+        }
+        buySkill(state, target, ctx);
+    }
+}
+
+function nextEraCommits(state: GameState): number {
+    for (const id of ERA_IDS) {
+        if (ERAS[id].unlockLifetimeCommits > state.lifetimeCommits) {
+            return ERAS[id].unlockLifetimeCommits;
+        }
+    }
+    return Number.POSITIVE_INFINITY;
+}
+
+/** How far ahead a player looks to save for a goal instead of buying levels and refactoring. */
+const GOAL_SAVING_SECONDS = 5 * 60;
+
+/** The money goal in sight: the unlocked release, or the Singularity in the last era. */
+function moneyGoal(state: GameState): number | null {
+    const release = releaseBlocker(state);
+    if (release === 'funds') {
+        return nextRelease(state)?.releaseCost ?? null;
+    }
+    return release === 'last' && singularityBlocker(state) === 'funds' ? BALANCE.singularityCost : null;
+}
+
+export function savingForGoal(state: GameState): boolean {
+    const goal = moneyGoal(state);
+    return goal !== null && goal - state.money <= incomePerSecond(state) * GOAL_SAVING_SECONDS;
+}
+
+/** Ships whatever goal is affordable; returns the event to report, if any. */
+export function shipGoals(state: GameState, ctx: EngineContext): 'release' | 'singularity' | null {
+    if (shipRelease(state, ctx)) {
+        return 'release';
+    }
+    return reachSingularity(state, ctx) ? 'singularity' : null;
+}
+
+/** Refactor when the run reaches the next era, hits the profile ratio, or drags on too long. */
+export function shouldRefactor(state: GameState, policy: Policy): boolean {
+    // An unlocked release is shipped first: it resets nothing, a Refactoring would throw its money away.
+    if (!canRefactor(state) || releaseBlocker(state) === 'funds') {
+        return false;
+    }
+    const gain = prestigeGain(state);
+    const toNextEra = nextEraCommits(state) - state.lifetimeCommits;
+    const target = Math.max(10, state.lifetimeCommits * policy.refactorRatio);
+    return gain >= Math.min(toNextEra, target) || state.time >= policy.maxRunSeconds;
+}
