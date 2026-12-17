@@ -1,1 +1,101 @@
-# The Code Architect
+# The Code Architect / L'Architecte du Code
+
+An incremental game where your upgrades are lines of code. You start with `let x = 1;` and a `run();`
+to click, then grow the script with loops, conditions, threads and qubits across four eras of
+computing. Refactoring (the prestige) turns a run into Git Commits; enough Commits unlock a release
+(`git tag v1.0 && deploy --prod`) that ships the era and opens the next one. Era 4 ends with the
+Singularity, `ai.rewrite(self)`, then free play goes on.
+
+The design lives in
+[Session_Complete_-_Idees_et_Conception_de_Jeu_Incremental.md](Session_Complete_-_Idees_et_Conception_de_Jeu_Incremental.md).
+
+## Commands
+
+| Command | What it does |
+| :--- | :--- |
+| `npm install` | Install the dev tools (no runtime dependency besides Svelte's compiled output). |
+| `npm run dev` | Game at `http://localhost:5173/`, artboards at `/artboards/`. |
+| `npm test` | Unit tests (Vitest): rules, saves, i18n, view models, controller, simulator. |
+| `npm run check` | Type checks: `svelte-check` for the app, `tsc` for the simulator and config. |
+| `npm run lint` / `npm run format` | Biome: 4 spaces, single quotes, 120 columns. |
+| `npm run build` | Static build in `dist/` (game and artboards), relative paths, any static host. |
+| `npm run sim -- [profile\|all] [hours] [--details]` | Balance simulator, see below. |
+
+## Architecture
+
+```
+src/
+  core/          Game rules, pure TypeScript, no DOM: runs in the browser, in tests and in Node.
+    data/        Tables from the design doc: upgrades, skills, eras, anomalies, BALANCE constants.
+    formulas.ts  Every derived number (costs, speed, gains, RAM, prestige) as a pure function of the state.
+    engine/      State changes: tick, purchases, anomalies, refactoring, releases and Singularity,
+                 offline progress, AI optimizer.
+                 They mutate the state and report what happened through `ctx.emit(event)`.
+    save/        Versioned JSON save with migrations, repair of damaged values, export text.
+  i18n/          English (reference) and French catalogs, typed keys, locale-aware number formats.
+  ui/
+    game.svelte.ts   GameController: Svelte 5 runes state, game loop, autosave, console log, juice.
+    lib/             Pure view models (shop rows, generated script, console lines): tested without a DOM.
+    components/      Presentational Svelte components: props in, callbacks out.
+    styles/          Structure (base, components, effects) and one CSS layer per design proposal.
+  artboard/      Artboard pages: every design element in every era, with fixture states.
+  sim/           Balance simulator: bots playing the real engine.
+tests/           Vitest suites mirroring src/.
+artboards/       HTML entry points of the artboards.
+```
+
+Rules of thumb:
+
+- **The core never imports the UI.** Change a rule in `src/core`, the UI follows; a test in `tests/core`
+  covers it.
+- **Balance is data.** Tune numbers in `src/core/data/` (`BALANCE`, `UPGRADES`, `SKILLS`, `ERAS`), then
+  run the simulator.
+- **Text is never hard-coded in components.** Add the key to `src/i18n/messages/en.ts`, then to `fr.ts`:
+  TypeScript refuses a catalog with a missing key, and a test checks the placeholders match.
+- **Randomness is injected** (`Rng`), so tests and the simulator are reproducible with a seed.
+
+## Designs and artboards
+
+Three designs share the same components and DOM; the player picks one in the settings tab. A design is
+only a CSS layer selected by the `data-design` attribute, with one set of tokens per era (`data-era`):
+
+| Id | Proposal | File |
+| :--- | :--- | :--- |
+| `classic` | A - Classic IDE (v1, default): the look of the design doc | `src/ui/styles/designs/classic.css` |
+| `dashboard` | B - Ops Dashboard: KPI tiles, card grid | `src/ui/styles/designs/dashboard.css` |
+| `desk` | D - Retro Desk: the hardware of each era around the game | `src/ui/styles/designs/desk.css` |
+
+- Artboards: `/artboards/` (hub) and `/artboards/<id>.html`. Each shows tokens, controls, status bar,
+  editor, every instruction state, console, refactoring, Git panel, settings, juice and the full
+  screens of the four eras. `?era=2` keeps one era, `?only=<section-id>` one section.
+- Play a design: `/?design=<id>`, or pick it in the settings tab (remembered in localStorage).
+- Add a design: add its id to `src/ui/designs.ts`, a CSS file under `src/ui/styles/designs/`, the import
+  in `src/ui/styles/index.css`, and `artboards/<id>.html` plus its Vite input.
+
+## Balance simulator
+
+`npm run sim` lets six bots play 6 hours each on the real engine and prints when each reaches
+automation, ships each era's release and reaches the Singularity:
+
+| Profile | Plays like |
+| :--- | :--- |
+| speedrunner | 10 clicks/s, always watching, refactors at +50% Commits |
+| active | 5 clicks/s, patches bugs in 2 s, refactors when doubling |
+| casual | visits the shop every 30 s, patches in 8 s |
+| idle | visits every 2 min, never patches |
+| hoarder | never spends Commits (keeps their income bonus) |
+| spender | spends every Commit on skills |
+
+Try a balance change without editing files:
+`SIM_BALANCE='{"commitIncomeBonus":0.05}' SIM_UPGRADES='{"var_mult":{"costMult":4}}' npm run sim -- active 6 --details`.
+
+With the current values an active player reaches the Singularity in about 2 h 30 and a casual one in
+3 h 45.
+
+## Saves
+
+Saved in `localStorage` every 10 s, when the tab is hidden and when the page closes. A save that cannot
+be read is kept under `architecte-du-code/save-broken` and a new game starts. Saves are versioned
+(`SAVE_VERSION` in `src/core/state.ts`): a change of the state format adds a migration in
+`src/core/save/save.ts` (v1 to v2 stored the era, which v1 derived from the Commits). Settings offer an export
+text (`ADC1:` + base64 JSON) and its import.
