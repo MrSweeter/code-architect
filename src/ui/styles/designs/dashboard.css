@@ -1,0 +1,191 @@
+/* B - Ops Dashboard: numbers first, shop as a card grid, the script as a narrow live view. */
+
+[data-design="dashboard"] .bezel {
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) minmax(160px, calc(var(--viewport-h) * 0.28));
+    grid-template-areas:
+        "status status"
+        "editor panel"
+        "console panel";
+}
+
+[data-design="dashboard"] .status-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+[data-design="dashboard"] .brand,
+[data-design="dashboard"] .stat {
+    padding: 14px 16px;
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+[data-design="dashboard"] .stat {
+    border-top: 3px solid var(--accent);
+}
+
+[data-design="dashboard"] .stat-value {
+    font-size: 1.7em;
+    font-weight: 600;
+}
+
+[data-design="dashboard"] .stat-money .stat-value {
+    font-size: 2.1em;
+}
+
+[data-design="dashboard"] .code {
+    font-size: 0.8em;
+}
+
+[data-design="dashboard"] .editor-tabs {
+    display: none;
+}
+
+[data-design="dashboard"] .upgrades {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: var(--gap);
+}
+
+[data-design="dashboard"] .upgrade-button {
+    height: 100%;
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+}
+
+[data-design="dashboard"] .upgrade-signature {
+    font-size: 1.05em;
+}
+
+[data-design="dashboard"] .upgrade-cost {
+    font-size: 1.15em;
+    font-weight: 600;
+}
+
+[data-design="dashboard"] .git {
+    display: grid;
+    grid-template-columns: minmax(260px, 1fr) 2fr;
+    align-items: start;
+}
+
+[data-design="dashboard"] .tab {
+    font-family: var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 0.8em;
+}
+
+@media (max-width: 860px) {
+    [data-design="dashboard"] .bezel {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "status" "editor" "panel" "console";
+    }
+
+    [data-design="dashboard"] .git {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Era 1: amber monochrome, like the operations consoles of the time. */
+[data-design="dashboard"][data-era="1"] {
+    --bg: #120c00;
+    --surface: #1a1200;
+    --surface-2: #261a00;
+    --fg: #ffb000;
+    --muted: #b37b00;
+    --accent: #ffb000;
+    --accent-fg: #120c00;
+    --border: #4d3500;
+    --success: #ffcc4d;
+    --warn: #ffe08a;
+    --danger: #ff6a3d;
+    --crit: #fff2cc;
+    --font-code: "Courier New", monospace;
+    --font-ui: var(--font-code);
+    --radius: 0;
+    --tok-keyword: var(--fg);
+    --tok-function: var(--fg);
+}
+
+/* Era 2: light office theme, the only light era of all proposals. */
+[data-design="dashboard"][data-era="2"] {
+    --bg: #eef1f5;
+    --surface: #fff;
+    --surface-2: #f3f5f8;
+    --fg: #1f2937;
+    --muted: #6b7280;
+    --accent: #2563eb;
+    --accent-fg: #fff;
+    --border: #d6dbe3;
+    --success: #15803d;
+    --warn: #b45309;
+    --danger: #dc2626;
+    --crit: #b45309;
+    --radius: 6px;
+    --shadow: 0 1px 3px rgb(15 23 42 / 0.08);
+    --tok-keyword: #7c3aed;
+    --tok-function: #0e7490;
+    --tok-variable: #1f2937;
+    --tok-number: #b45309;
+    --tok-string: #15803d;
+    --tok-comment: #9ca3af;
+}
+
+/* Era 3: monitoring tool, graphite and orange. */
+[data-design="dashboard"][data-era="3"] {
+    --bg: #0b0c0e;
+    --surface: #181b1f;
+    --surface-2: #22252b;
+    --fg: #d8d9da;
+    --muted: #8e8e8e;
+    --accent: #ff7a18;
+    --accent-fg: #111;
+    --border: #2c3235;
+    --success: #73bf69;
+    --warn: #fade2a;
+    --danger: #f2495c;
+    --crit: #fade2a;
+    --radius: 4px;
+    --tok-keyword: #ff7a18;
+    --tok-function: #5794f2;
+    --tok-number: #fade2a;
+    --tok-string: #73bf69;
+    --tok-comment: #6e7681;
+}
+
+/* Era 4: deep space, teal and pink gradients. */
+[data-design="dashboard"][data-era="4"] {
+    --bg: #050816;
+    --surface: #0b1028;
+    --surface-2: #121a3d;
+    --fg: #e6f1ff;
+    --muted: #7f8fb3;
+    --accent: #2dd4bf;
+    --accent-fg: #042f2e;
+    --border: #1f2a52;
+    --success: #2dd4bf;
+    --warn: #fbbf24;
+    --danger: #f472b6;
+    --crit: #fbbf24;
+    --quantum: #f472b6;
+    --radius: 12px;
+    --shadow: 0 10px 40px rgb(45 212 191 / 0.08);
+    --tok-keyword: #f472b6;
+    --tok-function: #2dd4bf;
+    --tok-number: #fbbf24;
+    --tok-string: #a5b4fc;
+    --tok-comment: #475569;
+}
+
+[data-design="dashboard"][data-era="4"] .stat {
+    border-top: 3px solid transparent;
+    border-image: linear-gradient(90deg, #2dd4bf, #f472b6) 1;
+}

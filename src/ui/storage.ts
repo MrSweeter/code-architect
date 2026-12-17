@@ -1,0 +1,54 @@
+export interface KeyValueStore {
+    getItem(key: string): string | null;
+    setItem(key: string, value: string): void;
+    removeItem(key: string): void;
+}
+
+export const STORAGE_KEYS = {
+    save: 'architecte-du-code/save',
+    brokenSave: 'architecte-du-code/save-broken',
+    locale: 'architecte-du-code/locale',
+    sound: 'architecte-du-code/sound',
+} as const;
+
+export function memoryStore(initial: Record<string, string> = {}): KeyValueStore {
+    const data = new Map(Object.entries(initial));
+    return {
+        getItem: (key) => data.get(key) ?? null,
+        setItem: (key, value) => void data.set(key, value),
+        removeItem: (key) => void data.delete(key),
+    };
+}
+
+/**
+ * localStorage, falling back to memory when it is unavailable (private mode, blocked cookies,
+ * full quota): the game keeps running, it just cannot persist.
+ */
+export function browserStore(): KeyValueStore {
+    const fallback = memoryStore();
+    const attempt = <T>(action: () => T, onError: () => T): T => {
+        try {
+            return action();
+        } catch (error) {
+            console.warn('[architecte-du-code] localStorage unavailable, using memory only.', error);
+            return onError();
+        }
+    };
+    return {
+        getItem: (key) =>
+            attempt(
+                () => localStorage.getItem(key),
+                () => fallback.getItem(key),
+            ),
+        setItem: (key, value) =>
+            attempt(
+                () => localStorage.setItem(key, value),
+                () => fallback.setItem(key, value),
+            ),
+        removeItem: (key) =>
+            attempt(
+                () => localStorage.removeItem(key),
+                () => fallback.removeItem(key),
+            ),
+    };
+}

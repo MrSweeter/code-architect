@@ -1,0 +1,170 @@
+/* D - Retro Desk: the screen is a desk and the bezel is the hardware of the era. */
+
+[data-design="desk"].screen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    background:
+        radial-gradient(ellipse at 50% 120%, rgb(0 0 0 / 0.6), transparent 60%),
+        repeating-linear-gradient(90deg, #5a3b22 0 3px, #643f24 3px 9px, #57381f 9px 14px);
+}
+
+[data-design="desk"] .bezel {
+    width: min(1280px, 100%);
+    min-height: auto;
+    height: calc(var(--viewport-h) - 64px);
+    max-height: 860px;
+    background: var(--bg);
+}
+
+/* Era 1: beige CRT with a thick rounded bezel and a curved, glowing glass. */
+[data-design="desk"][data-era="1"] {
+    --bg: #071407;
+    --surface: transparent;
+    --surface-2: #0d230d;
+    --fg: #41ff6a;
+    --muted: #22a33f;
+    --accent: #41ff6a;
+    --accent-fg: #071407;
+    --border: #14501f;
+    --crit: #d4ffd9;
+    --font-code: "Courier New", monospace;
+    --font-ui: var(--font-code);
+    --radius: 0;
+    --tok-keyword: var(--fg);
+    --tok-function: var(--fg);
+
+    text-shadow: 0 0 5px rgb(65 255 106 / 0.6);
+}
+
+[data-design="desk"][data-era="1"] .bezel {
+    border: 34px solid #d9cfb4;
+    border-bottom-width: 64px;
+    border-radius: 48px;
+    box-shadow:
+        inset 0 0 80px rgb(0 0 0 / 0.9),
+        inset 0 0 0 6px #0b0b0b,
+        0 30px 60px rgb(0 0 0 / 0.6);
+    background:
+        repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px),
+        radial-gradient(ellipse at center, #0c220c, #050d05);
+}
+
+[data-design="desk"][data-era="1"] .editor-tabs,
+[data-design="desk"][data-era="1"] .meter {
+    display: none;
+}
+
+[data-design="desk"][data-era="1"] .status-bar,
+[data-design="desk"][data-era="1"] .editor,
+[data-design="desk"][data-era="1"] .console,
+[data-design="desk"][data-era="1"] .upgrade-button,
+[data-design="desk"][data-era="1"] .card {
+    border-color: transparent;
+}
+
+/* Era 2: black LCD with a thin bezel and a power LED. */
+[data-design="desk"][data-era="2"] {
+    --bg: #1e1e1e;
+    --surface: #252526;
+    --surface-2: #333337;
+    --fg: #d4d4d4;
+    --muted: #8a8a8a;
+    --accent: #3794ff;
+    --accent-fg: #fff;
+    --border: #3c3c3c;
+    --radius: 2px;
+    --tok-keyword: #569cd6;
+    --tok-function: #dcdcaa;
+    --tok-variable: #9cdcfe;
+    --tok-number: #b5cea8;
+    --tok-string: #ce9178;
+    --tok-comment: #6a9955;
+}
+
+[data-design="desk"][data-era="2"] .bezel {
+    border: 18px solid #161616;
+    border-bottom-width: 36px;
+    border-radius: 8px;
+    box-shadow:
+        0 0 0 1px #2a2a2a,
+        0 30px 60px rgb(0 0 0 / 0.55);
+}
+
+/* Era 3: three monitors side by side, each area gets its own bezel. */
+[data-design="desk"][data-era="3"] {
+    --bg: transparent;
+    --surface: #0f172a;
+    --surface-2: #1e293b;
+    --fg: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #22d3ee;
+    --accent-fg: #082f49;
+    --border: #1e3a5f;
+    --radius: 4px;
+    --tok-keyword: #38bdf8;
+    --tok-function: #a78bfa;
+    --tok-number: #fbbf24;
+    --tok-string: #34d399;
+    --tok-comment: #64748b;
+}
+
+[data-design="desk"][data-era="3"] .bezel {
+    gap: 18px;
+    padding: 0;
+}
+
+[data-design="desk"][data-era="3"] .area-status,
+[data-design="desk"][data-era="3"] .area-editor,
+[data-design="desk"][data-era="3"] .area-console,
+[data-design="desk"][data-era="3"] .area-panel {
+    padding: 8px;
+    background: #0b1222;
+    border: 12px solid #202226;
+    border-radius: 10px;
+    box-shadow: 0 20px 40px rgb(0 0 0 / 0.5);
+}
+
+/* Era 4: a hologram floating over the desk, tilted and translucent. */
+[data-design="desk"][data-era="4"] {
+    --bg: rgb(10 40 60 / 0.35);
+    --surface: rgb(20 80 110 / 0.28);
+    --surface-2: rgb(40 140 170 / 0.25);
+    --fg: #c8f7ff;
+    --muted: #6fd3e8;
+    --accent: #5ef2ff;
+    --accent-fg: #001a1f;
+    --border: rgb(94 242 255 / 0.35);
+    --quantum: #ff7bf2;
+    --radius: 12px;
+    --tok-keyword: #ff7bf2;
+    --tok-function: #5ef2ff;
+    --tok-number: #fff59e;
+    --tok-string: #b6ffcf;
+    --tok-comment: #4fa3b3;
+
+    text-shadow: 0 0 6px rgb(94 242 255 / 0.6);
+}
+
+[data-design="desk"][data-era="4"] .bezel {
+    border: 1px solid rgb(94 242 255 / 0.4);
+    border-radius: 18px;
+    transform: perspective(1400px) rotateX(6deg);
+    box-shadow:
+        0 0 40px rgb(94 242 255 / 0.25),
+        0 60px 80px -40px rgb(94 242 255 / 0.5);
+    backdrop-filter: blur(2px);
+    background: repeating-linear-gradient(to bottom, rgb(94 242 255 / 0.05) 0 2px, transparent 2px 5px), var(--bg);
+}
+
+@media (max-width: 860px) {
+    [data-design="desk"].screen {
+        padding: 8px;
+    }
+
+    [data-design="desk"] .bezel {
+        height: auto;
+        max-height: none;
+    }
+}

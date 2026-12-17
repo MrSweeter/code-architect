@@ -1,0 +1,62 @@
+<script lang="ts">
+    import { ERAS } from '../../core/data/eras';
+    import {
+        commitMultiplier,
+        currentEra,
+        cyclesPerSecond,
+        incomePerSecond,
+        qubitsPerSecond,
+        ramLocked,
+        ramMax,
+        ramUsed,
+    } from '../../core/formulas';
+    import type { GameState } from '../../core/types';
+    import type { Formatter } from '../lib/formatter';
+    import Meter from './primitives/Meter.svelte';
+
+    let { state, fmt }: { state: GameState; fmt: Formatter } = $props();
+
+    const era = $derived(currentEra(state));
+    const used = $derived(ramUsed(state));
+    const max = $derived(ramMax(state));
+    const locked = $derived(ramLocked(state));
+    const unit = $derived(ERAS[era].ramUnit);
+</script>
+
+<div class="status-bar">
+    <div class="brand">
+        <span class="brand-title">{fmt.t('app.title')}</span>
+        <span class="brand-era">{fmt.t('status.era')} {era} - {fmt.t(`era.${era}.name`)}</span>
+    </div>
+    <div class="stat stat-money">
+        <span class="stat-label">{fmt.t('status.money')}</span>
+        <span class="stat-value">{fmt.money(state.money)}</span>
+        <span class="stat-sub">{fmt.t('status.perSecond', { value: fmt.money(incomePerSecond(state)) })}</span>
+    </div>
+    <div class="stat stat-speed">
+        <span class="stat-label">{fmt.t('status.speed')}</span>
+        <span class="stat-value">{fmt.t('status.cyclesPerSecond', { value: fmt.number(cyclesPerSecond(state)) })}</span>
+    </div>
+    <div class="stat stat-ram">
+        <span class="stat-label">{fmt.t('status.ram')}</span>
+        <span class="stat-value">{used}/{max} {unit}</span>
+        <Meter value={used} {max} {locked} label={fmt.t('status.ram')} />
+        {#if locked > 0}
+            <span class="stat-sub stat-alert">{fmt.t('status.ramLocked', { value: locked })}</span>
+        {/if}
+    </div>
+    <div class="stat stat-commits">
+        <span class="stat-label">{fmt.t('status.commits')}</span>
+        <span class="stat-value">{fmt.number(state.commits)}</span>
+        <span class="stat-sub"
+            >{fmt.t('status.commitBonus', { value: fmt.number((commitMultiplier(state) - 1) * 100) })}</span
+        >
+    </div>
+    {#if era >= 4}
+        <div class="stat stat-qubits">
+            <span class="stat-label">{fmt.t('status.qubits')}</span>
+            <span class="stat-value">{fmt.number(state.qubits)}</span>
+            <span class="stat-sub">{fmt.t('status.perSecond', { value: fmt.number(qubitsPerSecond(state)) })}</span>
+        </div>
+    {/if}
+</div>

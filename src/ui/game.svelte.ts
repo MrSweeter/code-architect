@@ -1,0 +1,382 @@
+import { BALANCE } from '../core/data/balance';
+import { patchAnomaly } from '../core/engine/anomalies';
+import type { EngineContext } from '../core/engine/context';
+import { applyOfflineProgress, recordSessionAverage } from '../core/engine/offline';
+import { refactor } from '../core/engine/prestige';
+import { buySkill, buyUpgrade } from '../core/engine/purchase';
+import { reachSingularity, shipRelease } from '../core/engine/release';
+import { manualRun, tick } from '../core/engine/tick';
+import { currentEra } from '../core/formulas';
+import { defaultRng } from '../core/rng';
+import { deserializeState, exportSave, importSave, SaveError, serializeState } from '../core/save/save';
+import { createInitialState } from '../core/state';
+import type { GameEvent, GameState, Rng, SkillId, UpgradeId } from '../core/types';
+import { detectLocale, isLocale, type Locale } from '../i18n';
+import { createFormatter, type Formatter } from './lib/formatter';
+import type { Celebration } from './lib/goal';
+import { type LogDraft, type LogEntry, logForEvent } from './lib/log';
+import { upgradeRows } from './lib/shop';
+import type { ShortcutAction, ShortcutTab } from './lib/shortcuts';
+import type { SoundCue, SoundPlayer } from './sound';
+import { type KeyValueStore, STORAGE_KEYS } from './storage';
+
+export type PanelTab = ShortcutTab;
+export type FloaterTone = 'gain' | 'crit' | 'quantum';
+
+export interface Floater {
+    id: number;
+    x: number;
+    y: number;
+    text: string;
+    tone: FloaterTone;
+}
+
+export interface GameControllerOptions {
+    storage: KeyValueStore;
+    /** Starts from this state instead of the stored save (artboard fixtures). */
+    state?: GameState;
+    /** `false` keeps fixtures out of the player's save. */
+    persist?: boolean;
+    locale?: Locale;
+    languages?: readonly string[];
+    rng?: Rng;
+    now?: () => number;
+    /** Left out (artboards, tests): the game is silent. */
+    sound?: SoundPlayer;
+}
+
+const LOG_LIMIT = 80;
+const AUTOSAVE_MS = 10_000;
+const FLOATER_MS = 900;
+const SHAKE_MS = 250;
+const HIGHLIGHT_MS = 700;
+/** At high speed criticals happen every frame; the console shows at most one per second. */
+const CRIT_LOG_EVERY_MS = 1000;
+
+export class GameController {
+    state: GameState = $state(createInitialState());
+    locale: Locale = $state('en');
+    tab: PanelTab = $state('shop');
+    log: LogEntry[] = $state([]);
+    floaters: Floater[] = $state([]);
+    shaking = $state(false);
+    flash: FloaterTone | null = $state(null);
+    highlight: UpgradeId | null = $state(null);
+    soundOn = $state(false);
+    /** Screen shown after shipping a release or reaching the Singularity, until the player closes it. */
+    celebration: Celebration | null = $state(null);
+
+    fmt: Formatter = $derived(createFormatter(this.locale));
+
+    readonly #storage: KeyValueStore;
+    readonly #persist: boolean;
+    readonly #now: () => number;
+    readonly #ctx: EngineContext;
+    readonly #sound: SoundPlayer | undefined;
+    #nextId = 1;
+    #lastCritLog = 0;
+    #lastClick = { x: 0, y: 0 };
+    #frame = 0;
+    #lastFrame = 0;
+    #autosave: ReturnType<typeof setInterval> | undefined;
+    #cleanup: (() => void)[] = [];
+
+    constructor(options: GameControllerOptions) {
+        this.#storage = options.storage;
+        this.#persist = options.persist ?? true;
+        this.#now = options.now ?? Date.now;
+        this.#ctx = { rng: options.rng ?? defaultRng, emit: (event) => this.#onEvent(event) };
+        this.#sound = options.sound;
+        this.soundOn = this.#storage.getItem(STORAGE_KEYS.sound) === 'on';
+        this.locale = options.locale ?? this.#storedLocale(options.languages ?? []);
+        if (options.state) {
+            this.state = options.state;
+        } else {
+            this.#load();
+        }
+    }
+
+    //#region Lifecycle
+
+    start(): void {
+        if (this.#frame) {
+            return;
+        }
+        this.#lastFrame = performance.now();
+        const frame = (now: number) => {
+            this.advance((now - this.#lastFrame) / 1000);
+            this.#lastFrame = now;
+            this.#frame = requestAnimationFrame(frame);
+        };
+        this.#frame = requestAnimationFrame(frame);
+        this.#autosave = setInterval(() => this.save(), AUTOSAVE_MS);
+        const onHide = () => {
+            if (document.visibilityState === 'hidden') {
+                this.save();
+            }
+        };
+        const onPageHide = () => this.save();
+        document.addEventListener('visibilitychange', onHide);
+        window.addEventListener('pagehide', onPageHide);
+        this.#cleanup.push(
+            () => document.removeEventListener('visibilitychange', onHide),
+            () => window.removeEventListener('pagehide', onPageHide),
+        );
+    }
+
+    stop(): void {
+        cancelAnimationFrame(this.#frame);
+        this.#frame = 0;
+        clearInterval(this.#autosave);
+        for (const cleanup of this.#cleanup.splice(0)) {
+            cleanup();
+        }
+    }
+
+    /** Advances the game; a hidden tab coming back is caught up, bounded like offline progress. */
+    advance(seconds: number): void {
+        tick(this.state, Math.min(seconds, BALANCE.offlineMaxSeconds), this.#ctx);
+    }
+
+    //#endregion
+    //#region Player actions
+
+    run(x?: number, y?: number): void {
+        if (x !== undefined && y !== undefined) {
+            this.#lastClick = { x, y };
+        }
+        manualRun(this.state, this.#ctx);
+    }
+
+    buy(id: UpgradeId): void {
+        if (buyUpgrade(this.state, id, this.#ctx).ok) {
+            this.#pulse(id);
+        }
+    }
+
+    buySkill(id: SkillId): void {
+        buySkill(this.state, id, this.#ctx);
+    }
+
+    patch(uid: number): void {
+        patchAnomaly(this.state, uid, this.#ctx);
+    }
+
+    refactor(): number {
+        const gained = refactor(this.state, this.#ctx);
+        if (gained > 0) {
+            this.save();
+        }
+        return gained;
+    }
+
+    /** Ships the goal of the moment: the next release, or the Singularity in the last era. */
+    ship(): void {
+        if (shipRelease(this.state, this.#ctx) || reachSingularity(this.state, this.#ctx)) {
+            this.save();
+        }
+    }
+
+    closeCelebration(): void {
+        this.celebration = null;
+    }
+
+    /** Keyboard actions; `at` places the floating number of a keyboard run(). */
+    shortcut(action: ShortcutAction, at?: { x: number; y: number }): void {
+        switch (action.type) {
+            case 'run':
+                this.run(at?.x, at?.y);
+                break;
+            case 'buy': {
+                const row = upgradeRows(this.state, this.fmt)[action.index];
+                if (row) {
+                    this.buy(row.id);
+                }
+                break;
+            }
+            case 'patch': {
+                const oldest = this.state.anomalies[0];
+                if (oldest) {
+                    this.patch(oldest.uid);
+                }
+                break;
+            }
+            case 'tab':
+                this.setTab(action.tab);
+                break;
+        }
+    }
+
+    setTab(tab: PanelTab): void {
+        this.tab = tab;
+    }
+
+    setLocale(locale: Locale): void {
+        this.locale = locale;
+        if (this.#persist) {
+            this.#storage.setItem(STORAGE_KEYS.locale, locale);
+        }
+    }
+
+    setSound(on: boolean): void {
+        this.soundOn = on;
+        if (on) {
+            this.#sound?.unlock();
+        }
+        if (this.#persist) {
+            this.#storage.setItem(STORAGE_KEYS.sound, on ? 'on' : 'off');
+        }
+    }
+
+    //#endregion
+    //#region Saves
+
+    save(): void {
+        if (!this.#persist) {
+            return;
+        }
+        recordSessionAverage(this.state);
+        this.state.lastSavedAt = this.#now();
+        this.#storage.setItem(STORAGE_KEYS.save, serializeState($state.snapshot(this.state)));
+    }
+
+    exportSave(): string {
+        return exportSave($state.snapshot(this.state));
+    }
+
+    importSave(text: string): boolean {
+        try {
+            this.state = importSave(text, this.#now());
+        } catch (error) {
+            if (error instanceof SaveError) {
+                return false;
+            }
+            throw error;
+        }
+        this.log = [];
+        this.save();
+        return true;
+    }
+
+    hardReset(): void {
+        this.state = createInitialState(this.#now());
+        this.log = [];
+        this.save();
+    }
+
+    #load(): void {
+        const raw = this.#storage.getItem(STORAGE_KEYS.save);
+        if (!raw) {
+            this.state = createInitialState(this.#now());
+            return;
+        }
+        try {
+            this.state = deserializeState(raw, this.#now());
+        } catch (error) {
+            // Keep the damaged save aside rather than overwrite it, so it can still be recovered by hand.
+            console.warn('[architecte-du-code] Save could not be read, starting a new game.', error);
+            this.#storage.setItem(STORAGE_KEYS.brokenSave, raw);
+            this.state = createInitialState(this.#now());
+            return;
+        }
+        applyOfflineProgress(this.state, this.#now(), this.#ctx);
+    }
+
+    #storedLocale(languages: readonly string[]): Locale {
+        const stored = this.#storage.getItem(STORAGE_KEYS.locale);
+        return isLocale(stored) ? stored : detectLocale(languages);
+    }
+
+    //#endregion
+    //#region Feedback
+
+    #onEvent(event: GameEvent): void {
+        const cue = cueFor(event);
+        if (cue && this.soundOn) {
+            this.#sound?.play(cue, currentEra(this.state));
+        }
+        if (event.type === 'released') {
+            this.celebration = { kind: 'release', era: event.era };
+        }
+        if (event.type === 'singularity') {
+            this.celebration = { kind: 'singularity' };
+        }
+        if (event.type === 'cycle' && event.manual) {
+            this.addFloater(this.fmt.money(event.amount), 'gain');
+        }
+        if (event.type === 'crit' || event.type === 'quantum') {
+            this.#celebrate(event.type, event.amount);
+            const now = this.#now();
+            if (now - this.#lastCritLog < CRIT_LOG_EVERY_MS) {
+                return;
+            }
+            this.#lastCritLog = now;
+        }
+        const draft = logForEvent(event);
+        if (draft) {
+            this.pushLog(draft);
+        }
+    }
+
+    pushLog(draft: LogDraft): void {
+        this.log.push({ id: this.#nextId++, ...draft });
+        if (this.log.length > LOG_LIMIT) {
+            this.log.splice(0, this.log.length - LOG_LIMIT);
+        }
+    }
+
+    addFloater(text: string, tone: FloaterTone, at = this.#lastClick): void {
+        const jitter = () => (Math.random() - 0.5) * 24;
+        const floater = { id: this.#nextId++, x: at.x + jitter(), y: at.y + jitter(), text, tone };
+        this.floaters.push(floater);
+        setTimeout(() => {
+            this.floaters = this.floaters.filter((item) => item.id !== floater.id);
+        }, FLOATER_MS);
+    }
+
+    #celebrate(tone: 'crit' | 'quantum', amount: number): void {
+        this.addFloater(`+${this.fmt.money(amount)}`, tone);
+        this.flash = tone;
+        this.shaking = true;
+        setTimeout(() => {
+            this.shaking = false;
+            this.flash = null;
+        }, SHAKE_MS);
+    }
+
+    #pulse(id: UpgradeId): void {
+        this.highlight = id;
+        setTimeout(() => {
+            if (this.highlight === id) {
+                this.highlight = null;
+            }
+        }, HIGHLIGHT_MS);
+    }
+
+    //#endregion
+}
+
+function cueFor(event: GameEvent): SoundCue | null {
+    switch (event.type) {
+        case 'cycle':
+            return event.manual ? 'click' : null;
+        case 'purchase':
+            return event.auto ? null : 'buy';
+        case 'crit':
+            return 'crit';
+        case 'quantum':
+            return 'quantum';
+        case 'anomaly-spawned':
+            return 'anomaly';
+        case 'anomaly-patched':
+            return event.auto ? null : 'patch';
+        case 'released':
+            return 'era';
+        case 'refactor':
+            return 'refactor';
+        case 'singularity':
+            return 'singularity';
+        default:
+            return null;
+    }
+}

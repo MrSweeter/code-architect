@@ -1,0 +1,114 @@
+<script lang="ts">
+    import { currentEra } from '../../core/formulas';
+    import type { DesignId } from '../designs';
+    import type { GameController, PanelTab } from '../game.svelte';
+    import { goalCard, goalNeedsAttention } from '../lib/goal';
+    import { buildScript } from '../lib/script';
+    import { upgradeRows } from '../lib/shop';
+    import CelebrationScreen from './CelebrationScreen.svelte';
+    import ConsolePanel from './ConsolePanel.svelte';
+    import FloatingLayer from './FloatingLayer.svelte';
+    import GitPanel from './GitPanel.svelte';
+    import GoalCard from './GoalCard.svelte';
+    import Tabs from './primitives/Tabs.svelte';
+    import ScriptEditor from './ScriptEditor.svelte';
+    import SettingsPanel from './SettingsPanel.svelte';
+    import ShopPanel from './ShopPanel.svelte';
+    import StatusBar from './StatusBar.svelte';
+
+    let {
+        game,
+        design,
+        ondesign = () => {},
+    }: {
+        game: GameController;
+        design: DesignId;
+        ondesign?: (id: DesignId) => void;
+    } = $props();
+
+    let screen: HTMLDivElement | undefined = $state();
+
+    /** Floating numbers live inside the screen; artboards scale it, so undo the scale too. */
+    function run(clientX: number, clientY: number) {
+        if (!screen) {
+            game.run();
+            return;
+        }
+        const box = screen.getBoundingClientRect();
+        const scale = box.width / screen.offsetWidth || 1;
+        game.run((clientX - box.left) / scale, (clientY - box.top) / scale);
+    }
+
+    const fmt = $derived(game.fmt);
+    const era = $derived(currentEra(game.state));
+    const lines = $derived(buildScript(game.state, fmt));
+    const rows = $derived(upgradeRows(game.state, fmt));
+    const goal = $derived(goalCard(game.state, fmt));
+    const tabs = $derived<{ id: PanelTab; label: string; badge?: string }[]>([
+        {
+            id: 'shop',
+            label: fmt.t('tab.shop'),
+            badge: game.tab !== 'shop' && goalNeedsAttention(goal) ? fmt.t('release.badge') : undefined,
+        },
+        { id: 'git', label: fmt.t('tab.git') },
+        { id: 'settings', label: fmt.t('tab.settings') },
+    ]);
+</script>
+
+<div
+    bind:this={screen}
+    class="screen"
+    class:screen-shake={game.shaking}
+    class:screen-flash-crit={game.flash === 'crit'}
+    class:screen-flash-quantum={game.flash === 'quantum'}
+    data-design={design}
+    data-era={era}
+    lang={game.locale}
+>
+    <div class="bezel">
+        <header class="area-status"><StatusBar state={game.state} {fmt} /></header>
+        <main class="area-editor">
+            <ScriptEditor {lines} {fmt} highlight={game.highlight} onrun={run} />
+        </main>
+        <section class="area-console">
+            <ConsolePanel
+                anomalies={game.state.anomalies}
+                log={game.log}
+                time={game.state.time}
+                {fmt}
+                onpatch={(uid) => game.patch(uid)}
+            />
+        </section>
+        <aside class="area-panel">
+            <Tabs {tabs} active={game.tab} onselect={(tab) => game.setTab(tab)} label={fmt.t('app.title')} />
+            <div class="panel-body">
+                {#if game.tab === 'shop'}
+                    {#if goal}
+                        <GoalCard {goal} {fmt} onship={() => game.ship()} />
+                    {/if}
+                    <ShopPanel {rows} {fmt} highlight={game.highlight} onbuy={(id) => game.buy(id)} />
+                {:else if game.tab === 'git'}
+                    <GitPanel
+                        state={game.state}
+                        {fmt}
+                        {goal}
+                        onship={() => game.ship()}
+                        onrefactor={() => game.refactor()}
+                        onbuyskill={(id) => game.buySkill(id)}
+                    />
+                {:else}
+                    <SettingsPanel {game} {design} {ondesign} />
+                {/if}
+            </div>
+        </aside>
+    </div>
+    <FloatingLayer floaters={game.floaters} />
+    {#if game.celebration}
+        <CelebrationScreen
+            celebration={game.celebration}
+            state={game.state}
+            {fmt}
+            onclose={() => game.closeCelebration()}
+        />
+    {/if}
+</div>
