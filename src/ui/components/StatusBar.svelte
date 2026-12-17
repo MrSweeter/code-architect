@@ -1,5 +1,6 @@
 <script lang="ts">
     import { ERAS } from '../../core/data/eras';
+    import { currentVersion, formatVersion } from '../../core/engine/release';
     import {
         commitMultiplier,
         currentEra,
@@ -21,12 +22,13 @@
     const max = $derived(ramMax(state));
     const locked = $derived(ramLocked(state));
     const unit = $derived(ERAS[era].ramUnit);
+    const version = $derived(formatVersion(currentVersion(state)));
 </script>
 
 <div class="status-bar">
     <div class="brand">
         <span class="brand-title">{fmt.t('app.title')}</span>
-        <span class="brand-era">{fmt.t('status.era')} {era} - {fmt.t(`era.${era}.name`)}</span>
+        <span class="brand-era">{fmt.t('status.era')} {era} - {fmt.t(`era.${era}.name`)} · <code class="brand-version">{version}</code></span>
     </div>
     <div class="stat stat-money">
         <span class="stat-label">{fmt.t('status.money')}</span>

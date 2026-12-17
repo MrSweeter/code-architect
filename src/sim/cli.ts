@@ -1,5 +1,6 @@
 import { BALANCE } from '../core/data/balance';
 import { UPGRADES } from '../core/data/upgrades';
+import { currentVersion, formatVersion } from '../core/engine/release';
 import { incomePerSecond } from '../core/formulas';
 import { ERA_IDS, type UpgradeDef, type UpgradeId } from '../core/types';
 import { formatDuration, formatMoney, formatNumber } from '../i18n/format';
@@ -22,6 +23,7 @@ function summaryRow(name: string, report: SimulationReport): string[] {
         ...ERA_IDS.slice(1).map((era) => eraCell(report, era)),
         report.singularityAt === null ? '-' : formatDuration(report.singularityAt),
         String(report.refactors.length),
+        formatVersion(currentVersion(report.final)),
         formatNumber(report.final.lifetimeCommits, 'en'),
         `${formatMoney(incomePerSecond(report.final), 'en')}/s`,
     ];
@@ -83,6 +85,7 @@ function main(argv: string[]): void {
         'era 4',
         'singularity',
         'refactors',
+        'version',
         'commits',
         'final income',
     ];

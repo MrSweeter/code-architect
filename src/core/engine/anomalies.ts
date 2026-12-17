@@ -4,7 +4,7 @@ import { anomalyChancePerSecond, currentEra, ramFree } from '../formulas';
 import { type ActiveAnomaly, ANOMALY_KINDS, type AnomalyKind, type GameState } from '../types';
 import type { EngineContext } from './context';
 import { grantProductionSeconds } from './economy';
-import { earnCommits } from './release';
+import { currentVersion, earnCommits, formatVersion } from './release';
 
 export function availableAnomalyKinds(state: GameState): AnomalyKind[] {
     const era = currentEra(state);
@@ -69,7 +69,8 @@ export function patchAnomaly(state: GameState, uid: number, ctx: EngineContext, 
     }
     state.anomalies.splice(index, 1);
     state.stats.anomaliesPatched += 1;
-    ctx.emit({ type: 'anomaly-patched', anomaly, auto });
+    state.runPatches += 1;
+    ctx.emit({ type: 'anomaly-patched', anomaly, auto, version: formatVersion(currentVersion(state)) });
     applyReward(state, anomaly.kind, auto ? BALANCE.autoPatchRewardShare : 1, ctx);
     return true;
 }

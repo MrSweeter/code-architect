@@ -3,7 +3,7 @@ import { legacyKeepShare, prestigeGain } from '../formulas';
 import { initialUpgradeLevels } from '../state';
 import { type GameState, UPGRADE_IDS } from '../types';
 import type { EngineContext } from './context';
-import { earnCommits } from './release';
+import { currentVersion, earnCommits, formatVersion } from './release';
 
 export function canRefactor(state: GameState): boolean {
     return prestigeGain(state) >= 1;
@@ -28,6 +28,8 @@ export function refactor(state: GameState, ctx: EngineContext): number {
     }
     state.upgrades = keptUpgradeLevels(state);
     state.refactorCount += 1;
+    state.eraRefactors += 1;
+    state.runPatches = 0;
     state.money = 0;
     state.runMoneyEarned = 0;
     state.qubits = 0;
@@ -36,7 +38,7 @@ export function refactor(state: GameState, ctx: EngineContext): number {
     state.aiTimer = 0;
     state.anomalies = [];
     state.buffs = [];
-    ctx.emit({ type: 'refactor', commits: gain });
+    ctx.emit({ type: 'refactor', commits: gain, version: formatVersion(currentVersion(state)) });
     earnCommits(state, gain, ctx);
     return gain;
 }

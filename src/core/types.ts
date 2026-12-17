@@ -109,6 +109,10 @@ export interface GameState {
     commitProgress: number;
     lifetimeCommits: number;
     refactorCount: number;
+    /** Refactors since the last release: the MINOR part of the version. */
+    eraRefactors: number;
+    /** Bugs patched in the current run: the PATCH part of the version. */
+    runPatches: number;
     qubits: number;
     upgrades: Record<UpgradeId, number>;
     skills: Record<SkillId, number>;
@@ -136,10 +140,10 @@ export type GameEvent =
     | { type: 'purchase'; target: UpgradeId | SkillId; level: number; auto: boolean }
     | { type: 'anomaly-spawned'; anomaly: ActiveAnomaly }
     | { type: 'anomaly-expired'; anomaly: ActiveAnomaly }
-    | { type: 'anomaly-patched'; anomaly: ActiveAnomaly; auto: boolean }
+    | { type: 'anomaly-patched'; anomaly: ActiveAnomaly; auto: boolean; version: string }
     | { type: 'release-unlocked'; era: EraId }
     | { type: 'released'; era: EraId }
-    | { type: 'refactor'; commits: number }
+    | { type: 'refactor'; commits: number; version: string }
     | { type: 'offline'; seconds: number; amount: number }
     | { type: 'singularity'; playSeconds: number };
 

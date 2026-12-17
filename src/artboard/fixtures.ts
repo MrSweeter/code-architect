@@ -119,14 +119,14 @@ export function fixtureEvents(era: EraId): GameEvent[] {
         lockedSlots: 0,
     };
     return [
-        { type: 'refactor', commits: 12 },
+        { type: 'refactor', commits: 12, version: `v${era - 1}.3.0` },
         ...(era > 1 ? [{ type: 'released' as const, era }] : []),
         ...(era < 4 ? [{ type: 'release-unlocked' as const, era: (era + 1) as EraId }] : []),
         { type: 'purchase', target: 'var_x', level: 15, auto: false },
         { type: 'purchase', target: 'sleep_time', level: 10, auto: true },
         { type: 'anomaly-spawned', anomaly: sample },
         { type: 'anomaly-spawned', anomaly: { ...sample, uid: 98, kind: 'syntax_err' } },
-        { type: 'anomaly-patched', anomaly: sample, auto: false },
+        { type: 'anomaly-patched', anomaly: sample, auto: false, version: `v${era - 1}.3.1` },
         { type: 'anomaly-expired', anomaly: { ...sample, uid: 97, kind: 'ddos_attack' } },
         { type: 'crit', amount: 4200 * 10 ** era },
         { type: 'offline', seconds: 5400, amount: 3.2e6 * 10 ** era },

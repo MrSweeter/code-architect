@@ -83,8 +83,8 @@ describe('goalCard', () => {
 
     it('offers the release of the current era, ready once the run can pay it', () => {
         const saving = goalCard(makeState({ patch: { lifetimeCommits: 10, money: 0 } }), en);
-        expect(saving).toMatchObject({ kind: 'release', title: 'Release v1.0', ready: false });
-        expect(saving?.command).toBe('git tag v1.0 && deploy --prod');
+        expect(saving).toMatchObject({ kind: 'release', title: 'Release v1.0.0', ready: false });
+        expect(saving?.command).toBe('git tag v1.0.0 && deploy --prod');
         const ready = goalCard(makeState({ patch: { lifetimeCommits: 10, money: ERAS[2].releaseCost } }), en);
         expect(ready?.ready).toBe(true);
     });
@@ -93,7 +93,7 @@ describe('goalCard', () => {
         const era4 = { era: 4 as const, lifetimeCommits: 1000, money: BALANCE.singularityCost };
         expect(goalCard(makeState({ patch: era4 }), en)).toMatchObject({
             kind: 'singularity',
-            command: 'git tag v4.0 && ai.rewrite(self)',
+            command: 'git tag v4.0.0 && ai.rewrite(self)',
             ready: true,
         });
         expect(goalCard(makeState({ patch: { ...era4, singularityAt: 100 } }), en)).toBeNull();
@@ -121,9 +121,9 @@ describe('skillRows', () => {
 
 describe('logForEvent', () => {
     it('renders lazily so a language switch re-translates the console', () => {
-        const draft = logForEvent({ type: 'refactor', commits: 1500 });
-        expect(draft?.render(en)).toBe('Refactoring done: +1,500 Commits');
-        expect(draft?.render(fr).replace(/[\u202f\u00a0]/g, ' ')).toBe('Refactoring terminé : +1 500 Commits');
+        const draft = logForEvent({ type: 'refactor', commits: 1500, version: 'v2.4.0' });
+        expect(draft?.render(en)).toBe('Refactoring tagged v2.4.0: +1,500 Commits');
+        expect(draft?.render(fr).replace(/[\u202f\u00a0]/g, ' ')).toBe('Refactoring taggé v2.4.0 : +1 500 Commits');
     });
 
     it('names instructions by their code and skills by their name', () => {
@@ -137,10 +137,10 @@ describe('logForEvent', () => {
 
     it('names releases after the era they complete', () => {
         expect(logForEvent({ type: 'release-unlocked', era: 2 })?.render(en)).toBe(
-            'Release v1.0 unlocked: ship it from the instructions tab',
+            'Release v1.0.0 unlocked: ship it from the instructions tab',
         );
         expect(logForEvent({ type: 'released', era: 3 })?.render(en)).toBe(
-            'Shipped v2.0: welcome to the Cloud & Big Data era',
+            'Shipped v2.0.0: welcome to the Cloud & Big Data era',
         );
     });
 

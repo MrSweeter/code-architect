@@ -12,6 +12,8 @@ type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
 const MIGRATIONS: Record<number, Migration> = {
     // v1 derived the era from the Commits earned; v2 stores it, as eras now change by shipping a release.
     1: (raw) => ({ ...raw, version: 2, era: eraForCommits(finiteOr(raw.lifetimeCommits, 0)) }),
+    // v3 adds the MINOR and PATCH counters of the version; older saves start them at 0.
+    2: (raw) => ({ ...raw, version: 3, eraRefactors: 0, runPatches: 0 }),
 };
 
 function finiteOr(value: unknown, fallback: number): number {
@@ -53,6 +55,8 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState {
         'commitProgress',
         'lifetimeCommits',
         'refactorCount',
+        'eraRefactors',
+        'runPatches',
         'qubits',
         'time',
         'cycleProgress',

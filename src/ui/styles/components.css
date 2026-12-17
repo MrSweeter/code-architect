@@ -138,6 +138,10 @@
     font-size: 0.85em;
 }
 
+.brand-version {
+    font-family: var(--font-code);
+}
+
 .stat {
     display: flex;
     flex-direction: column;

@@ -1,7 +1,7 @@
 import { UPGRADES } from './data/upgrades';
 import { type GameState, SKILL_IDS, type SkillId, UPGRADE_IDS, type UpgradeId } from './types';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export function initialUpgradeLevels(): Record<UpgradeId, number> {
     const levels = {} as Record<UpgradeId, number>;
@@ -29,6 +29,8 @@ export function createInitialState(now = Date.now()): GameState {
         commitProgress: 0,
         lifetimeCommits: 0,
         refactorCount: 0,
+        eraRefactors: 0,
+        runPatches: 0,
         qubits: 0,
         upgrades: initialUpgradeLevels(),
         skills: initialSkillLevels(),

@@ -3,8 +3,10 @@
 An incremental game where your upgrades are lines of code. You start with `let x = 1;` and a `run();`
 to click, then grow the script with loops, conditions, threads and qubits across four eras of
 computing. Refactoring (the prestige) turns a run into Git Commits; enough Commits unlock a release
-(`git tag v1.0 && deploy --prod`) that ships the era and opens the next one. Era 4 ends with the
-Singularity, `ai.rewrite(self)`, then free play goes on.
+(`git tag v1.0.0 && deploy --prod`) that ships the era and opens the next one. Era 4 ends with the
+Singularity, `ai.rewrite(self)`, then free play goes on. The game shows its own version,
+`vMAJOR.MINOR.PATCH`: releases shipped, Refactors since the last release, bugs patched this run.
+It is flavour only and never goes backward.
 
 The design lives in
 [Session_Complete_-_Idees_et_Conception_de_Jeu_Incremental.md](Session_Complete_-_Idees_et_Conception_de_Jeu_Incremental.md).
@@ -97,5 +99,5 @@ With the current values an active player reaches the Singularity in about 2 h 30
 Saved in `localStorage` every 10 s, when the tab is hidden and when the page closes. A save that cannot
 be read is kept under `architecte-du-code/save-broken` and a new game starts. Saves are versioned
 (`SAVE_VERSION` in `src/core/state.ts`): a change of the state format adds a migration in
-`src/core/save/save.ts` (v1 to v2 stored the era, which v1 derived from the Commits). Settings offer an export
+`src/core/save/save.ts` (v1 to v2 stored the era, which v1 derived from the Commits; v2 to v3 added the version counters). Settings offer an export
 text (`ADC1:` + base64 JSON) and its import.
