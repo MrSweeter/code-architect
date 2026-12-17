@@ -1,0 +1,309 @@
+html:has(.artboard),
+body:has(.artboard) {
+    background: #e9e9e4;
+}
+
+.artboard {
+    max-width: 1800px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+    color: #1c1c1a;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.artboard a {
+    color: #1d4ed8;
+}
+
+.artboard-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px 32px;
+    margin-bottom: 32px;
+}
+
+.artboard-header > div:first-child {
+    flex: 1 1 480px;
+}
+
+.artboard-header h1 {
+    margin: 4px 0 8px;
+    font-size: 2rem;
+}
+
+.artboard-kicker {
+    margin: 0;
+    color: #6b6b64;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.artboard-pitch {
+    max-width: 70ch;
+    margin: 0;
+    color: #3d3d38;
+}
+
+.artboard-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.artboard-nav a,
+.hub-head .play {
+    padding: 6px 12px;
+    border: 1px solid #cfcfc8;
+    border-radius: 999px;
+    background: #fff;
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+
+.artboard-nav a.current {
+    background: #1c1c1a;
+    border-color: #1c1c1a;
+    color: #fff;
+}
+
+.artboard a.play {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #fff;
+}
+
+.artboard-controls {
+    display: flex;
+    gap: 16px;
+}
+
+.artboard-controls label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.9rem;
+}
+
+.artboard-section {
+    margin-top: 40px;
+}
+
+.artboard-section h2 {
+    margin: 0 0 4px;
+    font-size: 1.25rem;
+}
+
+.artboard-section h2 a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.artboard-note {
+    margin: 0 0 12px;
+    color: #6b6b64;
+    font-size: 0.9rem;
+}
+
+.era-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr));
+    gap: 16px;
+}
+
+@media (max-width: 1100px) {
+    .era-grid {
+        grid-template-columns: repeat(min(var(--columns, 4), 2), minmax(0, 1fr));
+    }
+}
+
+.scope {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--bg);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+}
+
+/* The desk design draws the desk on .screen only: give element scopes a plain backdrop. */
+.scope[data-design="desk"][data-era="3"],
+.scope[data-design="desk"][data-era="4"] {
+    background: #10151f;
+}
+
+.scope-label {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 8px;
+}
+
+.swatch {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    grid-template-rows: auto auto;
+    column-gap: 8px;
+    align-items: center;
+    font-size: 0.72rem;
+}
+
+.swatch-chip {
+    grid-row: span 2;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+.swatch-value {
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.syntax-sample {
+    margin: 0;
+    font-family: var(--font-code);
+}
+
+.type-sample {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.meters {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.fixed-height {
+    height: 340px;
+}
+
+.juice-box {
+    position: relative;
+    height: 120px;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+}
+
+/* Freeze the floating animation mid-flight so the artboard can show it. */
+.juice-box .floater {
+    animation-play-state: paused;
+    animation-delay: -0.25s;
+}
+
+.juice-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.juice-flash {
+    flex: 1;
+    padding: 18px 8px;
+    border-radius: var(--radius);
+    text-align: center;
+    font-family: var(--font-code);
+}
+
+.juice-flash-crit {
+    background: color-mix(in srgb, var(--crit) 25%, var(--surface));
+}
+
+.juice-flash-quantum {
+    background: color-mix(in srgb, var(--quantum) 35%, var(--surface));
+}
+
+.juice-pulse {
+    flex-basis: 100%;
+    animation-iteration-count: infinite;
+    animation-duration: 1.4s;
+}
+
+.frames {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 820px), 1fr));
+    gap: 24px;
+}
+
+.frame-figure {
+    margin: 0;
+}
+
+.frame-figure figcaption {
+    margin-bottom: 8px;
+    color: #6b6b64;
+    font-size: 0.9rem;
+}
+
+/* Fixed 1280x800 screen scaled into its box; transform also contains the fixed-position elements. */
+.frame-viewport {
+    --scale: 0.625;
+    display: block;
+    width: calc(1280px * var(--scale));
+    height: calc(800px * var(--scale));
+    overflow: hidden;
+    border-radius: 10px;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
+}
+
+.frame {
+    width: 1280px;
+    height: 800px;
+    overflow: hidden;
+    transform: scale(var(--scale));
+    transform-origin: 0 0;
+}
+
+.frame [data-design] {
+    --viewport-h: 800px;
+}
+
+.frame .screen {
+    height: 800px;
+}
+
+.frame-mini {
+    --scale: 0.2;
+}
+
+.hub-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.hub-head h2 a {
+    color: inherit;
+}
+
+.hub-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+/* A small screen of its own: the celebration pads itself from --viewport-h, not from the page height. */
+.celebration-box {
+    --viewport-h: 600px;
+    position: relative;
+    height: 600px;
+    overflow: hidden;
+    background: var(--bg);
+    border-radius: var(--radius);
+}
