@@ -1,0 +1,339 @@
+<script lang="ts">
+    import type { Snippet } from 'svelte';
+    import { BALANCE } from '../core/data/balance';
+    import { ERAS } from '../core/data/eras';
+    import { createInitialState } from '../core/state';
+    import { ERA_IDS, type EraId } from '../core/types';
+    import { LOCALE_LABELS, LOCALES, type Locale } from '../i18n';
+    import CelebrationScreen from '../ui/components/CelebrationScreen.svelte';
+    import ConsolePanel from '../ui/components/ConsolePanel.svelte';
+    import FloatingLayer from '../ui/components/FloatingLayer.svelte';
+    import GameScreen from '../ui/components/GameScreen.svelte';
+    import GitPanel from '../ui/components/GitPanel.svelte';
+    import GoalCard from '../ui/components/GoalCard.svelte';
+    import Button from '../ui/components/primitives/Button.svelte';
+    import Meter from '../ui/components/primitives/Meter.svelte';
+    import Tabs from '../ui/components/primitives/Tabs.svelte';
+    import RefactorCard from '../ui/components/RefactorCard.svelte';
+    import ScriptEditor from '../ui/components/ScriptEditor.svelte';
+    import SettingsPanel from '../ui/components/SettingsPanel.svelte';
+    import StatusBar from '../ui/components/StatusBar.svelte';
+    import UpgradeRow from '../ui/components/UpgradeRow.svelte';
+    import { DESIGN_IDS, DESIGNS, type DesignId } from '../ui/designs';
+    import { type Celebration, goalCard } from '../ui/lib/goal';
+    import { buildScript } from '../ui/lib/script';
+    import { fixtureController, rowStateShowcase } from './fixtures';
+    import Swatch from './Swatch.svelte';
+
+    let { design }: { design: DesignId } = $props();
+
+    const info = $derived(DESIGNS[design]);
+    let locale: Locale = $state('en');
+    const query = new URLSearchParams(location.search);
+    const requestedEra = Number(query.get('era'));
+    /** `?only=<section id>` renders a single section, handy to review or screenshot one element. */
+    const only = query.get('only');
+    const shows = (id: string) => !only || only === id;
+    let eraFilter: EraId | 'all' = $state(isEraId(requestedEra) ? requestedEra : 'all');
+
+    function isEraId(value: number): value is EraId {
+        return (ERA_IDS as readonly number[]).includes(value);
+    }
+
+    function slug(title: string): string {
+        return title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    }
+
+    const games = ERA_IDS.map((era) => fixtureController(era, 'en'));
+    const screens = ERA_IDS.map((era) => fixtureController(era, 'en'));
+    const shownEras = $derived(eraFilter === 'all' ? ERA_IDS : ERA_IDS.filter((era) => era === eraFilter));
+
+    const COLOR_TOKENS = [
+        '--bg',
+        '--surface',
+        '--surface-2',
+        '--fg',
+        '--muted',
+        '--accent',
+        '--border',
+        '--success',
+        '--warn',
+        '--danger',
+        '--crit',
+        '--quantum',
+    ];
+    const SYNTAX_TOKENS = ['keyword', 'function', 'variable', 'number', 'string', 'comment', 'operator'];
+
+    function gameFor(era: EraId) {
+        return games[era - 1] as (typeof games)[number];
+    }
+
+    function setLocale(next: Locale) {
+        locale = next;
+        for (const game of [...games, ...screens]) {
+            game.setLocale(next);
+        }
+    }
+
+    const freshState = createInitialState(0);
+
+    /** The goal of each era, saving then ready: the next release, or the Singularity in era 4. */
+    function goalStates(era: EraId) {
+        const base = gameFor(era).state;
+        const cost = era < 4 ? ERAS[(era + 1) as EraId].releaseCost : BALANCE.singularityCost;
+        const unlocked = { ...base, lifetimeCommits: Math.max(base.lifetimeCommits, 1000) };
+        const fmt = gameFor(era).fmt;
+        return [goalCard({ ...unlocked, money: cost * 0.35 }, fmt), goalCard({ ...unlocked, money: cost }, fmt)].filter(
+            (goal) => goal !== null,
+        );
+    }
+
+    /** The screens seen in each era: the release that opened it, and the Singularity in era 4. */
+    function celebrationsOf(era: EraId): Celebration[] {
+        const opened: Celebration[] = era > 1 ? [{ kind: 'release', era }] : [];
+        return era === 4 ? [...opened, { kind: 'singularity' }] : opened;
+    }
+
+    function celebrationState(era: EraId) {
+        const base = gameFor(era).state;
+        return {
+            ...base,
+            singularityAt: era === 4 ? 9180 : null,
+            refactorCount: 8 * era,
+            lifetimeMoneyEarned: 3.4e18,
+            stats: { ...base.stats, playSeconds: 2400 * era, anomaliesPatched: 212, crits: 48_210, quantumHits: 1_350 },
+        };
+    }
+
+    const noop = () => {};
+    const demoTabs = [
+        { id: 'shop', label: 'instructions', badge: 'A release is waiting' },
+        { id: 'git', label: 'git' },
+        { id: 'settings', label: 'settings' },
+    ];
+    const demoFloaters = [
+        { id: 1, x: 60, y: 70, text: '+1 500', tone: 'gain' as const },
+        { id: 2, x: 170, y: 80, text: '+42 000', tone: 'crit' as const },
+        { id: 3, x: 300, y: 90, text: '+4.2M', tone: 'quantum' as const },
+    ];
+</script>
+
+<div class="artboard">
+    <header class="artboard-header">
+        <div>
+            <p class="artboard-kicker">The Code Architect / L'Architecte du Code - artboard</p>
+            <h1>{info.name}</h1>
+            <p class="artboard-pitch">{info.pitch}</p>
+        </div>
+        <nav class="artboard-nav">
+            <a href="./index.html">All designs</a>
+            {#each DESIGN_IDS as id (id)}
+                <a href="./{id}.html" class:current={id === design}>{DESIGNS[id].name}</a>
+            {/each}
+            <a class="play" href="../index.html?design={design}">Play this design</a>
+        </nav>
+        <div class="artboard-controls">
+            <label
+                >Language
+                <select value={locale} onchange={(event) => setLocale(event.currentTarget.value as Locale)}>
+                    {#each LOCALES as code (code)}
+                        <option value={code}>{LOCALE_LABELS[code]}</option>
+                    {/each}
+                </select>
+            </label>
+            <label
+                >Eras
+                <select
+                    value={String(eraFilter)}
+                    onchange={(event) => {
+                        const value = event.currentTarget.value;
+                        eraFilter = value === 'all' ? 'all' : (Number(value) as EraId);
+                    }}
+                >
+                    <option value="all">All four</option>
+                    {#each ERA_IDS as era (era)}
+                        <option value={String(era)}>Era {era}</option>
+                    {/each}
+                </select>
+            </label>
+        </div>
+    </header>
+
+    {#snippet eraColumns(title: string, note: string, body: Snippet<[EraId]>)}
+        {#if shows(slug(title))}
+            <section class="artboard-section" id={slug(title)}>
+                <h2><a href="?only={slug(title)}">{title}</a></h2>
+                <p class="artboard-note">{note}</p>
+                <div class="era-grid" style:--columns={shownEras.length}>
+                    {#each shownEras as era (era)}
+                        <div class="scope" data-design={design} data-era={era} lang={locale}>
+                            <p class="scope-label">Era {era} - {gameFor(era).fmt.t(`era.${era}.name`)}</p>
+                            {@render body(era)}
+                        </div>
+                    {/each}
+                </div>
+            </section>
+        {/if}
+    {/snippet}
+
+    {#snippet tokens(era: EraId)}
+        <div class="swatches">
+            {#each COLOR_TOKENS as token (token)}
+                <Swatch {token} />
+            {/each}
+        </div>
+        <p class="syntax-sample">
+            {#each SYNTAX_TOKENS as kind (kind)}
+                <span class="tok tok-{kind}">{kind}</span>{' '}
+            {/each}
+        </p>
+        <div class="type-sample">
+            <span class="brand-title">{gameFor(era).fmt.t('app.title')}</span>
+            <span class="stat-value">{gameFor(era).fmt.money(1_234_567)}</span>
+            <span>{gameFor(era).fmt.t('app.tagline')}</span>
+        </div>
+    {/snippet}
+
+    {#snippet controls(era: EraId)}
+        <div class="button-row">
+            <Button>Default</Button>
+            <Button variant="primary">Primary</Button>
+            <Button variant="danger">Danger</Button>
+            <Button variant="ghost">Ghost</Button>
+            <Button disabled>Disabled</Button>
+        </div>
+        <Tabs tabs={demoTabs} active="git" onselect={noop} label="Tabs" />
+        <div class="meters">
+            <Meter value={3} max={4} label="RAM" />
+            <Meter value={4} max={4} label="RAM full" />
+            <Meter value={20} max={26} locked={3} label="RAM with DDoS" />
+        </div>
+        <label class="field">
+            <span class="field-label">{gameFor(era).fmt.t('settings.language')}</span>
+            <select><option>English</option></select>
+        </label>
+    {/snippet}
+
+    {#snippet status(era: EraId)}
+        <StatusBar state={gameFor(era).state} fmt={gameFor(era).fmt} />
+    {/snippet}
+
+    {#snippet editor(era: EraId)}
+        <div class="fixed-height">
+            <ScriptEditor
+                lines={buildScript(gameFor(era).state, gameFor(era).fmt)}
+                fmt={gameFor(era).fmt}
+                highlight="var_x"
+                onrun={() => gameFor(era).run()}
+            />
+        </div>
+    {/snippet}
+
+    {#snippet shopStates(era: EraId)}
+        <ul class="upgrades">
+            {#each rowStateShowcase(gameFor(era).state, gameFor(era).fmt) as row (row.status + row.id)}
+                <UpgradeRow {row} fmt={gameFor(era).fmt} onbuy={noop} />
+            {/each}
+        </ul>
+        <p class="artboard-note">install (ready), upgrade (ready), too expensive, no RAM, maxed, next era</p>
+    {/snippet}
+
+    {#snippet consoleView(era: EraId)}
+        <div class="fixed-height">
+            <ConsolePanel
+                anomalies={gameFor(era).state.anomalies}
+                log={gameFor(era).log}
+                time={gameFor(era).state.time}
+                fmt={gameFor(era).fmt}
+                onpatch={noop}
+            />
+        </div>
+    {/snippet}
+
+    {#snippet git(era: EraId)}
+        <GitPanel
+            state={gameFor(era).state}
+            fmt={gameFor(era).fmt}
+            goal={goalStates(era)[0] ?? null}
+            onrefactor={noop}
+            onbuyskill={noop}
+        />
+    {/snippet}
+
+    {#snippet refactorStates(era: EraId)}
+        <RefactorCard state={freshState} fmt={gameFor(era).fmt} onrefactor={noop} />
+        <RefactorCard state={gameFor(era).state} fmt={gameFor(era).fmt} confirming onrefactor={noop} />
+    {/snippet}
+
+    {#snippet goals(era: EraId)}
+        {#each goalStates(era) as goal (goal.ready)}
+            <GoalCard {goal} fmt={gameFor(era).fmt} onship={noop} />
+        {/each}
+        {#each celebrationsOf(era) as celebration (celebration.kind)}
+            <div class="celebration-box">
+                <CelebrationScreen
+                    {celebration}
+                    state={celebrationState(era)}
+                    fmt={gameFor(era).fmt}
+                    autofocus={false}
+                    onclose={noop}
+                />
+            </div>
+        {/each}
+    {/snippet}
+
+    {#snippet settings(era: EraId)}
+        <SettingsPanel game={gameFor(era)} {design} ondesign={noop} />
+    {/snippet}
+
+    {#snippet juice(era: EraId)}
+        <div class="juice-box">
+            <FloatingLayer floaters={demoFloaters} />
+        </div>
+        <div class="juice-row">
+            <div class="juice-flash juice-flash-crit">crit flash</div>
+            <div class="juice-flash juice-flash-quantum">quantum flash</div>
+            <div class="code-line code-line-pulse juice-pulse">
+                <span class="tok tok-keyword">let</span>&nbsp;<span class="tok tok-variable">x</span>&nbsp;=&nbsp;<span
+                    class="tok tok-number">{15 * era}</span
+                >; <span class="tok tok-comment">// bought</span>
+            </div>
+        </div>
+    {/snippet}
+
+    {@render eraColumns('Tokens and typography', 'Colour tokens resolved for each era, syntax colours and the three type roles.', tokens)}
+    {@render eraColumns('Controls', 'Buttons, tabs (with the release badge), RAM meters (normal, full, DDoS-locked) and form fields.', controls)}
+    {@render eraColumns('Status bar', 'Money, income, speed, RAM, Commits; Qubits appear in era 4.', status)}
+    {@render eraColumns('Script editor', 'The generated script; the run() line is clickable, the let x line shows the purchase pulse.', editor)}
+    {@render eraColumns('Instruction states', 'Every state a shop row can take.', shopStates)}
+    {@render eraColumns('Console and anomalies', 'Active anomalies (click to patch) above one line of each log tone.', consoleView)}
+    {@render eraColumns('Refactoring', 'Not available yet (fresh run), then the confirmation step.', refactorStates)}
+    {@render eraColumns('Releases and Singularity', 'The goal card of each era (saving, then ready): release vN.0 opens the next era, the Singularity ends the game. Below, the screen that opened the era and, in era 4, the ending.', goals)}
+    {@render eraColumns('Git panel', 'Refactor card, the goal card of the era and the six skills in their states.', git)}
+    {@render eraColumns('Settings', 'Language, design switch, save export and import, statistics, hard reset.', settings)}
+    {@render eraColumns('Juice', 'Floating gains (normal, critical, quantum), screen flashes and the purchase pulse.', juice)}
+
+    {#if shows('full-screens')}
+    <section class="artboard-section" id="full-screens">
+        <h2><a href="?only=full-screens">Full screens</a></h2>
+        <p class="artboard-note">
+            The real game screen at 1280x800 with fixture data, scaled down. It is live: tabs, run(), purchases and
+            patches work on the fixture (nothing is saved).
+        </p>
+        <div class="frames">
+            {#each shownEras as era (era)}
+                <figure class="frame-figure">
+                    <figcaption>Era {era} - {screens[era - 1]?.fmt.t(`era.${era}.name`)}</figcaption>
+                    <div class="frame-viewport">
+                        <div class="frame">
+                            {#if screens[era - 1]}
+                                <GameScreen game={screens[era - 1] as (typeof screens)[number]} {design} />
+                            {/if}
+                        </div>
+                    </div>
+                </figure>
+            {/each}
+        </div>
+    </section>
+    {/if}
+</div>
