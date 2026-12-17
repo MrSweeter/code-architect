@@ -1,0 +1,105 @@
+import { BALANCE } from '../core/data/balance';
+import { UPGRADES } from '../core/data/upgrades';
+import { incomePerSecond } from '../core/formulas';
+import { ERA_IDS, type UpgradeDef, type UpgradeId } from '../core/types';
+import { formatDuration, formatMoney, formatNumber } from '../i18n/format';
+import { PROFILES, type ProfileName } from './policy';
+import { type SimulationReport, simulate } from './simulate';
+
+const USAGE = `Usage: npm run sim -- [profile|all] [hours] [--details]
+Profiles: ${Object.keys(PROFILES).join(', ')}
+Tuning: SIM_BALANCE='{"commitIncomeBonus":0.02}' SIM_UPGRADES='{"var_mult":{"costMult":1.45}}' npm run sim`;
+
+function eraCell(report: SimulationReport, era: (typeof ERA_IDS)[number]): string {
+    const at = report.eraReachedAt[era];
+    return at === undefined ? '-' : formatDuration(at);
+}
+
+function summaryRow(name: string, report: SimulationReport): string[] {
+    return [
+        name,
+        report.firstAutomationAt === null ? 'never' : `${report.firstAutomationAt} s`,
+        ...ERA_IDS.slice(1).map((era) => eraCell(report, era)),
+        report.singularityAt === null ? '-' : formatDuration(report.singularityAt),
+        String(report.refactors.length),
+        formatNumber(report.final.lifetimeCommits, 'en'),
+        `${formatMoney(incomePerSecond(report.final), 'en')}/s`,
+    ];
+}
+
+function printTable(rows: string[][]): void {
+    const widths = rows[0]?.map((_cell, column) => Math.max(...rows.map((row) => row[column]?.length ?? 0))) ?? [];
+    for (const [index, row] of rows.entries()) {
+        console.log(row.map((cell, column) => cell.padEnd(widths[column] ?? 0)).join(' | '));
+        if (index === 0) {
+            console.log(widths.map((width) => '-'.repeat(width)).join('-|-'));
+        }
+    }
+}
+
+function printDetails(name: string, report: SimulationReport): void {
+    console.log(`\n=== ${name} ===`);
+    for (const [index, entry] of report.refactors.entries()) {
+        if (index < 10 || index === report.refactors.length - 1) {
+            const commits = formatNumber(entry.commits, 'en');
+            console.log(
+                `  #${index + 1} at ${formatDuration(entry.at)}: +${commits} Commits (run ${formatDuration(entry.runSeconds)})`,
+            );
+        }
+    }
+    console.log(`  Anomalies patched: ${report.anomaliesPatched}`);
+    console.log(`  Skills: ${JSON.stringify(report.final.skills)}`);
+    console.log(`  Upgrades: ${JSON.stringify(report.final.upgrades)}`);
+}
+
+function main(argv: string[]): void {
+    if (argv.includes('--help')) {
+        console.log(USAGE);
+        return;
+    }
+    if (process.env.SIM_BALANCE) {
+        Object.assign(BALANCE as Record<string, number>, JSON.parse(process.env.SIM_BALANCE));
+    }
+    if (process.env.SIM_UPGRADES) {
+        const overrides = JSON.parse(process.env.SIM_UPGRADES) as Record<UpgradeId, Partial<UpgradeDef>>;
+        for (const [id, patch] of Object.entries(overrides)) {
+            Object.assign(UPGRADES[id as UpgradeId], patch);
+        }
+    }
+    const [selection = 'all', hoursArg = '6'] = argv.filter((arg) => !arg.startsWith('--'));
+    const names = (selection === 'all' ? Object.keys(PROFILES) : [selection]) as ProfileName[];
+    const unknown = names.find((name) => !(name in PROFILES));
+    if (unknown) {
+        console.error(`Unknown profile "${unknown}".\n${USAGE}`);
+        process.exitCode = 1;
+        return;
+    }
+    const hours = Number(hoursArg);
+    const header = [
+        'profile',
+        'automation',
+        'era 2',
+        'era 3',
+        'era 4',
+        'singularity',
+        'refactors',
+        'commits',
+        'final income',
+    ];
+    const rows = [header];
+    const reports: [string, SimulationReport][] = [];
+    for (const name of names) {
+        const report = simulate({ policy: PROFILES[name], maxSeconds: hours * 3600 });
+        reports.push([name, report]);
+        rows.push(summaryRow(name, report));
+    }
+    console.log(`Simulated ${hours} h per profile.\n`);
+    printTable(rows);
+    if (argv.includes('--details')) {
+        for (const [name, report] of reports) {
+            printDetails(name, report);
+        }
+    }
+}
+
+main(process.argv.slice(2));
