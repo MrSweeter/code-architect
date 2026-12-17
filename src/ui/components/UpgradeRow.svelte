@@ -1,0 +1,43 @@
+<script lang="ts">
+    import type { UpgradeId } from '../../core/types';
+    import type { Formatter } from '../lib/formatter';
+    import type { UpgradeRow } from '../lib/shop';
+
+    let {
+        row,
+        fmt,
+        highlight = false,
+        shortcut = null,
+        onbuy,
+    }: {
+        row: UpgradeRow;
+        fmt: Formatter;
+        highlight?: boolean;
+        /** Number key that buys this row, shown where the design wants keyboard hints. */
+        shortcut?: number | null;
+        onbuy: (id: UpgradeId) => void;
+    } = $props();
+
+    const disabled = $derived(row.status !== 'ready');
+</script>
+
+<li class="upgrade upgrade-{row.status}" class:upgrade-new={row.action === 'install'} class:upgrade-pulse={highlight}>
+    <button type="button" class="upgrade-button" {disabled} onclick={() => onbuy(row.id)}>
+        <span class="upgrade-head">
+            <span class="upgrade-title">
+                {#if shortcut !== null}<kbd class="upgrade-key">{shortcut}</kbd>{/if}
+                <code class="upgrade-signature">{row.signature}</code>
+            </span>
+            <span class="upgrade-level">{row.level > 0 ? row.levelLabel : row.ramLabel}</span>
+        </span>
+        <span class="upgrade-description">{row.description}</span>
+        <span class="upgrade-foot">
+            <span class="upgrade-action">{fmt.t(row.action === 'install' ? 'shop.install' : 'shop.upgrade')}</span>
+            {#if row.status === 'ready' || row.status === 'funds'}
+                <span class="upgrade-cost">{row.costLabel}</span>
+            {:else}
+                <span class="upgrade-status">{row.statusLabel}</span>
+            {/if}
+        </span>
+    </button>
+</li>

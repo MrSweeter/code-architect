@@ -1,0 +1,137 @@
+import type { EraId } from '../core/types';
+
+export type SoundCue = 'click' | 'buy' | 'crit' | 'quantum' | 'anomaly' | 'patch' | 'era' | 'refactor' | 'singularity';
+
+export interface SoundPlayer {
+    play(cue: SoundCue, era: EraId): void;
+    /** Called from a user gesture: browsers only start audio after one. */
+    unlock(): void;
+}
+
+interface Note {
+    frequency: number;
+    duration: number;
+    delay?: number;
+    volume?: number;
+}
+
+const CUES: Record<SoundCue, Note[]> = {
+    click: [{ frequency: 660, duration: 0.035, volume: 0.5 }],
+    buy: [
+        { frequency: 523, duration: 0.06 },
+        { frequency: 784, duration: 0.09, delay: 0.06 },
+    ],
+    crit: [
+        { frequency: 880, duration: 0.05 },
+        { frequency: 1320, duration: 0.1, delay: 0.05 },
+    ],
+    quantum: [
+        { frequency: 523, duration: 0.06 },
+        { frequency: 659, duration: 0.06, delay: 0.06 },
+        { frequency: 784, duration: 0.06, delay: 0.12 },
+        { frequency: 1047, duration: 0.16, delay: 0.18 },
+    ],
+    anomaly: [
+        { frequency: 220, duration: 0.14 },
+        { frequency: 175, duration: 0.2, delay: 0.16 },
+    ],
+    patch: [
+        { frequency: 440, duration: 0.05 },
+        { frequency: 660, duration: 0.08, delay: 0.05 },
+    ],
+    era: [
+        { frequency: 392, duration: 0.1 },
+        { frequency: 523, duration: 0.1, delay: 0.1 },
+        { frequency: 659, duration: 0.1, delay: 0.2 },
+        { frequency: 784, duration: 0.3, delay: 0.3 },
+    ],
+    refactor: [
+        { frequency: 784, duration: 0.08 },
+        { frequency: 523, duration: 0.08, delay: 0.08 },
+        { frequency: 1047, duration: 0.25, delay: 0.18 },
+    ],
+    singularity: [
+        { frequency: 523, duration: 0.12 },
+        { frequency: 659, duration: 0.12, delay: 0.12 },
+        { frequency: 784, duration: 0.12, delay: 0.24 },
+        { frequency: 1047, duration: 0.12, delay: 0.36 },
+        { frequency: 784, duration: 0.1, delay: 0.5 },
+        { frequency: 1047, duration: 0.6, delay: 0.62 },
+    ],
+};
+
+/** Each era sounds like its hardware: terminal beeper, then softer and stranger waves. */
+const ERA_WAVES: Record<EraId, OscillatorType> = { 1: 'square', 2: 'triangle', 3: 'sine', 4: 'sawtooth' };
+/** Square and sawtooth are much louder to the ear than sine at the same gain. */
+const ERA_VOLUME: Record<EraId, number> = { 1: 0.06, 2: 0.12, 3: 0.14, 4: 0.05 };
+/** At high speed a cue can fire every frame: keep a minimum gap per cue, in seconds. */
+const MIN_GAP: Record<SoundCue, number> = {
+    click: 0.03,
+    buy: 0.05,
+    crit: 0.2,
+    quantum: 0.4,
+    anomaly: 0.5,
+    patch: 0.05,
+    era: 1,
+    refactor: 1,
+    singularity: 2,
+};
+
+/** Generated sounds, no audio file to load. */
+export class WebAudioPlayer implements SoundPlayer {
+    #context: AudioContext | null = null;
+    #lastPlayed = new Map<SoundCue, number>();
+
+    unlock(): void {
+        void this.#ensureContext()?.resume();
+    }
+
+    play(cue: SoundCue, era: EraId): void {
+        const context = this.#ensureContext();
+        if (context?.state !== 'running') {
+            return;
+        }
+        const now = context.currentTime;
+        if (now - (this.#lastPlayed.get(cue) ?? Number.NEGATIVE_INFINITY) < MIN_GAP[cue]) {
+            return;
+        }
+        this.#lastPlayed.set(cue, now);
+        for (const note of CUES[cue]) {
+            this.#tone(context, note, era, now);
+        }
+    }
+
+    #tone(context: AudioContext, note: Note, era: EraId, now: number): void {
+        const start = now + (note.delay ?? 0);
+        const end = start + note.duration;
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = ERA_WAVES[era];
+        oscillator.frequency.setValueAtTime(note.frequency, start);
+        if (era === 4) {
+            oscillator.detune.setValueAtTime(-30, start);
+            oscillator.detune.linearRampToValueAtTime(30, end);
+        }
+        const peak = ERA_VOLUME[era] * (note.volume ?? 1);
+        gain.gain.setValueAtTime(0, start);
+        gain.gain.linearRampToValueAtTime(peak, start + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.0001, end);
+        oscillator.connect(gain).connect(context.destination);
+        oscillator.start(start);
+        oscillator.stop(end + 0.02);
+    }
+
+    #ensureContext(): AudioContext | null {
+        if (this.#context) {
+            return this.#context;
+        }
+        try {
+            this.#context = new AudioContext();
+        } catch (error) {
+            // No Web Audio (old browser, locked-down webview): the game simply stays silent.
+            console.warn('[architecte-du-code] Web Audio unavailable, sound disabled.', error);
+            return null;
+        }
+        return this.#context;
+    }
+}

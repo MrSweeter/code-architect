@@ -1,0 +1,191 @@
+/* A - Classic IDE (v1): the look described in the design document, era by era. */
+
+/* Era 1: 1970s terminal. Text only: no button chrome, no syntax colours, phosphor glow. */
+[data-design="classic"][data-era="1"] {
+    --bg: #0a140a;
+    --surface: #0a140a;
+    --surface-2: #0f1f0f;
+    --fg: #33ff33;
+    --muted: #1f9e1f;
+    --accent: #33ff33;
+    --accent-fg: #0a140a;
+    --border: #145214;
+    --success: #33ff33;
+    --warn: #c8ff33;
+    --danger: #ff5f33;
+    --crit: #b6ffb6;
+    --quantum: #b6ffb6;
+    --font-code: "Courier New", "DejaVu Sans Mono", monospace;
+    --font-ui: var(--font-code);
+    --radius: 0;
+    --tok-keyword: var(--fg);
+    --tok-function: var(--fg);
+    --tok-number: var(--fg);
+    --tok-comment: var(--muted);
+
+    font-size: 15px;
+    text-shadow: 0 0 4px rgb(51 255 51 / 0.55);
+}
+
+[data-design="classic"][data-era="1"].screen::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.25) 0 1px, transparent 1px 3px);
+    box-shadow: inset 0 0 120px rgb(0 0 0 / 0.85);
+}
+
+[data-design="classic"][data-era="1"] .editor-tabs,
+[data-design="classic"][data-era="1"] .meter {
+    display: none;
+}
+
+/* No line numbers on a terminal: keep the pseudo-element only for indentation. */
+[data-design="classic"][data-era="1"] .code-line::before {
+    content: "";
+    width: 0;
+    margin-right: calc(1ch + var(--indent, 0) * 4ch);
+}
+
+[data-design="classic"][data-era="1"] .status-bar,
+[data-design="classic"][data-era="1"] .editor,
+[data-design="classic"][data-era="1"] .console,
+[data-design="classic"][data-era="1"] .card,
+[data-design="classic"][data-era="1"] .upgrade-button,
+[data-design="classic"][data-era="1"] .skill-button {
+    border: none;
+    background: transparent;
+}
+
+[data-design="classic"][data-era="1"] .btn,
+[data-design="classic"][data-era="1"] .tab {
+    padding: 0 4px;
+    border: none;
+    background: transparent;
+    color: var(--fg);
+}
+
+[data-design="classic"][data-era="1"] .btn::before,
+[data-design="classic"][data-era="1"] .tab::before {
+    content: "> ";
+}
+
+[data-design="classic"][data-era="1"] .btn:hover:not(:disabled),
+[data-design="classic"][data-era="1"] .tab-active,
+[data-design="classic"][data-era="1"] .upgrade-ready .upgrade-button:hover {
+    background: var(--fg);
+    color: var(--bg);
+    text-shadow: none;
+}
+
+[data-design="classic"][data-era="1"] .upgrade-ready.upgrade-new .upgrade-button {
+    border: none;
+}
+
+[data-design="classic"][data-era="1"] .upgrade-ready .upgrade-signature::before {
+    content: "$ ";
+}
+
+[data-design="classic"][data-era="1"] .code-run {
+    border: none;
+    animation: blink 1s steps(2) infinite;
+}
+
+/* Era 2: 2000s dark IDE, the VS Code palette. */
+[data-design="classic"][data-era="2"] {
+    --bg: #181818;
+    --surface: #1e1e1e;
+    --surface-2: #2d2d2d;
+    --fg: #d4d4d4;
+    --muted: #858585;
+    --accent: #3794ff;
+    --accent-fg: #fff;
+    --border: #333;
+    --success: #89d185;
+    --warn: #cca700;
+    --danger: #f14c4c;
+    --crit: #ffd700;
+    --font-code: Consolas, Menlo, "DejaVu Sans Mono", monospace;
+    --radius: 3px;
+    --tok-keyword: #569cd6;
+    --tok-function: #dcdcaa;
+    --tok-variable: #9cdcfe;
+    --tok-number: #b5cea8;
+    --tok-string: #ce9178;
+    --tok-comment: #6a9955;
+    --tok-operator: #d4d4d4;
+}
+
+[data-design="classic"][data-era="2"] .editor-tab-active {
+    border-top: 1px solid var(--accent);
+}
+
+/* Era 3: cloud console, slate and cyan, soft glow. */
+[data-design="classic"][data-era="3"] {
+    --bg: #0b1222;
+    --surface: #0f172a;
+    --surface-2: #1e293b;
+    --fg: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #22d3ee;
+    --accent-fg: #082f49;
+    --border: #1e3a5f;
+    --success: #34d399;
+    --warn: #fbbf24;
+    --danger: #fb7185;
+    --crit: #fde68a;
+    --radius: 10px;
+    --shadow: 0 0 0 1px rgb(34 211 238 / 0.08), 0 8px 30px rgb(2 6 23 / 0.6);
+    --tok-keyword: #38bdf8;
+    --tok-function: #a78bfa;
+    --tok-variable: #e2e8f0;
+    --tok-number: #fbbf24;
+    --tok-string: #34d399;
+    --tok-comment: #64748b;
+}
+
+[data-design="classic"][data-era="3"].screen {
+    background:
+        radial-gradient(circle at 20% 0%, rgb(34 211 238 / 0.12), transparent 40%),
+        radial-gradient(circle at 100% 100%, rgb(167 139 250 / 0.1), transparent 45%), var(--bg);
+}
+
+/* Era 4: quantum, violet and magenta neon over a geometric grid. */
+[data-design="classic"][data-era="4"] {
+    --bg: #0b0420;
+    --surface: rgb(21 10 51 / 0.85);
+    --surface-2: #231250;
+    --fg: #f5e9ff;
+    --muted: #a78bfa;
+    --accent: #e879f9;
+    --accent-fg: #1a0533;
+    --border: #5b21b6;
+    --success: #5eead4;
+    --warn: #fcd34d;
+    --danger: #fb7185;
+    --crit: #fef08a;
+    --quantum: #5eead4;
+    --radius: 14px;
+    --shadow: 0 0 24px rgb(232 121 249 / 0.18);
+    --tok-keyword: #e879f9;
+    --tok-function: #5eead4;
+    --tok-variable: #f5e9ff;
+    --tok-number: #fcd34d;
+    --tok-string: #a5b4fc;
+    --tok-comment: #7c3aed;
+}
+
+[data-design="classic"][data-era="4"].screen {
+    background:
+        linear-gradient(rgb(139 92 246 / 0.08) 1px, transparent 1px) 0 0 / 40px 40px,
+        linear-gradient(90deg, rgb(139 92 246 / 0.08) 1px, transparent 1px) 0 0 / 40px 40px,
+        radial-gradient(circle at 50% 30%, rgb(232 121 249 / 0.15), transparent 60%),
+        var(--bg);
+}
+
+[data-design="classic"][data-era="4"] .stat-value,
+[data-design="classic"][data-era="4"] .brand-title {
+    text-shadow: 0 0 10px rgb(232 121 249 / 0.6);
+}

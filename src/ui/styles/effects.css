@@ -1,0 +1,83 @@
+@keyframes float-up {
+    from {
+        opacity: 1;
+        transform: translate(-50%, -100%) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translate(-50%, -260%) scale(1.15);
+    }
+}
+
+@keyframes pulse {
+    from {
+        background: color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+    to {
+        background: transparent;
+    }
+}
+
+@keyframes blink {
+    50% {
+        opacity: 0.7;
+    }
+}
+
+@keyframes shake {
+    0%,
+    100% {
+        transform: translate(0, 0);
+    }
+    25% {
+        transform: translate(-3px, 2px);
+    }
+    50% {
+        transform: translate(3px, -2px);
+    }
+    75% {
+        transform: translate(-2px, -1px);
+    }
+}
+
+.screen-shake .bezel {
+    animation: shake 0.25s linear;
+}
+
+.screen-flash-crit::after,
+.screen-flash-quantum::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    animation: flash 0.25s ease-out forwards;
+}
+
+.screen-flash-crit::after {
+    background: color-mix(in srgb, var(--crit) 18%, transparent);
+}
+
+.screen-flash-quantum::after {
+    background: color-mix(in srgb, var(--quantum) 28%, transparent);
+}
+
+@keyframes flash {
+    to {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .screen-shake .bezel,
+    .anomaly,
+    .floater,
+    .code-line-pulse,
+    .upgrade-pulse .upgrade-button {
+        animation: none;
+    }
+
+    .screen-flash-crit::after,
+    .screen-flash-quantum::after {
+        display: none;
+    }
+}
