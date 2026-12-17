@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { deserializeState, exportSave, importSave, SaveError, serializeState } from '../../src/core/save/save';
+import { makeState, NOW } from '../helpers';
+
+describe('save', () => {
+    it('round-trips a state through JSON', () => {
+        const state = makeState({
+            upgrades: { var_x: 12 },
+            skills: { jit_compiler: 3 },
+            patch: { money: 1234.5, commits: 7, era: 2, lifetimeCommits: 12, singularityAt: 8520 },
+        });
+        expect(deserializeState(serializeState(state), NOW)).toEqual(state);
+    });
+
+    it('round-trips through the export text', () => {
+        const state = makeState({ patch: { money: 42, lifetimeCommits: 150 } });
+        const text = exportSave(state);
+        expect(text.startsWith('ADC1:')).toBe(true);
+        expect(importSave(`  ${text}\n`, NOW)).toEqual(state);
+    });
+
+    it('drops live anomalies and buffs', () => {
+        const state = makeState();
+        state.anomalies.push({
+            uid: 1,
+            kind: 'mem_leak',
+            spawnedAt: 0,
+            expiresAt: 20,
+            autoPatchAt: null,
+            lockedSlots: 0,
+        });
+        state.buffs.push({ kind: 'overclock', expiresAt: 10 });
+        const restored = deserializeState(serializeState(state), NOW);
+        expect(restored.anomalies).toEqual([]);
+        expect(restored.buffs).toEqual([]);
+    });
+
+    it('repairs damaged values instead of crashing', () => {
+        const restored = deserializeState(
+            JSON.stringify({
+                version: 1,
+                money: 'lots',
+                commits: -5,
+                upgrades: { var_x: 3.7, unknown: 9 },
+                era: 7,
+                singularityAt: 'soon',
+                extra: true,
+            }),
+            NOW,
+        );
+        expect(restored.money).toBe(0);
+        expect(restored.commits).toBe(0);
+        expect(restored.upgrades.var_x).toBe(3);
+        expect(restored.era).toBe(1);
+        expect(restored.singularityAt).toBeNull();
+        expect('extra' in restored).toBe(false);
+    });
+
+    it('migrates a v1 save: the era it had reached becomes the stored era', () => {
+        const restored = deserializeState(JSON.stringify({ version: 1, lifetimeCommits: 150, commits: 20 }), NOW);
+        expect(restored).toMatchObject({ version: 2, era: 3, lifetimeCommits: 150, singularityAt: null });
+    });
+
+    it('rejects garbage and saves from a newer game', () => {
+        expect(() => deserializeState('{oops', NOW)).toThrow(SaveError);
+        expect(() => deserializeState('42', NOW)).toThrow(SaveError);
+        expect(() => deserializeState(JSON.stringify({ version: 99 }), NOW)).toThrow(SaveError);
+        expect(() => importSave('hello', NOW)).toThrow(SaveError);
+        expect(() => importSave('ADC1:%%%', NOW)).toThrow(SaveError);
+    });
+});
