@@ -21,6 +21,7 @@
     import StatusBar from '../ui/components/StatusBar.svelte';
     import UpgradeRow from '../ui/components/UpgradeRow.svelte';
     import { DESIGN_IDS, DESIGNS, type DesignId } from '../ui/designs';
+    import { CODE_LANGUAGES } from '../ui/lib/code/languages';
     import { type Celebration, goalCard } from '../ui/lib/goal';
     import { buildScript } from '../ui/lib/script';
     import { fixtureController, rowStateShowcase } from './fixtures';
@@ -154,7 +155,7 @@
                         eraFilter = value === 'all' ? 'all' : (Number(value) as EraId);
                     }}
                 >
-                    <option value="all">All four</option>
+                    <option value="all">All ten</option>
                     {#each ERA_IDS as era (era)}
                         <option value={String(era)}>Era {era}</option>
                     {/each}
@@ -220,6 +221,21 @@
 
     {#snippet status(era: EraId)}
         <StatusBar state={gameFor(era).state} fmt={gameFor(era).fmt} />
+    {/snippet}
+
+    {#snippet languages(era: EraId)}
+        {#each ERAS[era].languages as language (language)}
+            <p class="scope-label">{CODE_LANGUAGES[language].name}</p>
+            <div class="fixed-height">
+                <ScriptEditor
+                    lines={buildScript(gameFor(era).state, gameFor(era).fmt, language)}
+                    fmt={gameFor(era).fmt}
+                    {language}
+                    highlight="var_x"
+                    onrun={noop}
+                />
+            </div>
+        {/each}
     {/snippet}
 
     {#snippet editor(era: EraId)}
@@ -318,6 +334,7 @@
     {@render eraColumns('Refactoring', 'Not available yet (fresh run), then the confirmation step.', refactorStates)}
     {@render eraColumns('Releases and Singularity', 'The goal card of each era (saving, then ready): release vN.0 opens the next era, the Singularity ends the game. Below, the screen that opened the era and, in the last era, the ending.', goals)}
     {@render eraColumns('Git panel', 'Refactor card, the goal card of the era and the six skills in their states.', git)}
+    {@render eraColumns('Code languages', 'The script of each era in its two languages (the player picks one in Settings).', languages)}
     {@render eraColumns('Settings', 'Language, design switch, save export and import, statistics, hard reset.', settings)}
     {@render eraColumns('Juice', 'Floating gains (normal, critical, quantum), screen flashes and the purchase pulse.', juice)}
 

@@ -1,3 +1,128 @@
+@property --star-x {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0px;
+}
+
+@property --cell-pulse {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+}
+
+/* Era backdrops, painted by the design on the screen (or on the desk bezel). */
+
+/* Era 7: a faint neural lattice and an amber glow. */
+[data-era="7"] {
+    --backdrop:
+        radial-gradient(circle at 1px 1px, rgb(52 211 153 / 0.16) 1px, transparent 1.5px) 0 0 / 28px 28px,
+        radial-gradient(ellipse at 95% 0%, rgb(251 191 36 / 0.08), transparent 50%);
+}
+
+/* Era 9: pulsing cells. */
+[data-era="9"] {
+    --backdrop:
+        radial-gradient(
+            circle at 12% 22%,
+            rgb(61 255 176 / calc(0.05 + var(--cell-pulse) * 0.07)) 0 70px,
+            transparent 72px
+        ),
+        radial-gradient(
+            circle at 82% 30%,
+            rgb(0 194 255 / calc(0.1 - var(--cell-pulse) * 0.06)) 0 110px,
+            transparent 112px
+        ),
+        radial-gradient(
+            circle at 60% 88%,
+            rgb(61 255 176 / calc(0.04 + var(--cell-pulse) * 0.08)) 0 90px,
+            transparent 92px
+        ),
+        radial-gradient(
+            circle at 30% 70%,
+            rgb(0 194 255 / calc(0.08 - var(--cell-pulse) * 0.05)) 0 50px,
+            transparent 52px
+        );
+    animation: cell-pulse 6s steps(24) infinite alternate;
+}
+
+/* Era 10: a drifting starfield and the rim of a Dyson sphere, all gradients. */
+[data-era="10"] {
+    --backdrop:
+        radial-gradient(
+            circle at 88% 14%,
+            transparent 0 74px,
+            rgb(255 211 107 / 0.5) 75px 77px,
+            rgb(255 211 107 / 0.1) 78px 130px,
+            transparent 131px
+        ),
+        radial-gradient(1px 1px at 20px 30px, #fff, transparent) calc(var(--star-x) * -1) 0 / 200px 200px,
+        radial-gradient(1px 1px at 90px 140px, #ffe9b0, transparent) calc(var(--star-x) * -2) 0 / 300px 300px,
+        radial-gradient(1.5px 1.5px at 250px 60px, #fff, transparent) calc(var(--star-x) * -3) 0 / 600px 400px,
+        radial-gradient(1px 1px at 150px 220px, #bcd7ff, transparent) calc(var(--star-x) * -1) 0 / 200px 300px;
+    animation: star-drift 300s steps(300) infinite;
+}
+
+@keyframes cell-pulse {
+    to {
+        --cell-pulse: 1;
+    }
+}
+
+@keyframes star-drift {
+    to {
+        --star-x: 600px;
+    }
+}
+
+@keyframes cursor-blink {
+    50% {
+        background-size: 0 1em;
+        opacity: 0;
+    }
+}
+
+@keyframes marquee {
+    from {
+        transform: translateX(100%);
+    }
+    to {
+        transform: translateX(-100%);
+    }
+}
+
+@keyframes token-stream {
+    from {
+        clip-path: inset(0 100% 0 0);
+    }
+    to {
+        clip-path: inset(0 0 0 0);
+    }
+}
+
+@keyframes helix-sway {
+    from {
+        background-position:
+            0% 50%,
+            100% 50%,
+            50% 50%;
+    }
+    to {
+        background-position:
+            100% 50%,
+            0% 50%,
+            50% 50%;
+    }
+}
+
+@keyframes cell-glow {
+    from {
+        box-shadow: 0 0 0 rgb(61 255 176 / 0);
+    }
+    to {
+        box-shadow: 0 0 14px rgb(61 255 176 / 0.45);
+    }
+}
+
 @keyframes float-up {
     from {
         opacity: 1;
@@ -93,6 +218,23 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    [data-era="2"] .log::before,
+    [data-design][data-era="3"] .brand-era,
+    [data-era="7"] .log-line:first-child,
+    [data-era="7"] .log-line:first-child::after,
+    [data-era="9"],
+    [data-era="9"] .code-line::before,
+    [data-era="9"] .code-numbered .code-line::before,
+    [data-era="9"] .upgrade-ready .upgrade-button,
+    [data-era="10"] {
+        animation: none;
+    }
+
+    /* A still marquee wraps instead of hiding its text. */
+    [data-design][data-era="3"] .brand-era {
+        white-space: normal;
+    }
+
     .glitch .area-editor,
     .glitch .area-console {
         animation: none;
