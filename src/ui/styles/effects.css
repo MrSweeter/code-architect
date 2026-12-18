@@ -45,15 +45,15 @@
     animation: cell-pulse 6s steps(24) infinite alternate;
 }
 
-/* Era 10: a drifting starfield and the rim of a Dyson sphere, all gradients. */
+/* Era 10: a drifting starfield and the rim of a Dyson sphere peeking from the bottom-right corner (never behind the tabs), all gradients. */
 [data-era="10"] {
     --backdrop:
         radial-gradient(
-            circle at 88% 14%,
-            transparent 0 74px,
-            rgb(255 211 107 / 0.5) 75px 77px,
-            rgb(255 211 107 / 0.1) 78px 130px,
-            transparent 131px
+            circle at 100% 100%,
+            transparent 0 44px,
+            rgb(255 211 107 / 0.35) 45px 46px,
+            rgb(255 211 107 / 0.06) 47px 80px,
+            transparent 81px
         ),
         radial-gradient(1px 1px at 20px 30px, #fff, transparent) calc(var(--star-x) * -1) 0 / 200px 200px,
         radial-gradient(1px 1px at 90px 140px, #ffe9b0, transparent) calc(var(--star-x) * -2) 0 / 300px 300px,
