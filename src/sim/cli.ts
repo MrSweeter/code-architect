@@ -7,13 +7,28 @@ import { formatDuration, formatMoney, formatNumber } from '../i18n/format';
 import { PROFILES, type ProfileName } from './policy';
 import { type SimulationReport, simulate } from './simulate';
 
-const USAGE = `Usage: npm run sim -- [profile|all] [hours] [--details]
+const USAGE = `Usage: npm run sim -- [profile|all] [hours] [--eras] [--details]
 Profiles: ${Object.keys(PROFILES).join(', ')}
-Tuning: SIM_BALANCE='{"commitIncomeBonus":0.02}' SIM_UPGRADES='{"var_mult":{"costMult":1.45}}' npm run sim`;
+--eras: time spent in each era, to compare with the targets (Era 1 ~10 min, 2-6 ~45 min, 7-10 ~1.5-2 h).
+Tuning: SIM_BALANCE='{"marqueePerLevel":0.3}' SIM_UPGRADES='{"var_mult":{"costMult":1.45}}' npm run sim`;
 
 function eraCell(report: SimulationReport, era: (typeof ERA_IDS)[number]): string {
     const at = report.eraReachedAt[era];
     return at === undefined ? '-' : formatDuration(at);
+}
+
+/** Time spent in each era: from its release to the next one (or to the ending, or the end of the run). */
+function eraSpans(report: SimulationReport): string[] {
+    return ERA_IDS.map((era) => {
+        const start = report.eraReachedAt[era];
+        if (start === undefined) {
+            return '-';
+        }
+        const next = report.eraReachedAt[(era + 1) as (typeof ERA_IDS)[number]];
+        const end = next ?? report.singularityAt ?? report.endedAt;
+        const open = next === undefined && report.singularityAt === null;
+        return `${formatDuration(end - start)}${open ? '+' : ''}`;
+    });
 }
 
 function summaryRow(name: string, report: SimulationReport): string[] {
@@ -68,7 +83,7 @@ function main(argv: string[]): void {
             Object.assign(UPGRADES[id as UpgradeId], patch);
         }
     }
-    const [selection = 'all', hoursArg = '6'] = argv.filter((arg) => !arg.startsWith('--'));
+    const [selection = 'all', hoursArg = '14'] = argv.filter((arg) => !arg.startsWith('--'));
     const names = (selection === 'all' ? Object.keys(PROFILES) : [selection]) as ProfileName[];
     const unknown = names.find((name) => !(name in PROFILES));
     if (unknown) {
@@ -80,24 +95,28 @@ function main(argv: string[]): void {
     const header = [
         'profile',
         'automation',
-        'era 2',
-        'era 3',
-        'era 4',
-        'singularity',
+        ...ERA_IDS.slice(1).map((era) => `era ${era}`),
+        'ending',
         'refactors',
         'version',
         'commits',
         'final income',
     ];
     const rows = [header];
+    const spans = [['profile', ...ERA_IDS.map((era) => `in era ${era}`)]];
     const reports: [string, SimulationReport][] = [];
     for (const name of names) {
-        const report = simulate({ policy: PROFILES[name], maxSeconds: hours * 3600 });
+        const report = simulate({ policy: PROFILES[name], maxSeconds: hours * 3600, stopAtEnding: true });
         reports.push([name, report]);
         rows.push(summaryRow(name, report));
+        spans.push([name, ...eraSpans(report)]);
     }
-    console.log(`Simulated ${hours} h per profile.\n`);
+    console.log(`Simulated ${hours} h per profile: when each era opens, and the ending.\n`);
     printTable(rows);
+    if (argv.includes('--eras')) {
+        console.log('\nTime spent in each era (+ means still there when the simulation stopped).\n');
+        printTable(spans);
+    }
     if (argv.includes('--details')) {
         for (const [name, report] of reports) {
             printDetails(name, report);

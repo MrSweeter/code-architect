@@ -14,8 +14,7 @@ export function upgradeBlocker(state: GameState, id: UpgradeId): PurchaseFailure
     if (state.upgrades[id] === 0 && def.ramCost > ramFree(state)) {
         return 'ram';
     }
-    const wallet = def.currency === 'qubits' ? state.qubits : state.money;
-    if (wallet < upgradeCost(state, id)) {
+    if (state[def.currency] < upgradeCost(state, id)) {
         return 'funds';
     }
     return null;
@@ -26,13 +25,12 @@ export function buyUpgrade(state: GameState, id: UpgradeId, ctx: EngineContext, 
     if (blocker) {
         return { ok: false, reason: blocker };
     }
-    const cost = upgradeCost(state, id);
-    if (UPGRADES[id].currency === 'qubits') {
-        state.qubits -= cost;
-    } else {
-        state.money -= cost;
-    }
+    state[UPGRADES[id].currency] -= upgradeCost(state, id);
     state.upgrades[id] += 1;
+    if (!auto) {
+        // The player's purchases break the GOTO momentum; the AI optimizer's do not.
+        state.lastPurchaseAt = state.time;
+    }
     const level = state.upgrades[id];
     ctx.emit({ type: 'purchase', target: id, level, auto });
     return { ok: true, level };

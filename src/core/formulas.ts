@@ -1,19 +1,64 @@
-import type { ANOMALIES } from './data/anomalies';
 import { BALANCE } from './data/balance';
 import { ERAS } from './data/eras';
+import { REWRITES } from './data/rewrites';
 import { SKILLS } from './data/skills';
 import { UPGRADES } from './data/upgrades';
-import { ERA_IDS, type EraId, type GameState, type SkillId, UPGRADE_IDS, type UpgradeId } from './types';
+import {
+    type AnomalyKind,
+    type BuffKind,
+    ERA_IDS,
+    type EraId,
+    type GameState,
+    type RewriteId,
+    type SkillId,
+    UPGRADE_IDS,
+    type UpgradeId,
+} from './types';
 
+//#region Levels, anomalies and buffs
+
+export function hasAnomaly(state: GameState, kind: AnomalyKind): boolean {
+    return state.anomalies.some((anomaly) => anomaly.kind === kind);
+}
+
+export function hasBuff(state: GameState, kind: BuffKind): boolean {
+    return state.buffs.some((buff) => buff.kind === kind && buff.expiresAt > state.time);
+}
+
+/** The instruction a 404 disables, while it is shown. */
+export function disabledUpgrade(state: GameState): UpgradeId | null {
+    return state.anomalies.find((anomaly) => anomaly.kind === 'not_found')?.target ?? null;
+}
+
+/**
+ * Level an instruction works at: 0 while a 404 disables it. Costs and RAM use the bought level
+ * (`state.upgrades`); every effect goes through this.
+ */
+export function level(state: GameState, id: UpgradeId): number {
+    return disabledUpgrade(state) === id ? 0 : state.upgrades[id];
+}
+
+/** Current value of a constant that edit(gameData) can rewrite. */
+export function rewriteValue(state: GameState, id: RewriteId): number {
+    const tiers = REWRITES[id];
+    return tiers[Math.min(state.rewrites[id], tiers.length - 1)] ?? tiers[0];
+}
+
+//#endregion
 //#region Costs
 
-export function levelCost(baseCost: number, costMult: number | null, level: number): number {
-    return baseCost * (costMult ?? 1) ** level;
+export function levelCost(baseCost: number, costMult: number | null, currentLevel: number): number {
+    return baseCost * (costMult ?? 1) ** currentLevel;
+}
+
+/** Share of every instruction cost that continuous integration removes, capped so nothing gets free. */
+export function costReduction(state: GameState): number {
+    return Math.min(BALANCE.ciCostReductionMax, BALANCE.ciCostReductionPerLevel * level(state, 'ci_pipeline'));
 }
 
 export function upgradeCost(state: GameState, id: UpgradeId): number {
     const def = UPGRADES[id];
-    return levelCost(def.baseCost, def.costMult, state.upgrades[id]);
+    return levelCost(def.baseCost, def.costMult, state.upgrades[id]) * (1 - costReduction(state));
 }
 
 export function skillCost(state: GameState, id: SkillId): number {
@@ -49,7 +94,11 @@ export function currentEra(state: GameState): EraId {
 }
 
 export function ramMax(state: GameState): number {
-    return ERAS[currentEra(state)].baseRam + BALANCE.ramPerExpansion * state.skills.ram_expansion;
+    return (
+        ERAS[currentEra(state)].baseRam +
+        BALANCE.ramPerExpansion * state.skills.ram_expansion +
+        BALANCE.dnaRamPerLevel * state.upgrades.dna_store
+    );
 }
 
 export function ramUsed(state: GameState): number {
@@ -75,30 +124,20 @@ export function ramFree(state: GameState): number {
 }
 
 //#endregion
-//#region Production
-
-export function milestoneMultiplier(level: number, factor: number): number {
-    return factor ** Math.floor(level / BALANCE.milestoneEvery);
-}
-
-function hasAnomaly(state: GameState, kind: keyof typeof ANOMALIES): boolean {
-    return state.anomalies.some((anomaly) => anomaly.kind === kind);
-}
-
-function hasOverclock(state: GameState): boolean {
-    return state.buffs.some((buff) => buff.kind === 'overclock' && buff.expiresAt > state.time);
-}
+//#region Speed
 
 /** Cycles per second of the main loop, 0 until `while(true)` is installed. */
 export function cyclesPerSecond(state: GameState): number {
-    if (state.upgrades.while_loop === 0) {
+    if (level(state, 'while_loop') === 0) {
         return 0;
     }
-    const sleep = state.upgrades.sleep_time;
+    const delay = rewriteValue(state, 'base_delay') * BALANCE.sleepFactor ** level(state, 'sleep_time');
     let speed =
-        (1 + BALANCE.jitPerLevel * state.skills.jit_compiler) /
-        (BALANCE.baseCycleSeconds * BALANCE.sleepFactor ** sleep);
-    if (hasOverclock(state)) {
+        ((1 + BALANCE.jitPerLevel * state.skills.jit_compiler) / delay) *
+        (1 + BALANCE.dataReadPerLevel * level(state, 'data_read')) *
+        (1 + BALANCE.gpuSpeedPerLevel * level(state, 'gpu_cluster')) *
+        (1 + BALANCE.dysonSpeedPerLevel * level(state, 'dyson_sphere'));
+    if (hasBuff(state, 'overclock')) {
         speed *= BALANCE.overclockSpeedFactor;
     }
     if (hasAnomaly(state, 'mem_leak')) {
@@ -113,58 +152,121 @@ export function sleepMs(state: GameState): number {
     return speed > 0 ? 1000 / speed : 1000;
 }
 
+/** Seconds between two purchases of the AI optimizer. */
+export function aiOptimizerPeriod(state: GameState): number {
+    return BALANCE.aiOptimizerPeriod * BALANCE.fineTunePeriodFactor ** level(state, 'fine_tune');
+}
+
+//#endregion
+//#region Web 1.0 and Open Source resources
+
+export function visitorsPerSecond(state: GameState): number {
+    const bookmark = hasBuff(state, 'bookmark') ? BALANCE.bookmarkVisitorFactor : 1;
+    return level(state, 'html_page') * (1 + BALANCE.marqueePerLevel * level(state, 'marquee')) * bookmark;
+}
+
+/** run() clicks per second that CGI forms make from the visitors. */
+export function autoClicksPerSecond(state: GameState): number {
+    return BALANCE.cgiClickSharePerLevel * level(state, 'cgi_form') * visitorsPerSecond(state);
+}
+
+/** Cycles one click runs: itself, plus one per GOSUB level. */
+export function cyclesPerClick(state: GameState): number {
+    return 1 + level(state, 'gosub');
+}
+
+export function starsPerSecond(state: GameState): number {
+    return level(state, 'publish_pkg');
+}
+
+export function qubitsPerSecond(state: GameState): number {
+    return level(state, 'entangle');
+}
+
+//#endregion
+//#region Gain
+
+export function milestoneMultiplier(currentLevel: number, factor: number, every: number): number {
+    return factor ** Math.floor(currentLevel / every);
+}
+
 export function baseGain(state: GameState): number {
-    const x = state.upgrades.var_x;
-    return x * milestoneMultiplier(x, BALANCE.milestoneVarX);
+    const x = level(state, 'var_x');
+    return x * milestoneMultiplier(x, BALANCE.milestoneVarX, rewriteValue(state, 'milestone_every'));
 }
 
 export function gainMultiplier(state: GameState): number {
-    const mult = state.upgrades.var_mult;
-    return 1 + BALANCE.multPerLevel * mult;
+    return 1 + BALANCE.multPerLevel * level(state, 'var_mult');
 }
 
 /** Income bonus of unspent Commits, as a fraction (0.89 = +89%). */
-export function commitBonus(commits: number): number {
-    return BALANCE.commitIncomeBonus * commits ** BALANCE.commitBonusExponent;
+export function commitBonus(commits: number, coefficient: number = REWRITES.commit_bonus[0]): number {
+    return coefficient * commits ** BALANCE.commitBonusExponent;
 }
 
 export function commitMultiplier(state: GameState): number {
-    return 1 + commitBonus(state.commits);
+    return 1 + commitBonus(state.commits, rewriteValue(state, 'commit_bonus'));
 }
 
 export function callsPerCycle(state: GameState): number {
-    return 1 + state.upgrades.func_compress;
+    return 1 + level(state, 'func_compress');
 }
 
 export function threadFactor(state: GameState): number {
-    return (1 + state.upgrades.multi_thread) * (1 + BALANCE.loadBalancerPerLevel * state.upgrades.load_balancer);
+    return (1 + level(state, 'multi_thread')) * (1 + BALANCE.loadBalancerPerLevel * level(state, 'load_balancer'));
 }
 
 export function superpositionFactor(state: GameState): number {
-    return 1 + state.upgrades.qubit_gate;
+    return 1 + level(state, 'qubit_gate');
 }
 
 export function cloudFactor(state: GameState): number {
-    return 1 + BALANCE.cloudWorkerPerLevel * state.upgrades.cloud_workers;
+    return 1 + BALANCE.cloudWorkerPerLevel * level(state, 'cloud_workers');
 }
 
-export function critChance(state: GameState): number {
-    if (hasAnomaly(state, 'syntax_err')) {
+/** GOTO momentum: grows with the seconds since the player's last purchase, up to +10% per level. */
+export function momentumFactor(state: GameState): number {
+    const seconds = Math.max(0, state.time - state.lastPurchaseAt);
+    const cap = BALANCE.momentumCapPerLevel * level(state, 'goto_loop');
+    return 1 + Math.min(BALANCE.momentumPerSecond * seconds, cap);
+}
+
+/** POKE: a lean script pays, +5% per level for each free RAM slot. */
+export function pokeFactor(state: GameState): number {
+    return 1 + BALANCE.pokePerFreeSlot * level(state, 'peek_poke') * ramFree(state);
+}
+
+export function hitCounterFactor(state: GameState): number {
+    return 1 + BALANCE.hitCounterPerLevel * level(state, 'hit_counter') * Math.log10(Math.max(state.visitors, 1));
+}
+
+/** Imported packages and merged pull requests; a broken dependency cancels the imports. */
+export function openSourceFactor(state: GameState): number {
+    const imports = hasAnomaly(state, 'dep_break') ? 0 : level(state, 'import_lib');
+    return BALANCE.importGainFactor ** imports * BALANCE.pullRequestGainFactor ** level(state, 'pull_request');
+}
+
+export function aiFactor(state: GameState): number {
+    let factor = 1 + BALANCE.neuralNetPerLevel * level(state, 'neural_net');
+    if (hasAnomaly(state, 'hallucination')) {
+        factor *= BALANCE.hallucinationGainFactor;
+    }
+    if (hasBuff(state, 'training_data')) {
+        factor *= BALANCE.trainingDataGainFactor;
+    }
+    return factor;
+}
+
+/** Nested universes: each simulate() level doubles the gain. */
+export function simulationFactor(state: GameState): number {
+    return BALANCE.simulateGainFactor ** level(state, 'simulate');
+}
+
+/** Gain of one cycle before the random critical and quantum rolls; nothing during a paradox. */
+export function gainPerCycle(state: GameState): number {
+    if (hasAnomaly(state, 'paradox')) {
         return 0;
     }
-    return Math.min(1, BALANCE.critChancePerLevel * state.upgrades.if_crit);
-}
-
-export function critMultiplier(state: GameState): number {
-    return BALANCE.critBaseMult + BALANCE.critMultPerCacheLevel * state.upgrades.cache_layer;
-}
-
-export function quantumChance(state: GameState): number {
-    return Math.min(1, BALANCE.quantumChancePerLevel * state.upgrades.quantum_sup);
-}
-
-/** Gain of one cycle before the random critical and quantum rolls. */
-export function gainPerCycle(state: GameState): number {
     return (
         baseGain(state) *
         gainMultiplier(state) *
@@ -172,14 +274,40 @@ export function gainPerCycle(state: GameState): number {
         callsPerCycle(state) *
         threadFactor(state) *
         superpositionFactor(state) *
-        cloudFactor(state)
+        cloudFactor(state) *
+        momentumFactor(state) *
+        pokeFactor(state) *
+        hitCounterFactor(state) *
+        openSourceFactor(state) *
+        aiFactor(state) *
+        simulationFactor(state)
     );
+}
+
+export function critChance(state: GameState): number {
+    if (hasAnomaly(state, 'syntax_err')) {
+        return 0;
+    }
+    return Math.min(1, BALANCE.critChancePerLevel * level(state, 'if_crit'));
+}
+
+export function critMultiplier(state: GameState): number {
+    return rewriteValue(state, 'crit_base') + BALANCE.critMultPerCacheLevel * level(state, 'cache_layer');
+}
+
+export function quantumChance(state: GameState): number {
+    return Math.min(1, BALANCE.quantumChancePerLevel * level(state, 'quantum_sup'));
+}
+
+/** What a superposed cycle pays: x1000, +500 per Grover level. */
+export function quantumMultiplier(state: GameState): number {
+    return BALANCE.quantumMult + BALANCE.groverMultPerLevel * level(state, 'grover');
 }
 
 /** Average multiplier brought by critical and quantum rolls. */
 export function expectedRollMultiplier(state: GameState): number {
     const crit = 1 + critChance(state) * (critMultiplier(state) - 1);
-    const quantum = 1 + quantumChance(state) * (BALANCE.quantumMult - 1);
+    const quantum = 1 + quantumChance(state) * (quantumMultiplier(state) - 1);
     return crit * quantum;
 }
 
@@ -187,40 +315,54 @@ export function expectedGainPerCycle(state: GameState): number {
     return gainPerCycle(state) * expectedRollMultiplier(state);
 }
 
+/** Money per second of the loop and of the CGI clicks, without the player's own clicks. */
 export function incomePerSecond(state: GameState): number {
-    return expectedGainPerCycle(state) * cyclesPerSecond(state);
+    const cycles = cyclesPerSecond(state) + autoClicksPerSecond(state) * cyclesPerClick(state);
+    return expectedGainPerCycle(state) * cycles;
 }
 
-export function qubitsPerSecond(state: GameState): number {
-    return state.upgrades.entangle;
+/** Extra money of a manual click through the neural link: a share of the income per second. */
+export function neuralLinkBonus(state: GameState): number {
+    return BALANCE.neuralLinkPerLevel * level(state, 'neural_link') * incomePerSecond(state);
 }
 
 //#endregion
 //#region Prestige and anomalies
 
+/** Multiplier on Commits earned: Git Optimization, patched paradoxes and New Game+. */
+export function commitGainFactor(state: GameState): number {
+    return (
+        (1 + BALANCE.commitBoostPerLevel * state.skills.commit_boost) *
+        (1 + BALANCE.paradoxCommitBonus * state.paradoxesPatched) *
+        BALANCE.ngPlusCommitFactor ** state.ngPlus
+    );
+}
+
 export function prestigeGain(state: GameState): number {
     const raw = (state.runMoneyEarned / BALANCE.prestigeMoneyDivisor) ** BALANCE.prestigeExponent;
     // Float roots fall just short of whole numbers (1000 ** (1 / 3) is 9.999...): without the epsilon,
     // earning exactly moneyForCommits(n) would give n - 1.
-    return Math.floor(raw * (1 + BALANCE.commitBoostPerLevel * state.skills.commit_boost) + 1e-9);
+    return Math.floor(raw * commitGainFactor(state) + 1e-9);
 }
 
 /** Money to earn in a run for the Refactoring to give `commits` Commits. */
 export function moneyForCommits(state: GameState, commits: number): number {
-    const boost = 1 + BALANCE.commitBoostPerLevel * state.skills.commit_boost;
-    return BALANCE.prestigeMoneyDivisor * (commits / boost) ** (1 / BALANCE.prestigeExponent);
+    return BALANCE.prestigeMoneyDivisor * (commits / commitGainFactor(state)) ** (1 / BALANCE.prestigeExponent);
 }
 
 export function legacyKeepShare(state: GameState): number {
     return BALANCE.legacyKeepPerLevel * state.skills.code_legacy;
 }
 
+/** Anomaly rate: grows with the RAM in use and the imports, capped at one every 15 s (or rewritten cap). */
 export function anomalyChancePerSecond(state: GameState): number {
     if (currentEra(state) < 2 || state.upgrades.while_loop === 0) {
         return 0;
     }
-    const reduction = 1 - BALANCE.tryCatchReductionPerLevel * state.upgrades.try_catch;
-    return ramUsed(state) * BALANCE.bugChancePerRamSlot * Math.max(0, reduction);
+    const reduction = Math.max(0, 1 - BALANCE.tryCatchReductionPerLevel * level(state, 'try_catch'));
+    const imports = 1 + BALANCE.importBugPerLevel * level(state, 'import_lib');
+    const rate = ramUsed(state) * BALANCE.bugChancePerRamSlot * reduction * imports;
+    return Math.min(rate, 1 / rewriteValue(state, 'anomaly_cap'));
 }
 
 //#endregion

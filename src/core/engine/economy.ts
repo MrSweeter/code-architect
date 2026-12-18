@@ -2,10 +2,13 @@ import { BALANCE } from '../data/balance';
 import {
     critChance,
     critMultiplier,
+    cyclesPerClick,
     expectedRollMultiplier,
     gainPerCycle,
     incomePerSecond,
+    neuralLinkBonus,
     quantumChance,
+    quantumMultiplier,
 } from '../formulas';
 import type { GameState } from '../types';
 import type { EngineContext } from './context';
@@ -17,8 +20,8 @@ export function addMoney(state: GameState, amount: number): void {
     state.session.earned += amount;
 }
 
-/** Runs one cycle with its own critical and quantum rolls, and returns the amount earned. */
-export function runOneCycle(state: GameState, ctx: EngineContext, manual: boolean): number {
+/** Gain of one cycle with its own critical and quantum rolls; announces the rolls, earns nothing yet. */
+function rollCycle(state: GameState, ctx: EngineContext): number {
     let amount = gainPerCycle(state);
     if (ctx.rng() < critChance(state)) {
         amount *= critMultiplier(state);
@@ -26,12 +29,33 @@ export function runOneCycle(state: GameState, ctx: EngineContext, manual: boolea
         ctx.emit({ type: 'crit', amount });
     }
     if (ctx.rng() < quantumChance(state)) {
-        amount *= BALANCE.quantumMult;
+        amount *= quantumMultiplier(state);
         state.stats.quantumHits += 1;
         ctx.emit({ type: 'quantum', amount });
     }
+    return amount;
+}
+
+/** Runs one cycle with its own critical and quantum rolls, and returns the amount earned. */
+export function runOneCycle(state: GameState, ctx: EngineContext, manual: boolean): number {
+    const amount = rollCycle(state, ctx);
     addMoney(state, amount);
     ctx.emit({ type: 'cycle', amount, manual });
+    return amount;
+}
+
+/**
+ * A click on run(): one rolled cycle, the GOSUB cycles at their expected value, and the neural link's
+ * share of the income. One `cycle` event carries the whole click, for its floating number.
+ */
+export function runClick(state: GameState, ctx: EngineContext): number {
+    const extraCycles = cyclesPerClick(state) - 1;
+    const amount =
+        rollCycle(state, ctx) +
+        gainPerCycle(state) * expectedRollMultiplier(state) * extraCycles +
+        neuralLinkBonus(state);
+    addMoney(state, amount);
+    ctx.emit({ type: 'cycle', amount, manual: true });
     return amount;
 }
 
@@ -58,7 +82,7 @@ export function runCycles(state: GameState, ctx: EngineContext, count: number): 
     }
     const quantumOdds = 1 - (1 - quantumChance(state)) ** count;
     if (ctx.rng() < quantumOdds) {
-        ctx.emit({ type: 'quantum', amount: gainPerCycle(state) * BALANCE.quantumMult });
+        ctx.emit({ type: 'quantum', amount: gainPerCycle(state) * quantumMultiplier(state) });
     }
     ctx.emit({ type: 'cycle', amount, manual: false });
     return amount;

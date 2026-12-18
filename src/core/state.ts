@@ -1,7 +1,15 @@
 import { UPGRADES } from './data/upgrades';
-import { type GameState, SKILL_IDS, type SkillId, UPGRADE_IDS, type UpgradeId } from './types';
+import {
+    type GameState,
+    REWRITE_IDS,
+    type RewriteId,
+    SKILL_IDS,
+    type SkillId,
+    UPGRADE_IDS,
+    type UpgradeId,
+} from './types';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export function initialUpgradeLevels(): Record<UpgradeId, number> {
     const levels = {} as Record<UpgradeId, number>;
@@ -19,6 +27,14 @@ export function initialSkillLevels(): Record<SkillId, number> {
     return levels;
 }
 
+export function initialRewrites(): Record<RewriteId, number> {
+    const tiers = {} as Record<RewriteId, number>;
+    for (const id of REWRITE_IDS) {
+        tiers[id] = 0;
+    }
+    return tiers;
+}
+
 export function createInitialState(now = Date.now()): GameState {
     return {
         version: SAVE_VERSION,
@@ -32,11 +48,18 @@ export function createInitialState(now = Date.now()): GameState {
         eraRefactors: 0,
         runPatches: 0,
         qubits: 0,
+        visitors: 0,
+        stars: 0,
         upgrades: initialUpgradeLevels(),
         skills: initialSkillLevels(),
         time: 0,
         cycleProgress: 0,
         aiTimer: 0,
+        replicateTimer: 0,
+        lastPurchaseAt: 0,
+        rewrites: initialRewrites(),
+        paradoxesPatched: 0,
+        ngPlus: 0,
         anomalies: [],
         nextAnomalyUid: 1,
         buffs: [],

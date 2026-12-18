@@ -26,6 +26,8 @@ export interface SimulationOptions {
     seed?: number;
     /** Stop as soon as this era is reached. */
     stopAtEra?: EraId;
+    /** Stop at the ending: free play after it says nothing about the pace. */
+    stopAtEnding?: boolean;
 }
 
 function patchDue(state: GameState, policy: Policy, ctx: ReturnType<typeof collectingContext>): void {
@@ -52,7 +54,14 @@ function shop(state: GameState, policy: Policy, ctx: EngineContext, report: Simu
 }
 
 /** Plays the game with a bot so the design numbers (eras, run length, total time) can be checked. */
-export function simulate({ policy, maxSeconds, step = 1, seed = 42, stopAtEra }: SimulationOptions): SimulationReport {
+export function simulate({
+    policy,
+    maxSeconds,
+    step = 1,
+    seed = 42,
+    stopAtEra,
+    stopAtEnding = false,
+}: SimulationOptions): SimulationReport {
     const state = createInitialState(0);
     const ctx = collectingContext(createSeededRng(seed));
     const report: SimulationReport = {
@@ -77,9 +86,7 @@ export function simulate({ policy, maxSeconds, step = 1, seed = 42, stopAtEra }:
         patchDue(state, policy, ctx);
         if (clock >= nextShopAt) {
             nextShopAt = clock + policy.shopEvery;
-            if (shipGoals(state, ctx) === 'singularity') {
-                report.singularityAt = clock;
-            }
+            shipGoals(state, ctx);
             if (!savingForGoal(state)) {
                 shop(state, policy, ctx, report, clock);
                 shipGoals(state, ctx);
@@ -88,8 +95,9 @@ export function simulate({ policy, maxSeconds, step = 1, seed = 42, stopAtEra }:
         report.firstAutomationAt ??= state.upgrades.while_loop > 0 ? clock : null;
         const era = currentEra(state);
         report.eraReachedAt[era] ??= clock;
+        report.singularityAt ??= state.singularityAt === null ? null : clock;
         ctx.events.length = 0;
-        if (stopAtEra !== undefined && era >= stopAtEra) {
+        if ((stopAtEra !== undefined && era >= stopAtEra) || (stopAtEnding && report.singularityAt !== null)) {
             break;
         }
     }

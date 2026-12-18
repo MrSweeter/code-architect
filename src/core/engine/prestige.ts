@@ -1,6 +1,6 @@
 import { UPGRADES } from '../data/upgrades';
 import { legacyKeepShare, prestigeGain } from '../formulas';
-import { initialUpgradeLevels } from '../state';
+import { initialRewrites, initialUpgradeLevels } from '../state';
 import { type GameState, UPGRADE_IDS } from '../types';
 import type { EngineContext } from './context';
 import { currentVersion, earnCommits, formatVersion } from './release';
@@ -33,9 +33,16 @@ export function refactor(state: GameState, ctx: EngineContext): number {
     state.money = 0;
     state.runMoneyEarned = 0;
     state.qubits = 0;
+    state.visitors = 0;
+    state.stars = 0;
     state.time = 0;
     state.cycleProgress = 0;
     state.aiTimer = 0;
+    state.replicateTimer = 0;
+    state.lastPurchaseAt = 0;
+    state.rewrites = initialRewrites();
+    // The causal loop pays on this Refactoring (prestigeGain above), then starts again.
+    state.paradoxesPatched = 0;
     state.anomalies = [];
     state.buffs = [];
     ctx.emit({ type: 'refactor', commits: gain, version: formatVersion(currentVersion(state)) });

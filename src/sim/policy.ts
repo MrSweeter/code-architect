@@ -5,8 +5,9 @@ import type { EngineContext } from '../core/engine/context';
 import { canRefactor } from '../core/engine/prestige';
 import { buySkill, buyUpgrade, skillBlocker, upgradeBlocker } from '../core/engine/purchase';
 import { nextRelease, reachSingularity, releaseBlocker, shipRelease, singularityBlocker } from '../core/engine/release';
+import { applyRewrite, canRewrite } from '../core/engine/rewrite';
 import { currentEra, incomePerSecond, prestigeGain, ramMax, skillCost, upgradeCost } from '../core/formulas';
-import { ERA_IDS, type GameState, type SkillId, UPGRADE_IDS, type UpgradeId } from '../core/types';
+import { ERA_IDS, type GameState, type RewriteId, type SkillId, UPGRADE_IDS, type UpgradeId } from '../core/types';
 
 export interface Policy {
     /** Manual clicks per second while the bot is at the keyboard. */
@@ -86,7 +87,10 @@ export const PROFILES = {
 
 export type ProfileName = keyof typeof PROFILES;
 
-/** Installs new instructions first, then buys the cheapest level; loops until nothing is affordable. */
+/**
+ * Installs new instructions first, then buys the cheapest level; loops until nothing is affordable.
+ * Bots buy as soon as they can, so GOTO momentum only builds between shop visits, as for most players.
+ */
 export function spendMoney(state: GameState, ctx: EngineContext): void {
     for (let guard = 0; guard < 500; guard++) {
         const candidates = UPGRADE_IDS.filter((id) => upgradeBlocker(state, id) === null);
@@ -96,6 +100,7 @@ export function spendMoney(state: GameState, ctx: EngineContext): void {
         const install = candidates.find((id) => state.upgrades[id] === 0);
         buyUpgrade(state, install ?? cheapest(state, candidates), ctx);
     }
+    spendRewrites(state, ctx);
 }
 
 function cheapest(state: GameState, ids: UpgradeId[]): UpgradeId {
@@ -116,6 +121,18 @@ function eraRamNeeded(state: GameState): number {
         }
     }
     return needed;
+}
+
+/** Order in which bots spend edit(gameData): speed first, then income, then comfort. */
+const REWRITE_ORDER: RewriteId[] = ['base_delay', 'milestone_every', 'commit_bonus', 'crit_base', 'anomaly_cap'];
+
+/** Spends every pending edit(gameData) level, maxing each constant in the bot order. */
+export function spendRewrites(state: GameState, ctx: EngineContext): void {
+    for (const constant of REWRITE_ORDER) {
+        while (canRewrite(state, constant)) {
+            applyRewrite(state, constant, ctx);
+        }
+    }
 }
 
 /** RAM first when the era needs it, then skills in the profile order, within the spending budget. */

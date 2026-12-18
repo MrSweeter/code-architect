@@ -7,7 +7,16 @@ describe('save', () => {
         const state = makeState({
             upgrades: { var_x: 12 },
             skills: { jit_compiler: 3 },
-            patch: { money: 1234.5, commits: 7, era: 2, lifetimeCommits: 12, singularityAt: 8520 },
+            patch: {
+                money: 1234.5,
+                commits: 7,
+                era: 3,
+                lifetimeCommits: 12,
+                singularityAt: 8520,
+                visitors: 420,
+                stars: 12,
+                ngPlus: 1,
+            },
         });
         expect(deserializeState(serializeState(state), NOW)).toEqual(state);
     });
@@ -38,11 +47,11 @@ describe('save', () => {
     it('repairs damaged values instead of crashing', () => {
         const restored = deserializeState(
             JSON.stringify({
-                version: 1,
+                version: 4,
                 money: 'lots',
                 commits: -5,
                 upgrades: { var_x: 3.7, unknown: 9 },
-                era: 7,
+                era: 'seven',
                 singularityAt: 'soon',
                 extra: true,
             }),
@@ -56,18 +65,33 @@ describe('save', () => {
         expect('extra' in restored).toBe(false);
     });
 
-    it('migrates a v1 save: the era it had reached becomes the stored era', () => {
-        const restored = deserializeState(JSON.stringify({ version: 1, lifetimeCommits: 150, commits: 20 }), NOW);
-        expect(restored).toMatchObject({ version: 3, era: 3, lifetimeCommits: 150, singularityAt: null });
+    it.each([1, 2, 3])('refuses a save of the 4-era game (version %i): it starts a new game', (version) => {
+        expect(() => deserializeState(JSON.stringify({ version, era: 2, lifetimeCommits: 150 }), NOW)).toThrow(
+            SaveError,
+        );
     });
 
-    it('migrates a v2 save: the version counters start at 0', () => {
-        const restored = deserializeState(JSON.stringify({ version: 2, era: 2, refactorCount: 14 }), NOW);
-        expect(restored).toMatchObject({ version: 3, era: 2, refactorCount: 14, eraRefactors: 0, runPatches: 0 });
+    it('starts missing fields of a save at zero', () => {
+        const restored = deserializeState(JSON.stringify({ version: 4, era: 1 }), NOW);
+        expect(restored).toMatchObject({ visitors: 0, stars: 0, paradoxesPatched: 0, ngPlus: 0 });
+        expect(Object.values(restored.rewrites)).toEqual([0, 0, 0, 0, 0]);
+    });
+
+    it('repairs damaged rewrite tiers and New Game+ counts', () => {
+        const restored = deserializeState(
+            JSON.stringify({
+                version: 4,
+                rewrites: { base_delay: 7, crit_base: -1, milestone_every: 1.6 },
+                ngPlus: 2.5,
+            }),
+            NOW,
+        );
+        expect(restored.rewrites).toMatchObject({ base_delay: 2, crit_base: 0, milestone_every: 1 });
+        expect(restored.ngPlus).toBe(2);
     });
 
     it('repairs damaged version counters', () => {
-        const restored = deserializeState(JSON.stringify({ version: 3, eraRefactors: 'x', runPatches: -2 }), NOW);
+        const restored = deserializeState(JSON.stringify({ version: 4, eraRefactors: 'x', runPatches: -2 }), NOW);
         expect(restored).toMatchObject({ eraRefactors: 0, runPatches: 0 });
     });
 

@@ -4,18 +4,19 @@ import type { EngineContext } from '../core/engine/context';
 import { applyOfflineProgress, recordSessionAverage } from '../core/engine/offline';
 import { refactor } from '../core/engine/prestige';
 import { buySkill, buyUpgrade } from '../core/engine/purchase';
-import { reachSingularity, shipRelease } from '../core/engine/release';
+import { currentVersion, formatVersion, grandRefactor, reachSingularity, shipRelease } from '../core/engine/release';
+import { applyRewrite } from '../core/engine/rewrite';
 import { manualRun, tick } from '../core/engine/tick';
 import { currentEra } from '../core/formulas';
 import { defaultRng } from '../core/rng';
 import { deserializeState, exportSave, importSave, SaveError, serializeState } from '../core/save/save';
 import { createInitialState } from '../core/state';
-import type { GameEvent, GameState, Rng, SkillId, UpgradeId } from '../core/types';
+import type { EraId, GameEvent, GameState, RewriteId, Rng, SkillId, UpgradeId } from '../core/types';
 import { detectLocale, isLocale, type Locale } from '../i18n';
 import { createFormatter, type Formatter } from './lib/formatter';
 import type { Celebration } from './lib/goal';
 import { type LogDraft, type LogEntry, logForEvent } from './lib/log';
-import { upgradeRows } from './lib/shop';
+import { shopGroups, visibleRows } from './lib/shop';
 import type { ShortcutAction, ShortcutTab } from './lib/shortcuts';
 import type { SoundCue, SoundPlayer } from './sound';
 import { type KeyValueStore, STORAGE_KEYS } from './storage';
@@ -62,6 +63,8 @@ export class GameController {
     shaking = $state(false);
     flash: FloaterTone | null = $state(null);
     highlight: UpgradeId | null = $state(null);
+    /** Earlier eras the player unfolded in the shop. */
+    openEras: EraId[] = $state([]);
     soundOn = $state(false);
     /** Screen shown after shipping a release or reaching the Singularity, until the player closes it. */
     celebration: Celebration | null = $state(null);
@@ -177,6 +180,26 @@ export class GameController {
         }
     }
 
+    toggleEra(era: EraId): void {
+        this.openEras = this.openEras.includes(era)
+            ? this.openEras.filter((id) => id !== era)
+            : [...this.openEras, era];
+    }
+
+    pickRewrite(id: RewriteId): void {
+        applyRewrite(this.state, id, this.#ctx);
+    }
+
+    /** New Game+: a fresh run with Commits x2; the ending screen and the old run's log go away. */
+    grandRefactor(): void {
+        if (grandRefactor(this.state, this.#ctx)) {
+            this.log = [];
+            this.celebration = null;
+            this.openEras = [];
+            this.save();
+        }
+    }
+
     closeCelebration(): void {
         this.celebration = null;
     }
@@ -188,7 +211,7 @@ export class GameController {
                 this.run(at?.x, at?.y);
                 break;
             case 'buy': {
-                const row = upgradeRows(this.state, this.fmt)[action.index];
+                const row = visibleRows(shopGroups(this.state, this.fmt, this.openEras))[action.index];
                 if (row) {
                     this.buy(row.id);
                 }
@@ -296,10 +319,10 @@ export class GameController {
             this.#sound?.play(cue, currentEra(this.state));
         }
         if (event.type === 'released') {
-            this.celebration = { kind: 'release', era: event.era };
+            this.celebration = { kind: 'release', era: event.era, version: event.version };
         }
         if (event.type === 'singularity') {
-            this.celebration = { kind: 'singularity' };
+            this.celebration = { kind: 'singularity', version: formatVersion(currentVersion(this.state)) };
         }
         if (event.type === 'cycle' && event.manual) {
             this.addFloater(this.fmt.money(event.amount), 'gain');
@@ -312,7 +335,7 @@ export class GameController {
             }
             this.#lastCritLog = now;
         }
-        const draft = logForEvent(event);
+        const draft = logForEvent(event, this.state.era);
         if (draft) {
             this.pushLog(draft);
         }
@@ -375,8 +398,14 @@ function cueFor(event: GameEvent): SoundCue | null {
         case 'refactor':
             return 'refactor';
         case 'singularity':
+        case 'grand-refactor':
             return 'singularity';
-        default:
+        case 'rewrite':
+            return 'buy';
+        case 'replicated':
+        case 'anomaly-expired':
+        case 'release-unlocked':
+        case 'offline':
             return null;
     }
 }

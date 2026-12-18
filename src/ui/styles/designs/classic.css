@@ -93,8 +93,8 @@
     animation: blink 1s steps(2) infinite;
 }
 
-/* Era 2: 2000s dark IDE, the VS Code palette. */
-[data-design="classic"][data-era="2"] {
+/* Era 4: 2000s dark IDE, the VS Code palette. */
+[data-design="classic"][data-era="4"] {
     --bg: #181818;
     --surface: #1e1e1e;
     --surface-2: #2d2d2d;
@@ -118,12 +118,12 @@
     --tok-operator: #d4d4d4;
 }
 
-[data-design="classic"][data-era="2"] .editor-tab-active {
+[data-design="classic"][data-era="4"] .editor-tab-active {
     border-top: 1px solid var(--accent);
 }
 
-/* Era 3: cloud console, slate and cyan, soft glow. */
-[data-design="classic"][data-era="3"] {
+/* Era 6: cloud console, slate and cyan, soft glow. */
+[data-design="classic"][data-era="6"] {
     --bg: #0b1222;
     --surface: #0f172a;
     --surface-2: #1e293b;
@@ -146,14 +146,14 @@
     --tok-comment: #64748b;
 }
 
-[data-design="classic"][data-era="3"].screen {
+[data-design="classic"][data-era="6"].screen {
     background:
         radial-gradient(circle at 20% 0%, rgb(34 211 238 / 0.12), transparent 40%),
         radial-gradient(circle at 100% 100%, rgb(167 139 250 / 0.1), transparent 45%), var(--bg);
 }
 
-/* Era 4: quantum, violet and magenta neon over a geometric grid. */
-[data-design="classic"][data-era="4"] {
+/* Era 8: quantum, violet and magenta neon over a geometric grid. */
+[data-design="classic"][data-era="8"] {
     --bg: #0b0420;
     --surface: rgb(21 10 51 / 0.85);
     --surface-2: #231250;
@@ -177,7 +177,7 @@
     --tok-comment: #7c3aed;
 }
 
-[data-design="classic"][data-era="4"].screen {
+[data-design="classic"][data-era="8"].screen {
     background:
         linear-gradient(rgb(139 92 246 / 0.08) 1px, transparent 1px) 0 0 / 40px 40px,
         linear-gradient(90deg, rgb(139 92 246 / 0.08) 1px, transparent 1px) 0 0 / 40px 40px,
@@ -185,7 +185,7 @@
         var(--bg);
 }
 
-[data-design="classic"][data-era="4"] .stat-value,
-[data-design="classic"][data-era="4"] .brand-title {
+[data-design="classic"][data-era="8"] .stat-value,
+[data-design="classic"][data-era="8"] .brand-title {
     text-shadow: 0 0 10px rgb(232 121 249 / 0.6);
 }

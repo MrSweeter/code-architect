@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { PROFILES } from '../../src/sim/policy';
+import { PROFILES, spendRewrites } from '../../src/sim/policy';
 import { simulate } from '../../src/sim/simulate';
+import { makeContext, makeState } from '../helpers';
 
 describe('balance simulator', () => {
     it.each(Object.entries(PROFILES))('respects the 30-second rule for the %s profile', (_name, policy) => {
@@ -9,9 +10,22 @@ describe('balance simulator', () => {
         expect(simulate({ policy, maxSeconds: 300 }).firstAutomationAt).toBeLessThanOrEqual(limit);
     });
 
-    it('reaches era 2 through a first Refactoring of 10 Commits', () => {
+    it('reaches era 2 through a first Refactoring of 3 Commits', () => {
         const report = simulate({ policy: PROFILES.active, maxSeconds: 3600, stopAtEra: 2 });
         expect(report.eraReachedAt[2]).toBeDefined();
-        expect(report.refactors[0]?.commits).toBeGreaterThanOrEqual(10);
+        expect(report.refactors[0]?.commits).toBeGreaterThanOrEqual(3);
+    });
+
+    it('spends edit(gameData) levels: speed first, two tiers each', () => {
+        const state = makeState({ upgrades: { rewrite_const: 3 } });
+        spendRewrites(state, makeContext());
+        expect(state.rewrites).toMatchObject({ base_delay: 2, milestone_every: 1, commit_bonus: 0 });
+    });
+
+    it('records when the ending is reached and can stop there', () => {
+        const report = simulate({ policy: PROFILES.speedrunner, maxSeconds: 14 * 3600, stopAtEnding: true });
+        expect(report.eraReachedAt[10]).toBeDefined();
+        expect(report.singularityAt).toBe(report.endedAt);
+        expect(report.final.singularityAt).not.toBeNull();
     });
 });

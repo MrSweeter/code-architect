@@ -28,8 +28,8 @@ export const SKILLS: Record<SkillId, SkillDef> = {
     ram_expansion: {
         id: 'ram_expansion',
         baseCost: 10,
-        costMult: 2,
-        maxLevel: 10,
+        costMult: 1.6,
+        maxLevel: 15,
     },
     commit_boost: {
         id: 'commit_boost',

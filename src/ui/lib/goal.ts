@@ -1,4 +1,5 @@
 import { BALANCE } from '../../core/data/balance';
+import { LAST_ERA } from '../../core/data/eras';
 import { nextRelease, releaseBlocker, releaseVersion, singularityBlocker } from '../../core/engine/release';
 import type { EraId, GameState } from '../../core/types';
 import type { Formatter } from './formatter';
@@ -28,7 +29,7 @@ export function goalCard(state: GameState, fmt: Formatter): GoalCard | null {
         if (blocker === 'commits') {
             return null;
         }
-        const version = releaseVersion(state.era);
+        const version = releaseVersion(state.era, state.ngPlus);
         return {
             kind: 'release',
             title: fmt.t('release.title', { version }),
@@ -46,7 +47,7 @@ export function goalCard(state: GameState, fmt: Formatter): GoalCard | null {
         kind: 'singularity',
         title: fmt.t('singularity.title'),
         description: fmt.t('singularity.description'),
-        command: `git tag ${releaseVersion(4)} && ai.rewrite(self)`,
+        command: endingCommand(releaseVersion(LAST_ERA, state.ngPlus)),
         ...progress(BALANCE.singularityCost),
         ready: blocker === null,
     };
@@ -54,17 +55,22 @@ export function goalCard(state: GameState, fmt: Formatter): GoalCard | null {
 
 /**
  * Whether the shop tab shows a badge: a release waits from its unlock, the Singularity only once
- * affordable, or the badge would never leave era 4.
+ * affordable, or the badge would never leave the last era.
  */
 export function goalNeedsAttention(goal: GoalCard | null): boolean {
     return goal !== null && (goal.kind === 'release' || goal.ready);
 }
 
+/** The final release: the game's last line of code. */
+export function endingCommand(version: string): string {
+    return `git tag ${version} && print("Hello, World")`;
+}
+
 /** What the celebration screen shows: a shipped release opening an era, or the ending. */
-export type Celebration = { kind: 'release'; era: EraId } | { kind: 'singularity' };
+export type Celebration = { kind: 'release'; era: EraId; version: string } | { kind: 'singularity'; version: string };
 
 export function celebrationCommand(celebration: Celebration): string {
     return celebration.kind === 'release'
-        ? `git tag ${releaseVersion((celebration.era - 1) as EraId)} && deploy --prod`
-        : `git tag ${releaseVersion(4)} && ai.rewrite(self)`;
+        ? `git tag ${celebration.version} && deploy --prod`
+        : endingCommand(celebration.version);
 }

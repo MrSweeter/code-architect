@@ -60,10 +60,29 @@ const CUES: Record<SoundCue, Note[]> = {
     ],
 };
 
-/** Each era sounds like its hardware: terminal beeper, then softer and stranger waves. */
-const ERA_WAVES: Record<EraId, OscillatorType> = { 1: 'square', 2: 'triangle', 3: 'sine', 4: 'sawtooth' };
+/** Each era sounds like its hardware: terminal and 8-bit beepers, then softer and stranger waves. */
+const ERA_WAVES: Record<EraId, OscillatorType> = {
+    1: 'square',
+    2: 'square',
+    3: 'triangle',
+    4: 'triangle',
+    5: 'sine',
+    6: 'sine',
+    7: 'sine',
+    8: 'sawtooth',
+    9: 'sine',
+    10: 'triangle',
+};
 /** Square and sawtooth are much louder to the ear than sine at the same gain. */
-const ERA_VOLUME: Record<EraId, number> = { 1: 0.06, 2: 0.12, 3: 0.14, 4: 0.05 };
+const VOLUME: Record<OscillatorType, number> = {
+    square: 0.06,
+    sawtooth: 0.05,
+    triangle: 0.12,
+    sine: 0.14,
+    custom: 0.1,
+};
+/** Eras whose notes wobble in pitch: quantum uncertainty, then the Singularity. */
+const DETUNED_ERAS: ReadonlySet<EraId> = new Set<EraId>([8, 10]);
 /** At high speed a cue can fire every frame: keep a minimum gap per cue, in seconds. */
 const MIN_GAP: Record<SoundCue, number> = {
     click: 0.03,
@@ -108,11 +127,11 @@ export class WebAudioPlayer implements SoundPlayer {
         const gain = context.createGain();
         oscillator.type = ERA_WAVES[era];
         oscillator.frequency.setValueAtTime(note.frequency, start);
-        if (era === 4) {
+        if (DETUNED_ERAS.has(era)) {
             oscillator.detune.setValueAtTime(-30, start);
             oscillator.detune.linearRampToValueAtTime(30, end);
         }
-        const peak = ERA_VOLUME[era] * (note.volume ?? 1);
+        const peak = VOLUME[ERA_WAVES[era]] * (note.volume ?? 1);
         gain.gain.setValueAtTime(0, start);
         gain.gain.linearRampToValueAtTime(peak, start + 0.005);
         gain.gain.exponentialRampToValueAtTime(0.0001, end);

@@ -75,7 +75,7 @@ button:not(:disabled) {
     display: grid;
     gap: var(--gap);
     padding: var(--gap);
-    /* A fixed height, not a minimum: long shop lists (era 4) scroll inside the panel, not the page. */
+    /* A fixed height, not a minimum: long shop lists (late eras) scroll inside the panel, not the page. */
     height: var(--viewport-h);
     grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
     grid-template-rows: auto minmax(0, 1fr) minmax(160px, calc(var(--viewport-h) * 0.3));

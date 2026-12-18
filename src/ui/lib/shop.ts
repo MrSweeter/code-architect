@@ -1,8 +1,9 @@
 import { SKILLS } from '../../core/data/skills';
 import { UPGRADES } from '../../core/data/upgrades';
 import { skillBlocker, upgradeBlocker } from '../../core/engine/purchase';
-import { currentEra, skillCost, upgradeCost } from '../../core/formulas';
+import { currentEra, disabledUpgrade, skillCost, upgradeCost } from '../../core/formulas';
 import {
+    type Currency,
     type EraId,
     type GameState,
     type PurchaseFailure,
@@ -27,6 +28,18 @@ export interface UpgradeRow {
     ramLabel: string;
     status: RowStatus;
     statusLabel: string;
+    /** Disabled by a 404 until the anomaly is patched: still bought, not working. */
+    notFound: boolean;
+}
+
+/** The instructions of one era in the shop. */
+export interface ShopGroup {
+    era: EraId;
+    rows: UpgradeRow[];
+    /** The era being played, the locked teaser of the next one, or an earlier era. */
+    kind: 'current' | 'next' | 'past';
+    /** Earlier eras fold away so the new instructions stay on top; the player can open them. */
+    collapsed: boolean;
 }
 
 export interface SkillRow {
@@ -56,6 +69,17 @@ function statusLabel(fmt: Formatter, status: RowStatus, id: UpgradeId): string {
     }
 }
 
+function costLabel(fmt: Formatter, currency: Currency, cost: number): string {
+    switch (currency) {
+        case 'qubits':
+            return fmt.t('shop.qubits', { value: fmt.number(cost) });
+        case 'stars':
+            return fmt.t('shop.stars', { value: fmt.number(cost) });
+        default:
+            return fmt.money(cost);
+    }
+}
+
 /** Shop rows: every instruction of the reached eras, plus the next era as a locked teaser. */
 export function upgradeRows(state: GameState, fmt: Formatter): UpgradeRow[] {
     const era = currentEra(state);
@@ -76,10 +100,11 @@ export function upgradeRows(state: GameState, fmt: Formatter): UpgradeRow[] {
             action: level === 0 ? 'install' : 'upgrade',
             level,
             levelLabel: levelLabel(fmt, level, def.maxLevel),
-            costLabel: def.currency === 'qubits' ? `${fmt.number(cost)} Qubits` : fmt.money(cost),
+            costLabel: costLabel(fmt, def.currency, cost),
             ramLabel: fmt.t('shop.ramCost', { ram: def.ramCost }),
             status,
             statusLabel: statusLabel(fmt, status, id),
+            notFound: disabledUpgrade(state) === id,
         });
     }
     return rows;
@@ -99,4 +124,28 @@ export function skillRows(state: GameState, fmt: Formatter): SkillRow[] {
             status: skillBlocker(state, id) ?? 'ready',
         };
     });
+}
+
+/**
+ * The shop by era: the era being played first, then the next era's teaser, then earlier eras from the
+ * newest, folded unless the player opened them. With 39 instructions a flat list buried the new ones.
+ */
+export function shopGroups(state: GameState, fmt: Formatter, openEras: readonly EraId[] = []): ShopGroup[] {
+    const era = currentEra(state);
+    const byEra = new Map<EraId, UpgradeRow[]>();
+    for (const row of upgradeRows(state, fmt)) {
+        byEra.set(row.era, [...(byEra.get(row.era) ?? []), row]);
+    }
+    const groups: ShopGroup[] = [];
+    for (const [groupEra, rows] of byEra) {
+        const kind = groupEra === era ? 'current' : groupEra > era ? 'next' : 'past';
+        groups.push({ era: groupEra, rows, kind, collapsed: kind === 'past' && !openEras.includes(groupEra) });
+    }
+    const rank = { current: 0, next: 1, past: 2 } as const;
+    return groups.sort((a, b) => rank[a.kind] - rank[b.kind] || b.era - a.era);
+}
+
+/** Rows the player can see, in screen order: number keys 1-9 buy these. */
+export function visibleRows(groups: readonly ShopGroup[]): UpgradeRow[] {
+    return groups.flatMap((group) => (group.collapsed ? [] : group.rows));
 }

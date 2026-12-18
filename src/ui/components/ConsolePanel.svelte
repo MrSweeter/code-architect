@@ -1,19 +1,21 @@
 <script lang="ts">
-    import { ANOMALIES } from '../../core/data/anomalies';
-    import type { ActiveAnomaly } from '../../core/types';
+    import { anomalyLabel } from '../../core/data/anomalies';
+    import type { ActiveAnomaly, EraId } from '../../core/types';
     import type { Formatter } from '../lib/formatter';
-    import type { LogEntry } from '../lib/log';
+    import { anomalyPenalty, type LogEntry } from '../lib/log';
 
     let {
         anomalies,
         log,
         time,
+        era,
         fmt,
         onpatch,
     }: {
         anomalies: ActiveAnomaly[];
         log: LogEntry[];
         time: number;
+        era: EraId;
         fmt: Formatter;
         onpatch: (uid: number) => void;
     } = $props();
@@ -26,7 +28,6 @@
     {#if anomalies.length > 0}
         <ul class="anomalies">
             {#each anomalies as anomaly (anomaly.uid)}
-                {@const def = ANOMALIES[anomaly.kind]}
                 <li>
                     <button
                         type="button"
@@ -34,8 +35,8 @@
                         title={fmt.t(`anomaly.${anomaly.kind}.reward`)}
                         onclick={() => onpatch(anomaly.uid)}
                     >
-                        <span class="anomaly-label">{def.consoleLabel}</span>
-                        <span class="anomaly-penalty">{fmt.t(`anomaly.${anomaly.kind}.penalty`)}</span>
+                        <span class="anomaly-label">{anomalyLabel(anomaly.kind, era)}</span>
+                        <span class="anomaly-penalty">{anomalyPenalty(fmt, anomaly)}</span>
                         <span class="anomaly-action">
                             {fmt.t('console.patch')}
                             {#if anomaly.expiresAt !== null}

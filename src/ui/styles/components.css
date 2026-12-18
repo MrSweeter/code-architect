@@ -771,3 +771,70 @@ select,
     font-size: 1.9em;
     text-shadow: 0 0 12px var(--quantum);
 }
+
+.shop-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.shop-era {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    padding: 2px 0;
+    font-size: 0.85em;
+    font-weight: normal;
+    color: var(--muted, inherit);
+    border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.shop-era-toggle {
+    width: 100%;
+    background: none;
+    border-top: 0;
+    border-left: 0;
+    border-right: 0;
+    font: inherit;
+    cursor: pointer;
+}
+
+.shop-group-next .upgrades {
+    opacity: 0.7;
+}
+
+.upgrade-notfound .upgrade-button {
+    opacity: 0.55;
+    filter: grayscale(1);
+}
+
+.upgrade-notfound .upgrade-signature {
+    text-decoration: line-through;
+}
+
+.upgrade-404 {
+    color: var(--danger);
+}
+
+.rewrite-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rewrite-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.rewrite-value {
+    flex: 1;
+    text-align: right;
+}

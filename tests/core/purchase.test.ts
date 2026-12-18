@@ -21,12 +21,12 @@ describe('buyUpgrade', () => {
     it('refuses a new instruction when the RAM is full, but still levels installed ones', () => {
         const state = makeState({
             upgrades: { while_loop: 1, sleep_time: 1 },
-            patch: { money: 1e9, era: 2, lifetimeCommits: 10 },
+            patch: { money: 1e9, era: 2, lifetimeCommits: 3 },
         });
-        state.upgrades.var_mult = 1;
-        state.upgrades.if_crit = 1;
-        expect(buyUpgrade(state, 'func_compress', makeContext())).toEqual({ ok: false, reason: 'ram' });
-        expect(buyUpgrade(state, 'var_mult', makeContext()).ok).toBe(true);
+        state.upgrades.goto_loop = 1;
+        state.upgrades.gosub = 1;
+        expect(buyUpgrade(state, 'peek_poke', makeContext())).toEqual({ ok: false, reason: 'ram' });
+        expect(buyUpgrade(state, 'gosub', makeContext()).ok).toBe(true);
     });
 
     it('refuses maxed and unaffordable upgrades', () => {
@@ -43,7 +43,7 @@ describe('buyUpgrade', () => {
     });
 
     it('pays qubitGate with Qubits', () => {
-        const state = makeState({ patch: { era: 4, lifetimeCommits: 1000, money: 1e15, qubits: 150 } });
+        const state = makeState({ patch: { era: 8, lifetimeCommits: 75_000, money: 1e15, qubits: 150 } });
         expect(buyUpgrade(state, 'qubit_gate', makeContext()).ok).toBe(true);
         expect(state.qubits).toBe(50);
         expect(state.money).toBe(1e15);

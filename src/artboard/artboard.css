@@ -130,8 +130,8 @@ body:has(.artboard) {
 }
 
 /* The desk design draws the desk on .screen only: give element scopes a plain backdrop. */
-.scope[data-design="desk"][data-era="3"],
-.scope[data-design="desk"][data-era="4"] {
+.scope[data-design="desk"][data-era="6"],
+.scope[data-design="desk"][data-era="8"] {
     background: #10151f;
 }
 
