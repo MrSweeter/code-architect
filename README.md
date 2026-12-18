@@ -1,10 +1,12 @@
 # The Code Architect / L'Architecte du Code
 
 An incremental game where your upgrades are lines of code. You start with `let x = 1;` and a `run();`
-to click, then grow the script with loops, conditions, threads and qubits across four eras of
-computing. Refactoring (the prestige) turns a run into Git Commits; enough Commits unlock a release
-(`git tag v1.0.0 && deploy --prod`) that ships the era and opens the next one. Era 4 ends with the
-Singularity, `ai.rewrite(self)`, then free play goes on. The game shows its own version,
+to click, then grow the script across ten eras of computing: Terminal, 8-bit, Web 1.0, Dark IDE,
+Open Source, Cloud, AI, Quantum, Organic and Singularity. Refactoring (the prestige) turns a run into
+Git Commits; enough Commits unlock a release (`git tag v1.0.0 && deploy --prod`) that ships the era and
+opens the next one. Era 10 ends with `git tag v10.0.0 && print("Hello, World")`; a Grand Refactoring
+(New Game+) can then start over with Commits doubled. The script can be shown in 20 programming
+languages, two per era (Settings, "Code language"; Auto follows the era). The game shows its own version,
 `vMAJOR.MINOR.PATCH`: releases shipped, Refactors since the last release, bugs patched this run.
 It is flavour only and never goes backward.
 
@@ -69,15 +71,16 @@ only a CSS layer selected by the `data-design` attribute, with one set of tokens
 
 - Artboards: `/artboards/` (hub) and `/artboards/<id>.html`. Each shows tokens, controls, status bar,
   editor, every instruction state, console, refactoring, Git panel, settings, juice and the full
-  screens of the four eras. `?era=2` keeps one era, `?only=<section-id>` one section.
+  screens of the ten eras, and each era's script in its two languages. `?era=2` keeps one era, `?only=<section-id>` one section.
 - Play a design: `/?design=<id>`, or pick it in the settings tab (remembered in localStorage).
 - Add a design: add its id to `src/ui/designs.ts`, a CSS file under `src/ui/styles/designs/`, the import
   in `src/ui/styles/index.css`, and `artboards/<id>.html` plus its Vite input.
 
 ## Balance simulator
 
-`npm run sim` lets six bots play 6 hours each on the real engine and prints when each reaches
-automation, ships each era's release and reaches the Singularity:
+`npm run sim` lets six bots play 14 hours each on the real engine and prints when each reaches
+automation, ships each era's release and reaches the Hello, World ending (`--eras` adds the time
+spent in each era, `--details` the refactors and final levels):
 
 | Profile | Plays like |
 | :--- | :--- |
@@ -89,15 +92,16 @@ automation, ships each era's release and reaches the Singularity:
 | spender | spends every Commit on skills |
 
 Try a balance change without editing files:
-`SIM_BALANCE='{"commitIncomeBonus":0.05}' SIM_UPGRADES='{"var_mult":{"costMult":4}}' npm run sim -- active 6 --details`.
+`SIM_BALANCE='{"marqueePerLevel":0.3}' SIM_UPGRADES='{"var_mult":{"costMult":4}}' npm run sim -- active 14 --eras`.
 
-With the current values an active player reaches the Singularity in about 2 h 30 and a casual one in
-3 h 45.
+With the current values an active player reaches the ending in about 11 h and a casual one in
+12 h 45; Eras 1-4 take minutes (small Commit thresholds), Eras 5-10 from 45 min to 2 h 30.
 
 ## Saves
 
 Saved in `localStorage` every 10 s, when the tab is hidden and when the page closes. A save that cannot
 be read is kept under `architecte-du-code/save-broken` and a new game starts. Saves are versioned
 (`SAVE_VERSION` in `src/core/state.ts`): a change of the state format adds a migration in
-`src/core/save/save.ts` (v1 to v2 stored the era, which v1 derived from the Commits; v2 to v3 added the version counters). Settings offer an export
+`src/core/save/save.ts` (v1 to v2 stored the era, which v1 derived from the Commits; v2 to v3 added the version counters).
+Saves older than v4 (the four-era game) cannot be migrated and start a new game. Settings offer an export
 text (`ADC1:` + base64 JSON) and its import.
