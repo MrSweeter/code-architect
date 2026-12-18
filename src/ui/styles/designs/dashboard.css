@@ -115,8 +115,8 @@
     --tok-function: var(--fg);
 }
 
-/* Era 2: light office theme, the only light era of all proposals. */
-[data-design="dashboard"][data-era="2"] {
+/* Era 4: light office theme, the only light era of all proposals. */
+[data-design="dashboard"][data-era="4"] {
     --bg: #eef1f5;
     --surface: #fff;
     --surface-2: #f3f5f8;
@@ -139,8 +139,8 @@
     --tok-comment: #9ca3af;
 }
 
-/* Era 3: monitoring tool, graphite and orange. */
-[data-design="dashboard"][data-era="3"] {
+/* Era 6: monitoring tool, graphite and orange. */
+[data-design="dashboard"][data-era="6"] {
     --bg: #0b0c0e;
     --surface: #181b1f;
     --surface-2: #22252b;
@@ -161,8 +161,8 @@
     --tok-comment: #6e7681;
 }
 
-/* Era 4: deep space, teal and pink gradients. */
-[data-design="dashboard"][data-era="4"] {
+/* Era 8: deep space, teal and pink gradients. */
+[data-design="dashboard"][data-era="8"] {
     --bg: #050816;
     --surface: #0b1028;
     --surface-2: #121a3d;
@@ -185,7 +185,7 @@
     --tok-comment: #475569;
 }
 
-[data-design="dashboard"][data-era="4"] .stat {
+[data-design="dashboard"][data-era="8"] .stat {
     border-top: 3px solid transparent;
     border-image: linear-gradient(90deg, #2dd4bf, #f472b6) 1;
 }

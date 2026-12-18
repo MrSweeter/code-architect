@@ -1,10 +1,12 @@
 <script lang="ts">
+    import { pendingRewrites } from '../../core/engine/rewrite';
     import { currentEra } from '../../core/formulas';
     import type { DesignId } from '../designs';
     import type { GameController, PanelTab } from '../game.svelte';
     import { goalCard, goalNeedsAttention } from '../lib/goal';
+    import { rewriteRows } from '../lib/rewrite';
     import { buildScript } from '../lib/script';
-    import { upgradeRows } from '../lib/shop';
+    import { shopGroups } from '../lib/shop';
     import CelebrationScreen from './CelebrationScreen.svelte';
     import ConsolePanel from './ConsolePanel.svelte';
     import FloatingLayer from './FloatingLayer.svelte';
@@ -42,7 +44,9 @@
     const fmt = $derived(game.fmt);
     const era = $derived(currentEra(game.state));
     const lines = $derived(buildScript(game.state, fmt));
-    const rows = $derived(upgradeRows(game.state, fmt));
+    const groups = $derived(shopGroups(game.state, fmt, game.openEras));
+    const pending = $derived(pendingRewrites(game.state));
+    const paradox = $derived(game.state.anomalies.some((anomaly) => anomaly.kind === 'paradox'));
     const goal = $derived(goalCard(game.state, fmt));
     const tabs = $derived<{ id: PanelTab; label: string; badge?: string }[]>([
         {
@@ -60,6 +64,7 @@
     class="screen"
     class:screen-shake={game.shaking}
     class:screen-flash-crit={game.flash === 'crit'}
+    class:glitch={paradox}
     class:screen-flash-quantum={game.flash === 'quantum'}
     data-design={design}
     data-era={era}
@@ -75,6 +80,7 @@
                 anomalies={game.state.anomalies}
                 log={game.log}
                 time={game.state.time}
+                {era}
                 {fmt}
                 onpatch={(uid) => game.patch(uid)}
             />
@@ -86,13 +92,23 @@
                     {#if goal}
                         <GoalCard {goal} {fmt} onship={() => game.ship()} />
                     {/if}
-                    <ShopPanel {rows} {fmt} highlight={game.highlight} onbuy={(id) => game.buy(id)} />
+                    <ShopPanel
+                        {groups}
+                        {fmt}
+                        highlight={game.highlight}
+                        rewrites={pending > 0 ? rewriteRows(game.state, fmt) : []}
+                        pendingRewrites={pending}
+                        onbuy={(id) => game.buy(id)}
+                        ontoggle={(era) => game.toggleEra(era)}
+                        onrewrite={(id) => game.pickRewrite(id)}
+                    />
                 {:else if game.tab === 'git'}
                     <GitPanel
                         state={game.state}
                         {fmt}
                         {goal}
                         onship={() => game.ship()}
+                        ongrand={() => game.grandRefactor()}
                         onrefactor={() => game.refactor()}
                         onbuyskill={(id) => game.buySkill(id)}
                     />
@@ -109,6 +125,7 @@
             state={game.state}
             {fmt}
             onclose={() => game.closeCelebration()}
+            ongrand={() => game.grandRefactor()}
         />
     {/if}
 </div>

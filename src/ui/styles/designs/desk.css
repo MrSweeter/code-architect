@@ -64,8 +64,8 @@
     border-color: transparent;
 }
 
-/* Era 2: black LCD with a thin bezel and a power LED. */
-[data-design="desk"][data-era="2"] {
+/* Era 4: black LCD with a thin bezel and a power LED. */
+[data-design="desk"][data-era="4"] {
     --bg: #1e1e1e;
     --surface: #252526;
     --surface-2: #333337;
@@ -83,7 +83,7 @@
     --tok-comment: #6a9955;
 }
 
-[data-design="desk"][data-era="2"] .bezel {
+[data-design="desk"][data-era="4"] .bezel {
     border: 18px solid #161616;
     border-bottom-width: 36px;
     border-radius: 8px;
@@ -92,8 +92,8 @@
         0 30px 60px rgb(0 0 0 / 0.55);
 }
 
-/* Era 3: three monitors side by side, each area gets its own bezel. */
-[data-design="desk"][data-era="3"] {
+/* Era 6: three monitors side by side, each area gets its own bezel. */
+[data-design="desk"][data-era="6"] {
     --bg: transparent;
     --surface: #0f172a;
     --surface-2: #1e293b;
@@ -110,15 +110,15 @@
     --tok-comment: #64748b;
 }
 
-[data-design="desk"][data-era="3"] .bezel {
+[data-design="desk"][data-era="6"] .bezel {
     gap: 18px;
     padding: 0;
 }
 
-[data-design="desk"][data-era="3"] .area-status,
-[data-design="desk"][data-era="3"] .area-editor,
-[data-design="desk"][data-era="3"] .area-console,
-[data-design="desk"][data-era="3"] .area-panel {
+[data-design="desk"][data-era="6"] .area-status,
+[data-design="desk"][data-era="6"] .area-editor,
+[data-design="desk"][data-era="6"] .area-console,
+[data-design="desk"][data-era="6"] .area-panel {
     padding: 8px;
     background: #0b1222;
     border: 12px solid #202226;
@@ -126,8 +126,8 @@
     box-shadow: 0 20px 40px rgb(0 0 0 / 0.5);
 }
 
-/* Era 4: a hologram floating over the desk, tilted and translucent. */
-[data-design="desk"][data-era="4"] {
+/* Era 8: a hologram floating over the desk, tilted and translucent. */
+[data-design="desk"][data-era="8"] {
     --bg: rgb(10 40 60 / 0.35);
     --surface: rgb(20 80 110 / 0.28);
     --surface-2: rgb(40 140 170 / 0.25);
@@ -147,7 +147,7 @@
     text-shadow: 0 0 6px rgb(94 242 255 / 0.6);
 }
 
-[data-design="desk"][data-era="4"] .bezel {
+[data-design="desk"][data-era="8"] .bezel {
     border: 1px solid rgb(94 242 255 / 0.4);
     border-radius: 18px;
     transform: perspective(1400px) rotateX(6deg);

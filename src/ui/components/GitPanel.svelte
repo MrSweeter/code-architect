@@ -5,6 +5,7 @@
     import type { GoalCard as Goal } from '../lib/goal';
     import { skillRows } from '../lib/shop';
     import GoalCard from './GoalCard.svelte';
+    import GrandRefactorCard from './GrandRefactorCard.svelte';
     import RefactorCard from './RefactorCard.svelte';
     import SkillCard from './SkillCard.svelte';
 
@@ -15,6 +16,7 @@
         onrefactor,
         onbuyskill,
         onship = () => {},
+        ongrand = () => {},
     }: {
         state: GameState;
         fmt: Formatter;
@@ -23,6 +25,7 @@
         onrefactor: () => void;
         onbuyskill: (id: SkillId) => void;
         onship?: () => void;
+        ongrand?: () => void;
     } = $props();
 
     const rows = $derived(skillRows(state, fmt));
@@ -32,6 +35,9 @@
     <RefactorCard {state} {fmt} {onrefactor} />
     {#if goal}
         <GoalCard {goal} {fmt} {onship} />
+    {/if}
+    {#if state.singularityAt !== null}
+        <GrandRefactorCard {fmt} {ongrand} />
     {/if}
     <section class="card skills">
         <h3 class="card-title">{fmt.t('git.title')}</h3>

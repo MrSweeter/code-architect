@@ -1,8 +1,76 @@
 import type { EraDef, EraId } from '../types';
 
+/**
+ * The 10 eras of plan/ERA_00_OVERVIEW.md. A release costs 25 x threshold^3 $, rounded: the rule behind
+ * the first build's 25 k$ / 25 M$ / 25 Md$, fixed by the design.
+ */
 export const ERAS: Record<EraId, EraDef> = {
-    1: { id: 1, unlockLifetimeCommits: 0, releaseCost: 0, baseRam: 4, ramUnit: 'KB' },
-    2: { id: 2, unlockLifetimeCommits: 10, releaseCost: 25_000, baseRam: 12, ramUnit: 'MB' },
-    3: { id: 3, unlockLifetimeCommits: 100, releaseCost: 2.5e7, baseRam: 26, ramUnit: 'GB' },
-    4: { id: 4, unlockLifetimeCommits: 1000, releaseCost: 2.5e10, baseRam: 44, ramUnit: 'TB' },
+    1: { id: 1, unlockLifetimeCommits: 0, releaseCost: 0, baseRam: 4, ramUnit: 'KB', languages: ['c', 'fortran'] },
+    2: { id: 2, unlockLifetimeCommits: 3, releaseCost: 700, baseRam: 8, ramUnit: 'KB', languages: ['basic', 'asm'] },
+    3: {
+        id: 3,
+        unlockLifetimeCommits: 10,
+        releaseCost: 25_000,
+        baseRam: 14,
+        ramUnit: 'MB',
+        languages: ['javascript', 'perl'],
+    },
+    4: {
+        id: 4,
+        unlockLifetimeCommits: 50,
+        releaseCost: 3e6,
+        baseRam: 24,
+        ramUnit: 'MB',
+        languages: ['java', 'csharp'],
+    },
+    5: {
+        id: 5,
+        unlockLifetimeCommits: 250,
+        releaseCost: 4e8,
+        baseRam: 34,
+        ramUnit: 'GB',
+        languages: ['python', 'ruby'],
+    },
+    6: {
+        id: 6,
+        unlockLifetimeCommits: 1500,
+        releaseCost: 8.5e10,
+        baseRam: 50,
+        ramUnit: 'GB',
+        languages: ['go', 'scala'],
+    },
+    7: {
+        id: 7,
+        unlockLifetimeCommits: 10_000,
+        releaseCost: 2.5e13,
+        baseRam: 68,
+        ramUnit: 'TB',
+        languages: ['prompt', 'rust'],
+    },
+    8: {
+        id: 8,
+        unlockLifetimeCommits: 75_000,
+        releaseCost: 1e16,
+        baseRam: 88,
+        ramUnit: 'PB',
+        languages: ['qasm', 'qsharp'],
+    },
+    9: {
+        id: 9,
+        unlockLifetimeCommits: 600_000,
+        releaseCost: 5e18,
+        baseRam: 102,
+        ramUnit: 'EB',
+        languages: ['helix', 'synapse'],
+    },
+    10: {
+        id: 10,
+        unlockLifetimeCommits: 5_000_000,
+        releaseCost: 3e21,
+        baseRam: 128,
+        ramUnit: 'YB',
+        languages: ['typescript', 'lisp'],
+    },
 };
+
+export const LAST_ERA: EraId = 10;

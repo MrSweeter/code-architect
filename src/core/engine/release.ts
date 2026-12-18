@@ -1,6 +1,7 @@
 import { BALANCE } from '../data/balance';
-import { ERAS } from '../data/eras';
+import { ERAS, LAST_ERA } from '../data/eras';
 import { eraForCommits } from '../formulas';
+import { createInitialState } from '../state';
 import type { EraDef, EraId, GameState } from '../types';
 import type { EngineContext } from './context';
 
@@ -10,9 +11,15 @@ export interface Version {
     patch: number;
 }
 
-/** A release is named after the era it completes: leaving era 1 ships v1.0.0, the Singularity is v4.0.0. */
-export function releaseVersion(completedEra: EraId): string {
-    return formatVersion({ major: completedEra, minor: 0, patch: 0 });
+/** Each Grand Refactoring adds 11 majors, so New Game+ never tags a version that already exists. */
+export const MAJORS_PER_CYCLE = LAST_ERA + 1;
+
+/**
+ * A release is named after the era it completes: leaving era 1 ships v1.0.0, the ending is v10.0.0.
+ * In New Game+ cycle n, majors start at 11 x n.
+ */
+export function releaseVersion(completedEra: EraId, ngPlus = 0): string {
+    return formatVersion({ major: MAJORS_PER_CYCLE * ngPlus + completedEra, minor: 0, patch: 0 });
 }
 
 export function formatVersion({ major, minor, patch }: Version): string {
@@ -26,7 +33,7 @@ export function formatVersion({ major, minor, patch }: Version): string {
  */
 export function currentVersion(state: GameState): Version {
     const major = state.singularityAt === null ? state.era - 1 : state.era;
-    return { major, minor: state.eraRefactors, patch: state.runPatches };
+    return { major: MAJORS_PER_CYCLE * state.ngPlus + major, minor: state.eraRefactors, patch: state.runPatches };
 }
 
 /** The tag the next Refactor will create. */
@@ -42,13 +49,13 @@ export function earnCommits(state: GameState, amount: number, ctx: EngineContext
     state.lifetimeCommits += amount;
     const next = nextRelease(state);
     if (next && before < next.id && eraForCommits(state.lifetimeCommits) >= next.id) {
-        ctx.emit({ type: 'release-unlocked', era: next.id });
+        ctx.emit({ type: 'release-unlocked', era: next.id, version: releaseVersion(state.era, state.ngPlus) });
     }
 }
 
 /** The release that opens the next era; `null` in the last era. */
 export function nextRelease(state: GameState): EraDef | null {
-    return state.era < 4 ? ERAS[(state.era + 1) as EraDef['id']] : null;
+    return state.era < LAST_ERA ? ERAS[(state.era + 1) as EraDef['id']] : null;
 }
 
 export type ReleaseBlocker = 'last' | 'commits' | 'funds';
@@ -70,11 +77,12 @@ export function shipRelease(state: GameState, ctx: EngineContext): boolean {
     if (!next || releaseBlocker(state) !== null) {
         return false;
     }
+    const version = releaseVersion(state.era, state.ngPlus);
     state.money -= next.releaseCost;
     state.era = next.id;
     state.eraRefactors = 0;
     state.runPatches = 0;
-    ctx.emit({ type: 'released', era: next.id });
+    ctx.emit({ type: 'released', era: next.id, version });
     return true;
 }
 
@@ -84,13 +92,13 @@ export function singularityBlocker(state: GameState): SingularityBlocker | null 
     if (state.singularityAt !== null) {
         return 'done';
     }
-    if (state.era < 4) {
+    if (state.era < LAST_ERA) {
         return 'era';
     }
     return state.money < BALANCE.singularityCost ? 'funds' : null;
 }
 
-/** `ai.rewrite(self)`: the ending. Nothing is reset, the endless late game goes on. */
+/** The final release, `git tag v10.0.0 && print("Hello, World")`: the ending. Nothing is reset, free play goes on. */
 export function reachSingularity(state: GameState, ctx: EngineContext): boolean {
     if (singularityBlocker(state) !== null) {
         return false;
@@ -100,5 +108,23 @@ export function reachSingularity(state: GameState, ctx: EngineContext): boolean 
     state.eraRefactors = 0;
     state.runPatches = 0;
     ctx.emit({ type: 'singularity', playSeconds: state.singularityAt });
+    return true;
+}
+
+/**
+ * The Grand Refactoring (optional New Game+), offered after the ending: everything starts over in
+ * Era 1, Commits included, with Commits x2 per cycle for good. Play statistics are kept.
+ */
+export function grandRefactor(state: GameState, ctx: EngineContext): boolean {
+    if (state.singularityAt === null) {
+        return false;
+    }
+    const fresh = createInitialState(state.lastSavedAt);
+    fresh.ngPlus = state.ngPlus + 1;
+    fresh.stats = state.stats;
+    fresh.session = state.session;
+    fresh.offlineIncomePerSec = state.offlineIncomePerSec;
+    Object.assign(state, fresh);
+    ctx.emit({ type: 'grand-refactor', ngPlus: state.ngPlus, version: formatVersion(currentVersion(state)) });
     return true;
 }

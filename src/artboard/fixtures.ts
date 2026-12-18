@@ -1,4 +1,7 @@
+import { ANOMALIES } from '../core/data/anomalies';
+import { LAST_ERA } from '../core/data/eras';
 import { UPGRADES } from '../core/data/upgrades';
+import { releaseVersion } from '../core/engine/release';
 import { createSeededRng } from '../core/rng';
 import { createInitialState } from '../core/state';
 import type { ActiveAnomaly, AnomalyKind, EraId, GameEvent, GameState, SkillId, UpgradeId } from '../core/types';
@@ -17,74 +20,173 @@ interface EraFixture {
     anomalies: AnomalyKind[];
 }
 
+/** Instruction levels of a mid-era snapshot: each era keeps raising the instructions of the previous ones. */
+const ERA1 = { var_x: 14, while_loop: 1, sleep_time: 9 };
+const ERA2 = { var_x: 30, while_loop: 1, sleep_time: 25, goto_loop: 6, gosub: 4, peek_poke: 3, data_read: 10 };
+const ERA3 = { ...ERA2, var_x: 48, sleep_time: 38, html_page: 20, marquee: 5, hit_counter: 3, cgi_form: 2 };
+const ERA4 = { ...ERA3, var_x: 70, sleep_time: 52, var_mult: 22, if_crit: 8, func_compress: 2, try_catch: 3 };
+const ERA5 = { ...ERA4, var_x: 95, import_lib: 6, publish_pkg: 12, pull_request: 9, ci_pipeline: 5 };
+const ERA6 = { ...ERA5, var_x: 120, multi_thread: 3, cloud_workers: 12, cache_layer: 4, load_balancer: 6 };
+const ERA7 = { ...ERA6, var_x: 150, gpu_cluster: 12, neural_net: 20, ai_optimizer: 1, fine_tune: 4 };
+const ERA8 = { ...ERA7, var_x: 180, quantum_sup: 3, entangle: 8, qubit_gate: 2, grover: 1 };
+const ERA9 = { ...ERA8, var_x: 210, dna_store: 3, replicate: 5, natural_select: 2, neural_link: 10 };
+const ERA10 = { ...ERA9, var_x: 250, dyson_sphere: 6, simulate: 4, rewrite_const: 3 };
+
 /** Plausible mid-era snapshots, so every artboard shows real numbers instead of lorem ipsum. */
 const FIXTURES: Record<EraId, EraFixture> = {
     1: {
-        upgrades: { var_x: 14, while_loop: 1, sleep_time: 9 },
+        upgrades: ERA1,
         skills: {},
-        patch: { money: 3420, runMoneyEarned: 8.1e4, time: 200 },
+        patch: { money: 3420, runMoneyEarned: 8.1e3, time: 200 },
         anomalies: [],
     },
     2: {
-        upgrades: { var_x: 60, while_loop: 1, sleep_time: 40, var_mult: 22, if_crit: 8, func_compress: 2 },
-        skills: { jit_compiler: 3, ram_expansion: 2 },
-        patch: { money: 2.4e6, runMoneyEarned: 3e7, commits: 18, lifetimeCommits: 24, refactorCount: 2, time: 340 },
-        anomalies: ['mem_leak'],
+        upgrades: ERA2,
+        skills: { ram_expansion: 1 },
+        patch: { money: 2600, runMoneyEarned: 2.4e4, commits: 4, lifetimeCommits: 6, refactorCount: 2, time: 260 },
+        anomalies: ['syntax_err'],
     },
     3: {
-        upgrades: {
-            var_x: 110,
-            while_loop: 1,
-            sleep_time: 62,
-            var_mult: 60,
-            if_crit: 20,
-            func_compress: 5,
-            try_catch: 4,
-            multi_thread: 3,
-            cloud_workers: 12,
-            cache_layer: 4,
+        upgrades: ERA3,
+        skills: { jit_compiler: 1, ram_expansion: 2 },
+        patch: {
+            money: 1.8e5,
+            runMoneyEarned: 9e5,
+            commits: 14,
+            lifetimeCommits: 22,
+            refactorCount: 4,
+            visitors: 4200,
+            time: 340,
         },
-        skills: { jit_compiler: 12, auto_patcher: 1, ram_expansion: 4, commit_boost: 3 },
-        patch: { money: 8.7e9, runMoneyEarned: 3e10, commits: 140, lifetimeCommits: 260, refactorCount: 6, time: 610 },
-        anomalies: ['ddos_attack', 'syntax_err'],
+        anomalies: ['not_found'],
     },
     4: {
-        upgrades: {
-            var_x: 180,
-            while_loop: 1,
-            sleep_time: 85,
-            var_mult: 120,
-            if_crit: 35,
-            func_compress: 9,
-            try_catch: 10,
-            multi_thread: 7,
-            cloud_workers: 40,
-            cache_layer: 12,
-            load_balancer: 10,
-            quantum_sup: 3,
-            ai_optimizer: 1,
-            entangle: 8,
-            qubit_gate: 2,
+        upgrades: ERA4,
+        skills: { jit_compiler: 3, ram_expansion: 3 },
+        patch: { money: 2.4e7, runMoneyEarned: 9e7, commits: 40, lifetimeCommits: 70, refactorCount: 6, time: 420 },
+        anomalies: ['mem_leak'],
+    },
+    5: {
+        upgrades: ERA5,
+        skills: { jit_compiler: 6, auto_patcher: 1, ram_expansion: 4, commit_boost: 1 },
+        patch: {
+            money: 3.1e9,
+            runMoneyEarned: 1e10,
+            commits: 200,
+            lifetimeCommits: 320,
+            refactorCount: 9,
+            visitors: 6.4e4,
+            stars: 140,
+            time: 520,
         },
+        anomalies: ['dep_break'],
+    },
+    6: {
+        upgrades: ERA6,
+        skills: { jit_compiler: 12, auto_patcher: 1, ram_expansion: 5, commit_boost: 3 },
+        patch: {
+            money: 8.7e11,
+            runMoneyEarned: 3e12,
+            commits: 900,
+            lifetimeCommits: 2100,
+            refactorCount: 12,
+            visitors: 2.1e5,
+            stars: 860,
+            time: 610,
+        },
+        anomalies: ['ddos_attack', 'syntax_err'],
+    },
+    7: {
+        upgrades: ERA7,
+        skills: { jit_compiler: 20, auto_patcher: 1, code_legacy: 1, ram_expansion: 7, commit_boost: 5 },
+        patch: {
+            money: 3.3e14,
+            runMoneyEarned: 9e14,
+            commits: 6000,
+            lifetimeCommits: 14_000,
+            refactorCount: 16,
+            visitors: 7.5e5,
+            stars: 2400,
+            time: 700,
+        },
+        anomalies: ['hallucination'],
+    },
+    8: {
+        upgrades: ERA8,
         skills: {
             jit_compiler: 30,
             auto_patcher: 1,
             code_legacy: 2,
             offline_calc: 1,
-            ram_expansion: 7,
+            ram_expansion: 9,
             commit_boost: 6,
         },
         patch: {
-            money: 6.2e13,
-            runMoneyEarned: 2e14,
-            commits: 2100,
-            lifetimeCommits: 4200,
-            refactorCount: 14,
+            money: 6.2e16,
+            runMoneyEarned: 2e17,
+            commits: 40_000,
+            lifetimeCommits: 90_000,
+            refactorCount: 20,
+            visitors: 1.9e6,
+            stars: 5100,
             qubits: 340,
             time: 900,
         },
         anomalies: ['mem_leak'],
     },
+    9: {
+        upgrades: ERA9,
+        skills: {
+            jit_compiler: 45,
+            auto_patcher: 1,
+            code_legacy: 3,
+            offline_calc: 1,
+            ram_expansion: 10,
+            commit_boost: 8,
+        },
+        patch: {
+            money: 4.4e19,
+            runMoneyEarned: 1e20,
+            commits: 300_000,
+            lifetimeCommits: 700_000,
+            refactorCount: 24,
+            visitors: 6.3e6,
+            stars: 9800,
+            qubits: 2600,
+            time: 1100,
+        },
+        anomalies: ['mutation'],
+    },
+    10: {
+        upgrades: ERA10,
+        skills: {
+            jit_compiler: 60,
+            auto_patcher: 1,
+            code_legacy: 4,
+            offline_calc: 1,
+            ram_expansion: 13,
+            commit_boost: 10,
+        },
+        patch: {
+            money: 7.7e23,
+            runMoneyEarned: 2e24,
+            commits: 2.4e6,
+            lifetimeCommits: 6e6,
+            refactorCount: 30,
+            visitors: 2e7,
+            stars: 15_000,
+            qubits: 9100,
+            rewrites: { base_delay: 1, milestone_every: 1, commit_bonus: 1, crit_base: 0, anomaly_cap: 0 },
+            time: 1300,
+        },
+        anomalies: ['paradox'],
+    },
+};
+
+/** What the 404 and the mutation of the fixtures point at. */
+const ANOMALY_TARGETS: Partial<Record<AnomalyKind, Pick<ActiveAnomaly, 'target' | 'levelDelta'>>> = {
+    not_found: { target: 'peek_poke' },
+    mutation: { target: 'var_mult', levelDelta: 4 },
 };
 
 export function fixtureState(era: EraId): GameState {
@@ -99,9 +201,10 @@ export function fixtureState(era: EraId): GameState {
             uid: index + 1,
             kind,
             spawnedAt: state.time - 4,
-            expiresAt: kind === 'syntax_err' ? null : state.time + 12,
+            expiresAt: ANOMALIES[kind].duration === null ? null : state.time + 6,
             autoPatchAt: null,
             lockedSlots: kind === 'ddos_attack' ? 3 : 0,
+            ...ANOMALY_TARGETS[kind],
         }),
     );
     state.nextAnomalyUid = state.anomalies.length + 1;
@@ -120,8 +223,10 @@ export function fixtureEvents(era: EraId): GameEvent[] {
     };
     return [
         { type: 'refactor', commits: 12, version: `v${era - 1}.3.0` },
-        ...(era > 1 ? [{ type: 'released' as const, era }] : []),
-        ...(era < 4 ? [{ type: 'release-unlocked' as const, era: (era + 1) as EraId }] : []),
+        ...(era > 1 ? [{ type: 'released' as const, era, version: releaseVersion((era - 1) as EraId) }] : []),
+        ...(era < LAST_ERA
+            ? [{ type: 'release-unlocked' as const, era: (era + 1) as EraId, version: releaseVersion(era) }]
+            : []),
         { type: 'purchase', target: 'var_x', level: 15, auto: false },
         { type: 'purchase', target: 'sleep_time', level: 10, auto: true },
         { type: 'anomaly-spawned', anomaly: sample },
@@ -130,7 +235,7 @@ export function fixtureEvents(era: EraId): GameEvent[] {
         { type: 'anomaly-expired', anomaly: { ...sample, uid: 97, kind: 'ddos_attack' } },
         { type: 'crit', amount: 4200 * 10 ** era },
         { type: 'offline', seconds: 5400, amount: 3.2e6 * 10 ** era },
-        ...(era === 4 ? [{ type: 'singularity' as const, playSeconds: 9180 }] : []),
+        ...(era === LAST_ERA ? [{ type: 'singularity' as const, playSeconds: 39_600 }] : []),
     ];
 }
 
@@ -143,7 +248,7 @@ export function fixtureController(era: EraId, locale: Locale): GameController {
         rng: createSeededRng(era),
     });
     for (const event of fixtureEvents(era)) {
-        const draft = logForEvent(event);
+        const draft = logForEvent(event, era);
         if (draft) {
             game.pushLog(draft);
         }
@@ -186,7 +291,7 @@ export function rowStateShowcase(state: GameState, fmt: Formatter): UpgradeRow[]
         level: 0,
         action: 'install' as const,
         status: 'locked' as const,
-        statusLabel: fmt.t('shop.locked', { era: 4 }),
+        statusLabel: fmt.t('shop.locked', { era: UPGRADES.quantum_sup.era }),
     };
     return [install, ready, funds, ram, maxed, locked];
 }

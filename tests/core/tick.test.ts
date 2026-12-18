@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { BALANCE } from '../../src/core/data/balance';
 import { patchAnomaly, spawnAnomaly } from '../../src/core/engine/anomalies';
 import { manualRun, tick } from '../../src/core/engine/tick';
-import { incomePerSecond } from '../../src/core/formulas';
+import { cyclesPerSecond, incomePerSecond } from '../../src/core/formulas';
 import { makeContext, makeState, sequenceRng } from '../helpers';
 
 describe('manualRun', () => {
@@ -41,7 +42,10 @@ describe('tick', () => {
     });
 
     it('uses the expected value when a tick holds many cycles', () => {
-        const state = makeState({ upgrades: { while_loop: 1, sleep_time: 80, var_x: 10, if_crit: 10 } });
+        const state = makeState({
+            upgrades: { while_loop: 1, sleep_time: 100, dyson_sphere: 25, var_x: 10, if_crit: 10 },
+        });
+        expect(cyclesPerSecond(state)).toBeGreaterThan(BALANCE.maxRolledCyclesPerTick);
         const expected = incomePerSecond(state);
         tick(state, 1, makeContext());
         expect(state.money).toBeGreaterThan(expected * 0.95);
@@ -49,7 +53,7 @@ describe('tick', () => {
     });
 
     it('produces Qubits with entangle()', () => {
-        const state = makeState({ upgrades: { entangle: 3 }, patch: { era: 4, lifetimeCommits: 1000 } });
+        const state = makeState({ upgrades: { entangle: 3 }, patch: { era: 8, lifetimeCommits: 75_000 } });
         tick(state, 2, makeContext());
         expect(state.qubits).toBe(6);
     });
@@ -64,7 +68,7 @@ describe('tick', () => {
 });
 
 describe('anomalies', () => {
-    const era2 = () => makeState({ upgrades: { while_loop: 1 }, patch: { era: 2, lifetimeCommits: 10 } });
+    const era4 = () => makeState({ upgrades: { while_loop: 1 }, patch: { era: 4, lifetimeCommits: 50 } });
 
     it('never spawn in era 1', () => {
         const state = makeState({ upgrades: { while_loop: 1 } });
@@ -72,23 +76,22 @@ describe('anomalies', () => {
         expect(state.anomalies).toHaveLength(0);
     });
 
-    it('spawn from era 2 when the roll succeeds, one of each kind at most', () => {
-        const state = era2();
+    it('spawn from era 2 when the roll succeeds, one of each kind of the era at most', () => {
+        const state = makeState({ upgrades: { while_loop: 1 }, patch: { era: 2, lifetimeCommits: 3 } });
         const ctx = makeContext(sequenceRng(0));
         tick(state, 1, ctx);
         tick(state, 1, ctx);
-        tick(state, 1, ctx);
-        expect(state.anomalies.map((anomaly) => anomaly.kind).sort()).toEqual(['mem_leak', 'syntax_err']);
+        expect(state.anomalies.map((anomaly) => anomaly.kind)).toEqual(['syntax_err']);
     });
 
     it('do not spawn during catch-up ticks', () => {
-        const state = era2();
+        const state = era4();
         tick(state, 30, makeContext(sequenceRng(0)));
         expect(state.anomalies).toHaveLength(0);
     });
 
     it('expire after their duration, except syntax errors', () => {
-        const state = era2();
+        const state = era4();
         const ctx = makeContext();
         spawnAnomaly(state, 'mem_leak', ctx);
         spawnAnomaly(state, 'syntax_err', ctx);
@@ -97,7 +100,7 @@ describe('anomalies', () => {
     });
 
     it('reward a manual patch: overclock, hotfix and Data Mining', () => {
-        const state = makeState({ upgrades: { while_loop: 1, var_x: 5 }, patch: { era: 3, lifetimeCommits: 100 } });
+        const state = makeState({ upgrades: { while_loop: 1, var_x: 5 }, patch: { era: 6, lifetimeCommits: 1500 } });
         const ctx = makeContext();
         const leak = spawnAnomaly(state, 'mem_leak', ctx);
         expect(patchAnomaly(state, leak.uid, ctx)).toBe(true);
@@ -108,12 +111,12 @@ describe('anomalies', () => {
         const ddos = spawnAnomaly(state, 'ddos_attack', ctx);
         patchAnomaly(state, ddos.uid, ctx);
         expect(state.commits).toBe(1);
-        expect(state.lifetimeCommits).toBe(101);
+        expect(state.lifetimeCommits).toBe(1501);
         expect(patchAnomaly(state, ddos.uid, ctx)).toBe(false);
     });
 
     it('pay half a Commit per DDoS patched by the Garbage Collector, accumulated', () => {
-        const state = makeState({ skills: { auto_patcher: 1 }, patch: { era: 3, lifetimeCommits: 100 } });
+        const state = makeState({ skills: { auto_patcher: 1 }, patch: { era: 6, lifetimeCommits: 1500 } });
         const ctx = makeContext();
         for (const _round of [1, 2, 3]) {
             spawnAnomaly(state, 'ddos_attack', ctx);
@@ -124,15 +127,15 @@ describe('anomalies', () => {
     });
 
     it('lock half of the free RAM during a DDoS', () => {
-        const state = makeState({ patch: { era: 3, lifetimeCommits: 100 } });
-        expect(spawnAnomaly(state, 'ddos_attack', makeContext()).lockedSlots).toBe(12);
+        const state = makeState({ patch: { era: 6, lifetimeCommits: 1500 } });
+        expect(spawnAnomaly(state, 'ddos_attack', makeContext()).lockedSlots).toBe(24);
     });
 
     it('are patched by the Garbage Collector after 3 s with half the reward', () => {
         const state = makeState({
             upgrades: { while_loop: 1 },
             skills: { auto_patcher: 1 },
-            patch: { era: 2, lifetimeCommits: 10 },
+            patch: { era: 4, lifetimeCommits: 50 },
         });
         const ctx = makeContext();
         spawnAnomaly(state, 'mem_leak', ctx);

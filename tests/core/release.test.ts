@@ -20,13 +20,13 @@ import { makeContext, makeState } from '../helpers';
 describe('releases', () => {
     it('are named after the era they complete', () => {
         expect(releaseVersion(1)).toBe('v1.0.0');
-        expect(releaseVersion(4)).toBe('v4.0.0');
+        expect(releaseVersion(10)).toBe('v10.0.0');
     });
 
     it('never change era by themselves: Commits unlock a release, the run money pays it', () => {
-        const state = makeState({ patch: { lifetimeCommits: 9, money: 1e30 } });
+        const state = makeState({ patch: { lifetimeCommits: 2, money: 1e30 } });
         expect(releaseBlocker(state)).toBe('commits');
-        state.lifetimeCommits = 10;
+        state.lifetimeCommits = 3;
         expect(state.era).toBe(1);
         state.money = ERAS[2].releaseCost - 1;
         expect(releaseBlocker(state)).toBe('funds');
@@ -37,48 +37,51 @@ describe('releases', () => {
     it('ships the next era and resets nothing', () => {
         const state = makeState({
             upgrades: { var_x: 40 },
-            patch: { lifetimeCommits: 10, commits: 10, money: ERAS[2].releaseCost * 3 },
+            patch: { lifetimeCommits: 3, commits: 3, money: ERAS[2].releaseCost * 3 },
         });
         const ctx = makeContext();
         expect(shipRelease(state, ctx)).toBe(true);
-        expect(state).toMatchObject({ era: 2, money: ERAS[2].releaseCost * 2, commits: 10 });
+        expect(state).toMatchObject({ era: 2, money: ERAS[2].releaseCost * 2, commits: 3 });
         expect(state.upgrades.var_x).toBe(40);
-        expect(ctx.events).toEqual([{ type: 'released', era: 2 }]);
+        expect(ctx.events).toEqual([{ type: 'released', era: 2, version: 'v1.0.0' }]);
         expect(shipRelease(state, ctx)).toBe(false);
     });
 
     it('has none after the last era', () => {
-        expect(releaseBlocker(makeState({ patch: { era: 4, lifetimeCommits: 5000, money: 1e30 } }))).toBe('last');
+        expect(releaseBlocker(makeState({ patch: { era: 10, lifetimeCommits: 5e6, money: 1e30 } }))).toBe('last');
     });
 
     it('announces the release once the earned Commits unlock it', () => {
-        const state = makeState({ patch: { lifetimeCommits: 8 } });
+        const state = makeState({ patch: { lifetimeCommits: 1 } });
         const ctx = makeContext();
         earnCommits(state, 1, ctx);
         expect(ctx.events).toEqual([]);
         earnCommits(state, 5, ctx);
-        expect(ctx.events).toEqual([{ type: 'release-unlocked', era: 2 }]);
+        expect(ctx.events).toEqual([{ type: 'release-unlocked', era: 2, version: 'v1.0.0' }]);
         earnCommits(state, 5, ctx);
         expect(ctx.events).toHaveLength(1);
-        expect(state).toMatchObject({ commits: 11, lifetimeCommits: 19, era: 1 });
+        expect(state).toMatchObject({ commits: 11, lifetimeCommits: 12, era: 1 });
     });
 });
 
 describe('singularity', () => {
-    const era4 = { era: 4 as const, lifetimeCommits: 1000 };
+    const era10 = { era: 10 as const, lifetimeCommits: 5e6 };
 
     it('only opens in the last era, once the run has the money', () => {
         expect(singularityBlocker(makeState({ patch: { money: BALANCE.singularityCost } }))).toBe('era');
-        expect(singularityBlocker(makeState({ patch: { ...era4, money: BALANCE.singularityCost / 2 } }))).toBe('funds');
-        expect(singularityBlocker(makeState({ patch: { ...era4, money: BALANCE.singularityCost } }))).toBeNull();
+        expect(singularityBlocker(makeState({ patch: { ...era10, money: BALANCE.singularityCost / 2 } }))).toBe(
+            'funds',
+        );
+        expect(singularityBlocker(makeState({ patch: { ...era10, money: BALANCE.singularityCost } }))).toBeNull();
     });
 
     it('ends the game once, records the play time and resets nothing', () => {
-        const state = makeState({ patch: { ...era4, commits: 300, money: BALANCE.singularityCost * 3 } });
+        const state = makeState({ patch: { ...era10, commits: 300, money: BALANCE.singularityCost * 3 } });
         state.stats.playSeconds = 9180;
         const ctx = makeContext();
         expect(reachSingularity(state, ctx)).toBe(true);
-        expect(state).toMatchObject({ singularityAt: 9180, money: BALANCE.singularityCost * 2, commits: 300 });
+        expect(state).toMatchObject({ singularityAt: 9180, commits: 300 });
+        expect(state.money).toBeCloseTo(BALANCE.singularityCost * 2, -12);
         expect(ctx.events).toEqual([{ type: 'singularity', playSeconds: 9180 }]);
         expect(reachSingularity(state, ctx)).toBe(false);
         expect(singularityBlocker(state)).toBe('done');
@@ -122,14 +125,14 @@ describe('version', () => {
 
     it('becomes the last era at the Singularity, then free play keeps adding minors', () => {
         const state = makeState({
-            patch: { era: 4, lifetimeCommits: 1000, money: BALANCE.singularityCost, eraRefactors: 6, runPatches: 2 },
+            patch: { era: 10, lifetimeCommits: 5e6, money: BALANCE.singularityCost, eraRefactors: 6, runPatches: 2 },
         });
         const ctx = makeContext();
-        expect(version(state)).toBe('v3.6.2');
+        expect(version(state)).toBe('v9.6.2');
         expect(reachSingularity(state, ctx)).toBe(true);
-        expect(version(state)).toBe('v4.0.0');
+        expect(version(state)).toBe('v10.0.0');
         refactorOnce(state, ctx);
-        expect(version(state)).toBe('v4.1.0');
+        expect(version(state)).toBe('v10.1.0');
     });
 
     it('never goes backward', () => {

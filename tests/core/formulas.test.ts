@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../../src/core/data/balance';
+import { REWRITES } from '../../src/core/data/rewrites';
 import {
     anomalyChancePerSecond,
     critChance,
@@ -31,18 +32,25 @@ describe('costs', () => {
 
     it('rounds skill costs up to whole Commits', () => {
         expect(skillCost(makeState({ skills: { jit_compiler: 1 } }), 'jit_compiler')).toBe(6);
-        expect(skillCost(makeState({ skills: { ram_expansion: 3 } }), 'ram_expansion')).toBe(80);
+        expect(skillCost(makeState({ skills: { ram_expansion: 3 } }), 'ram_expansion')).toBe(41);
     });
 });
 
 describe('eras and RAM', () => {
     it.each([
         [0, 1],
-        [9, 1],
-        [10, 2],
-        [99, 2],
-        [100, 3],
-        [1000, 4],
+        [2, 1],
+        [3, 2],
+        [10, 3],
+        [49, 3],
+        [50, 4],
+        [250, 5],
+        [1500, 6],
+        [10_000, 7],
+        [75_000, 8],
+        [600_000, 9],
+        [4_999_999, 9],
+        [5_000_000, 10],
     ])('%i lifetime Commits is era %i', (commits, era) => {
         expect(eraForCommits(commits)).toBe(era);
     });
@@ -54,7 +62,7 @@ describe('eras and RAM', () => {
     });
 
     it('adds base RAM per era and 2 slots per expansion', () => {
-        expect(ramMax(makeState({ patch: { era: 3, lifetimeCommits: 100 }, skills: { ram_expansion: 3 } }))).toBe(32);
+        expect(ramMax(makeState({ patch: { era: 3, lifetimeCommits: 10 }, skills: { ram_expansion: 3 } }))).toBe(20);
     });
 
     it('charges RAM once per instruction, whatever its level', () => {
@@ -62,7 +70,7 @@ describe('eras and RAM', () => {
     });
 
     it('removes slots held by a DDoS from the free RAM', () => {
-        const state = makeState({ patch: { era: 3, lifetimeCommits: 100 } });
+        const state = makeState({ patch: { era: 6, lifetimeCommits: 1500 } });
         state.anomalies.push({
             uid: 1,
             kind: 'ddos_attack',
@@ -71,7 +79,7 @@ describe('eras and RAM', () => {
             autoPatchAt: null,
             lockedSlots: 5,
         });
-        expect(ramFree(state)).toBe(26 - 2 - 5);
+        expect(ramFree(state)).toBe(50 - 2 - 5);
     });
 });
 
@@ -119,19 +127,30 @@ describe('gains', () => {
             },
             patch: { commits: 100 },
         });
-        const commitBonus = 1 + BALANCE.commitIncomeBonus * 100 ** BALANCE.commitBonusExponent;
-        expect(gainPerCycle(state)).toBeCloseTo(4 * 1.5 * 2 * 2 * 1.5 * 2 * 1.2 * commitBonus);
+        const commitBonus = 1 + REWRITES.commit_bonus[0] * 100 ** BALANCE.commitBonusExponent;
+        expect(gainPerCycle(state)).toBeCloseTo(
+            4 *
+                (1 + BALANCE.multPerLevel * 2) *
+                2 *
+                (2 * (1 + BALANCE.loadBalancerPerLevel * 5)) *
+                2 *
+                (1 + BALANCE.cloudWorkerPerLevel * 10) *
+                commitBonus,
+        );
     });
 
     it('multiplies base gain every 25 levels', () => {
-        expect(milestoneMultiplier(24, 2)).toBe(1);
-        expect(milestoneMultiplier(50, 2)).toBe(4);
+        expect(milestoneMultiplier(24, 2, 25)).toBe(1);
+        expect(milestoneMultiplier(50, 2, 25)).toBe(4);
         expect(gainPerCycle(makeState({ upgrades: { var_x: 25 } }))).toBe(25 * BALANCE.milestoneVarX);
     });
 
     it('averages criticals and superposition in the expected income', () => {
         const state = makeState({ upgrades: { if_crit: 5, cache_layer: 1, quantum_sup: 1 } });
-        expect(expectedRollMultiplier(state)).toBeCloseTo((1 + 0.1 * 11) * (1 + 0.02 * 999));
+        expect(expectedRollMultiplier(state)).toBeCloseTo(
+            (1 + BALANCE.critChancePerLevel * 5 * (REWRITES.crit_base[0] + BALANCE.critMultPerCacheLevel - 1)) *
+                (1 + BALANCE.quantumChancePerLevel * (BALANCE.quantumMult - 1)),
+        );
         const looping = makeState({ upgrades: { while_loop: 1, var_x: 3 } });
         expect(incomePerSecond(looping)).toBe(3);
     });
@@ -177,7 +196,7 @@ describe('prestige', () => {
 describe('anomaly chance', () => {
     it('is zero in era 1 and grows with the RAM in use', () => {
         expect(anomalyChancePerSecond(makeState({ upgrades: { while_loop: 1 } }))).toBe(0);
-        const state = makeState({ upgrades: { while_loop: 1 }, patch: { era: 2, lifetimeCommits: 10 } });
+        const state = makeState({ upgrades: { while_loop: 1 }, patch: { era: 2, lifetimeCommits: 3 } });
         expect(anomalyChancePerSecond(state)).toBeCloseTo(3 / 1000);
         state.upgrades.try_catch = 5;
         expect(anomalyChancePerSecond(state)).toBeCloseTo((5 / 1000) * 0.8);

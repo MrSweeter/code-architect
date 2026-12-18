@@ -1,7 +1,8 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import { BALANCE } from '../core/data/balance';
-    import { ERAS } from '../core/data/eras';
+    import { ERAS, LAST_ERA } from '../core/data/eras';
+    import { releaseVersion } from '../core/engine/release';
     import { createInitialState } from '../core/state';
     import { ERA_IDS, type EraId } from '../core/types';
     import { LOCALE_LABELS, LOCALES, type Locale } from '../i18n';
@@ -77,10 +78,10 @@
 
     const freshState = createInitialState(0);
 
-    /** The goal of each era, saving then ready: the next release, or the Singularity in era 4. */
+    /** The goal of each era, saving then ready: the next release, or the ending in the last era. */
     function goalStates(era: EraId) {
         const base = gameFor(era).state;
-        const cost = era < 4 ? ERAS[(era + 1) as EraId].releaseCost : BALANCE.singularityCost;
+        const cost = era < LAST_ERA ? ERAS[(era + 1) as EraId].releaseCost : BALANCE.singularityCost;
         const unlocked = { ...base, lifetimeCommits: Math.max(base.lifetimeCommits, 1000) };
         const fmt = gameFor(era).fmt;
         return [goalCard({ ...unlocked, money: cost * 0.35 }, fmt), goalCard({ ...unlocked, money: cost }, fmt)].filter(
@@ -88,17 +89,18 @@
         );
     }
 
-    /** The screens seen in each era: the release that opened it, and the Singularity in era 4. */
+    /** The screens seen in each era: the release that opened it, and the ending in the last era. */
     function celebrationsOf(era: EraId): Celebration[] {
-        const opened: Celebration[] = era > 1 ? [{ kind: 'release', era }] : [];
-        return era === 4 ? [...opened, { kind: 'singularity' }] : opened;
+        const opened: Celebration[] =
+            era > 1 ? [{ kind: 'release', era, version: releaseVersion((era - 1) as EraId) }] : [];
+        return era === LAST_ERA ? [...opened, { kind: 'singularity', version: releaseVersion(LAST_ERA) }] : opened;
     }
 
     function celebrationState(era: EraId) {
         const base = gameFor(era).state;
         return {
             ...base,
-            singularityAt: era === 4 ? 9180 : null,
+            singularityAt: era === LAST_ERA ? 39_600 : null,
             refactorCount: 8 * era,
             lifetimeMoneyEarned: 3.4e18,
             stats: { ...base.stats, playSeconds: 2400 * era, anomaliesPatched: 212, crits: 48_210, quantumHits: 1_350 },
@@ -244,6 +246,7 @@
                 anomalies={gameFor(era).state.anomalies}
                 log={gameFor(era).log}
                 time={gameFor(era).state.time}
+                {era}
                 fmt={gameFor(era).fmt}
                 onpatch={noop}
             />
@@ -303,12 +306,12 @@
 
     {@render eraColumns('Tokens and typography', 'Colour tokens resolved for each era, syntax colours and the three type roles.', tokens)}
     {@render eraColumns('Controls', 'Buttons, tabs (with the release badge), RAM meters (normal, full, DDoS-locked) and form fields.', controls)}
-    {@render eraColumns('Status bar', 'Money, income, speed, RAM, Commits; Qubits appear in era 4.', status)}
+    {@render eraColumns('Status bar', 'Money, income, speed, RAM, Commits; Visitors appear in era 3, stars in era 5, Qubits in era 8.', status)}
     {@render eraColumns('Script editor', 'The generated script; the run() line is clickable, the let x line shows the purchase pulse.', editor)}
     {@render eraColumns('Instruction states', 'Every state a shop row can take.', shopStates)}
     {@render eraColumns('Console and anomalies', 'Active anomalies (click to patch) above one line of each log tone.', consoleView)}
     {@render eraColumns('Refactoring', 'Not available yet (fresh run), then the confirmation step.', refactorStates)}
-    {@render eraColumns('Releases and Singularity', 'The goal card of each era (saving, then ready): release vN.0 opens the next era, the Singularity ends the game. Below, the screen that opened the era and, in era 4, the ending.', goals)}
+    {@render eraColumns('Releases and Singularity', 'The goal card of each era (saving, then ready): release vN.0 opens the next era, the Singularity ends the game. Below, the screen that opened the era and, in the last era, the ending.', goals)}
     {@render eraColumns('Git panel', 'Refactor card, the goal card of the era and the six skills in their states.', git)}
     {@render eraColumns('Settings', 'Language, design switch, save export and import, statistics, hard reset.', settings)}
     {@render eraColumns('Juice', 'Floating gains (normal, critical, quantum), screen flashes and the purchase pulse.', juice)}

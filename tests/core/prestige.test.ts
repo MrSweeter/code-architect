@@ -30,7 +30,7 @@ describe('refactor', () => {
         expect(state.upgrades).toMatchObject({ manual_run: 1, var_x: 1, while_loop: 0, sleep_time: 0 });
         expect(ctx.events).toEqual([
             { type: 'refactor', commits: 10, version: 'v0.1.0' },
-            { type: 'release-unlocked', era: 2 },
+            { type: 'release-unlocked', era: 2, version: 'v1.0.0' },
         ]);
     });
 

@@ -1,8 +1,8 @@
 <script lang="ts">
-    import { releaseVersion } from '../../core/engine/release';
     import type { EraId, GameState } from '../../core/types';
     import type { Formatter } from '../lib/formatter';
     import { type Celebration, celebrationCommand } from '../lib/goal';
+    import GrandRefactorCard from './GrandRefactorCard.svelte';
     import Button from './primitives/Button.svelte';
 
     let {
@@ -11,6 +11,7 @@
         fmt,
         autofocus = true,
         onclose,
+        ongrand = () => {},
     }: {
         celebration: Celebration;
         state: GameState;
@@ -18,6 +19,7 @@
         /** Off in artboards: focusing would scroll the page to the sample. */
         autofocus?: boolean;
         onclose: () => void;
+        ongrand?: () => void;
     } = $props();
 
     const titleId = $props.id();
@@ -32,11 +34,13 @@
     const ending = $derived(celebration.kind === 'singularity');
     const title = $derived(
         celebration.kind === 'release'
-            ? fmt.t('celebrate.title', { version: releaseVersion((celebration.era - 1) as EraId) })
+            ? fmt.t('celebrate.title', { version: celebration.version })
             : fmt.t('ending.title'),
     );
     const text = $derived(
-        celebration.kind === 'release' ? fmt.t(`celebrate.era.${celebration.era as 2 | 3 | 4}`) : fmt.t('ending.text'),
+        celebration.kind === 'release'
+            ? fmt.t(`celebrate.era.${celebration.era as Exclude<EraId, 1>}`)
+            : fmt.t('ending.text'),
     );
     const stats = $derived([
         { label: fmt.t('settings.playTime'), value: fmt.duration(state.singularityAt ?? state.stats.playSeconds) },
@@ -74,5 +78,8 @@
         <Button variant="primary" onclick={onclose}>
             {ending ? fmt.t('ending.keepPlaying') : fmt.t('celebrate.continue')}
         </Button>
+        {#if ending && state.singularityAt !== null}
+            <GrandRefactorCard {fmt} {ongrand} />
+        {/if}
     </div>
 </div>

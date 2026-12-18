@@ -100,10 +100,10 @@ describe('GameController', () => {
         const storage = memoryStore();
         const game = new GameController({
             ...options(storage),
-            state: makeState({ patch: { lifetimeCommits: 10, money: ERAS[2].releaseCost } }),
+            state: makeState({ patch: { lifetimeCommits: 3, money: ERAS[2].releaseCost } }),
         });
         game.ship();
-        expect(game.celebration).toEqual({ kind: 'release', era: 2 });
+        expect(game.celebration).toEqual({ kind: 'release', era: 2, version: 'v1.0.0' });
         expect(new GameController(options(storage)).state.era).toBe(2);
         game.closeCelebration();
         game.ship();
@@ -113,10 +113,10 @@ describe('GameController', () => {
     it('reaches the Singularity in the last era, then free play goes on', () => {
         const game = new GameController({
             ...options(),
-            state: makeState({ patch: { era: 4, lifetimeCommits: 1000, money: BALANCE.singularityCost } }),
+            state: makeState({ patch: { era: 10, lifetimeCommits: 5e6, money: BALANCE.singularityCost } }),
         });
         game.ship();
-        expect(game.celebration).toEqual({ kind: 'singularity' });
+        expect(game.celebration).toEqual({ kind: 'singularity', version: 'v10.0.0' });
         expect(game.log.at(-1)?.tone).toBe('crit');
         expect(game.state.singularityAt).not.toBeNull();
     });

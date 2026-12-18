@@ -1,9 +1,16 @@
-import { cyclesPerSecond, qubitsPerSecond } from '../formulas';
+import {
+    autoClicksPerSecond,
+    cyclesPerClick,
+    cyclesPerSecond,
+    qubitsPerSecond,
+    starsPerSecond,
+    visitorsPerSecond,
+} from '../formulas';
 import type { GameState } from '../types';
 import { maybeSpawnAnomaly, updateAnomalies } from './anomalies';
-import { runAiOptimizer } from './automation';
+import { runAiOptimizer, runReplication } from './automation';
 import type { EngineContext } from './context';
-import { runCycles, runOneCycle } from './economy';
+import { runClick, runCycles } from './economy';
 
 /** Longest slice simulated at once, so buffs and anomalies expire close to their real time. */
 const MAX_SLICE_SECONDS = 1;
@@ -14,13 +21,18 @@ function step(state: GameState, dt: number, ctx: EngineContext, allowAnomalies: 
     state.session.seconds += dt;
     updateAnomalies(state, ctx);
 
-    state.cycleProgress += cyclesPerSecond(state) * dt;
+    // CGI forms turn visitors into run() clicks, each worth the GOSUB cycles too.
+    const cycleRate = cyclesPerSecond(state) + autoClicksPerSecond(state) * cyclesPerClick(state);
+    state.cycleProgress += cycleRate * dt;
     const cycles = Math.floor(state.cycleProgress);
     state.cycleProgress -= cycles;
     runCycles(state, ctx, cycles);
 
+    state.visitors += visitorsPerSecond(state) * dt;
+    state.stars += starsPerSecond(state) * dt;
     state.qubits += qubitsPerSecond(state) * dt;
     runAiOptimizer(state, dt, ctx);
+    runReplication(state, dt, ctx);
     if (allowAnomalies) {
         maybeSpawnAnomaly(state, dt, ctx);
     }
@@ -43,7 +55,8 @@ export function tick(state: GameState, dt: number, ctx: EngineContext): void {
     }
 }
 
+/** A click on run(): one cycle, plus the GOSUB cycles and the neural link. */
 export function manualRun(state: GameState, ctx: EngineContext): number {
     state.stats.manualRuns += 1;
-    return runOneCycle(state, ctx, true);
+    return runClick(state, ctx);
 }

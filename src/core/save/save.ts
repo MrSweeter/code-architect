@@ -1,6 +1,6 @@
-import { eraForCommits } from '../formulas';
+import { MAX_REWRITE_TIER } from '../data/rewrites';
 import { createInitialState, SAVE_VERSION } from '../state';
-import { ERA_IDS, type EraId, type GameState, SKILL_IDS, UPGRADE_IDS } from '../types';
+import { ERA_IDS, type EraId, type GameState, REWRITE_IDS, SKILL_IDS, UPGRADE_IDS } from '../types';
 
 export class SaveError extends Error {
     override name = 'SaveError';
@@ -8,13 +8,15 @@ export class SaveError extends Error {
 
 type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
 
-/** Index n migrates a save of version n to version n + 1. */
-const MIGRATIONS: Record<number, Migration> = {
-    // v1 derived the era from the Commits earned; v2 stores it, as eras now change by shipping a release.
-    1: (raw) => ({ ...raw, version: 2, era: eraForCommits(finiteOr(raw.lifetimeCommits, 0)) }),
-    // v3 adds the MINOR and PATCH counters of the version; older saves start them at 0.
-    2: (raw) => ({ ...raw, version: 3, eraRefactors: 0, runPatches: 0 }),
-};
+/**
+ * Saves of the 4-era game (v1 to v3) are not migrated: eras, costs and the ending all moved, and the
+ * game is not released yet, so they start a new game. The player's storage keeps
+ * them aside as a broken save.
+ */
+export const OLDEST_SUPPORTED_SAVE = 4;
+
+/** Index n migrates a save of version n to version n + 1. None yet since the 10-era reset. */
+const MIGRATIONS: Record<number, Migration> = {};
 
 function finiteOr(value: unknown, fallback: number): number {
     return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
@@ -25,6 +27,9 @@ function migrate(raw: Record<string, unknown>): Record<string, unknown> {
     let version = finiteOr(current.version, 1);
     if (version > SAVE_VERSION) {
         throw new SaveError(`Save version ${version} is newer than this game (${SAVE_VERSION}).`);
+    }
+    if (version < OLDEST_SUPPORTED_SAVE) {
+        throw new SaveError(`Save version ${version} comes from the 4-era game and cannot be loaded.`);
     }
     while (version < SAVE_VERSION) {
         const migration = MIGRATIONS[version];
@@ -58,9 +63,15 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState {
         'eraRefactors',
         'runPatches',
         'qubits',
+        'visitors',
+        'stars',
         'time',
         'cycleProgress',
         'aiTimer',
+        'replicateTimer',
+        'lastPurchaseAt',
+        'paradoxesPatched',
+        'ngPlus',
         'nextAnomalyUid',
         'offlineIncomePerSec',
         'lastSavedAt',
@@ -76,6 +87,11 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState {
     for (const id of SKILL_IDS) {
         state.skills[id] = Math.max(0, Math.floor(finiteOr(skills[id], state.skills[id])));
     }
+    const rewrites = (data.rewrites ?? {}) as Record<string, unknown>;
+    for (const id of REWRITE_IDS) {
+        state.rewrites[id] = Math.min(MAX_REWRITE_TIER, Math.max(0, Math.floor(finiteOr(rewrites[id], 0))));
+    }
+    state.ngPlus = Math.floor(state.ngPlus);
     const stats = (data.stats ?? {}) as Record<string, unknown>;
     for (const key of Object.keys(state.stats) as (keyof GameState['stats'])[]) {
         state.stats[key] = Math.max(0, finiteOr(stats[key], state.stats[key]));

@@ -6,10 +6,13 @@
         currentEra,
         cyclesPerSecond,
         incomePerSecond,
+        momentumFactor,
         qubitsPerSecond,
         ramLocked,
         ramMax,
         ramUsed,
+        starsPerSecond,
+        visitorsPerSecond,
     } from '../../core/formulas';
     import type { GameState } from '../../core/types';
     import type { Formatter } from '../lib/formatter';
@@ -54,11 +57,30 @@
             >{fmt.t('status.commitBonus', { value: fmt.number((commitMultiplier(state) - 1) * 100) })}</span
         >
     </div>
-    {#if era >= 4}
+    {#if era >= 3}
+        <div class="stat stat-visitors">
+            <span class="stat-label">{fmt.t('status.visitors')}</span>
+            <span class="stat-value">{fmt.number(state.visitors)}</span>
+            <span class="stat-sub">{fmt.t('status.perSecond', { value: fmt.number(visitorsPerSecond(state)) })}</span>
+        </div>
+    {/if}
+    {#if era >= 5}
+        <div class="stat stat-stars">
+            <span class="stat-label">{fmt.t('status.stars')}</span>
+            <span class="stat-value">{fmt.number(state.stars)}</span>
+            <span class="stat-sub">{fmt.t('status.perSecond', { value: fmt.number(starsPerSecond(state)) })}</span>
+        </div>
+    {/if}
+    {#if era >= 8}
         <div class="stat stat-qubits">
             <span class="stat-label">{fmt.t('status.qubits')}</span>
             <span class="stat-value">{fmt.number(state.qubits)}</span>
             <span class="stat-sub">{fmt.t('status.perSecond', { value: fmt.number(qubitsPerSecond(state)) })}</span>
+        </div>
+    {/if}
+    {#if state.upgrades.goto_loop > 0}
+        <div class="stat stat-momentum">
+            <span class="stat-label">{fmt.t('status.momentum', { value: fmt.number(momentumFactor(state)) })}</span>
         </div>
     {/if}
 </div>

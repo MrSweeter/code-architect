@@ -21,7 +21,9 @@
     const disabled = $derived(row.status !== 'ready');
 </script>
 
-<li class="upgrade upgrade-{row.status}" class:upgrade-new={row.action === 'install'} class:upgrade-pulse={highlight}>
+<li class="upgrade upgrade-{row.status}" class:upgrade-new={row.action === 'install'} class:upgrade-pulse={highlight}
+    class:upgrade-notfound={row.notFound}
+>
     <button type="button" class="upgrade-button" {disabled} onclick={() => onbuy(row.id)}>
         <span class="upgrade-head">
             <span class="upgrade-title">
@@ -31,6 +33,7 @@
             <span class="upgrade-level">{row.level > 0 ? row.levelLabel : row.ramLabel}</span>
         </span>
         <span class="upgrade-description">{row.description}</span>
+        {#if row.notFound}<span class="upgrade-status upgrade-404">{fmt.t('shop.notFound')}</span>{/if}
         <span class="upgrade-foot">
             <span class="upgrade-action">{fmt.t(row.action === 'install' ? 'shop.install' : 'shop.upgrade')}</span>
             {#if row.status === 'ready' || row.status === 'funds'}

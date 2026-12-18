@@ -1,20 +1,18 @@
 /**
  * Tuning constants of the design document (Partie 4 and 5), tuned with the simulator (`npm run sim`).
+ * The constants that edit(gameData) can rewrite (base delay, milestone interval, Commit bonus coefficient,
+ * crit base, anomaly cap) live in rewrites.ts, tier 0 being the default.
  */
 export const BALANCE = {
-    milestoneEvery: 25,
-    /** var_x income bonus every 25 levels. x2 on three instructions made income grow faster than costs. */
-    milestoneVarX: 1.75,
-    sleepFactor: 0.95,
-    baseCycleSeconds: 1,
-    multPerLevel: 0.25,
-    commitIncomeBonus: 0.2,
-    /** Income bonus = commitIncomeBonus x commits^exponent: a linear bonus snowballed into billions of Commits. */
+    /** var_x income bonus at each milestone (every 25 levels by default). x2 on three instructions made income grow faster than costs. */
+    milestoneVarX: 1.5,
+    sleepFactor: 0.985,
+    multPerLevel: 0.1,
+    /** Income bonus = coefficient x commits^exponent: a linear bonus snowballed into billions of Commits. */
     commitBonusExponent: 0.65,
     critChancePerLevel: 0.02,
-    critBaseMult: 10,
-    critMultPerCacheLevel: 2,
-    quantumChancePerLevel: 0.02,
+    critMultPerCacheLevel: 0.5,
+    quantumChancePerLevel: 0.0002,
     quantumMult: 1000,
     jitPerLevel: 0.25,
     loadBalancerPerLevel: 0.1,
@@ -35,11 +33,48 @@ export const BALANCE = {
     autoPatchDelay: 3,
     autoPatchRewardShare: 0.5,
     aiOptimizerPeriod: 10,
-    /**
-     * Money of one run for the Singularity, the ending. Era 4 income grows so fast that 1e15 or 1e21 only
-     * moves it by minutes (simulator: ~25 min after Era 4 for an active player); 1e18 reads as $1Qi.
-     */
-    singularityCost: 1e18,
+    // Era 2, 8-bit: momentum, free-RAM bonus, precomputed tables.
+    momentumPerSecond: 0.005,
+    momentumCapPerLevel: 0.1,
+    pokePerFreeSlot: 0.01,
+    dataReadPerLevel: 0.05,
+    // Era 3, Web 1.0: visitors, hit counter, CGI clicks, Bookmark reward.
+    marqueePerLevel: 0.2,
+    hitCounterPerLevel: 0.05,
+    cgiClickSharePerLevel: 0.002,
+    bookmarkVisitorFactor: 3,
+    bookmarkSeconds: 20,
+    // Era 5, Open Source: dependencies, merges, continuous integration.
+    importGainFactor: 1.1,
+    importBugPerLevel: 0.03,
+    pullRequestGainFactor: 1.05,
+    ciCostReductionPerLevel: 0.02,
+    /** Purchases always cost something: the reduction stops at -40%. */
+    ciCostReductionMax: 0.4,
+    depBreakStars: 50,
+    // Era 7, AI: GPUs, training, fine-tuning, hallucinations.
+    gpuSpeedPerLevel: 0.1,
+    neuralNetPerLevel: 0.2,
+    fineTunePeriodFactor: 0.85,
+    hallucinationGainFactor: 0.5,
+    trainingDataGainFactor: 3,
+    trainingDataSeconds: 20,
+    // Era 8, Quantum.
+    groverMultPerLevel: 25,
+    // Era 9, Organic: DNA storage, replication, mutations, neural link.
+    dnaRamPerLevel: 2,
+    replicatePeriod: 10,
+    replicateChancePerLevel: 0.02,
+    mutationLevelShare: 0.1,
+    naturalSelectPerLevel: 0.1,
+    neuralLinkPerLevel: 0.01,
+    // Era 10, Singularity: Dyson sphere, nested universes, paradoxes, New Game+.
+    dysonSpeedPerLevel: 0.5,
+    simulateGainFactor: 1.4,
+    paradoxCommitBonus: 0.01,
+    ngPlusCommitFactor: 2,
+    /** The final release, `git tag v10.0.0 && print("Hello, World")`: about 200x the Era 10 threshold money. */
+    singularityCost: 1e25,
     offlineMaxSeconds: 8 * 3600,
     /** Above this many cycles in one tick, gains use the expected value instead of one roll per cycle. */
     maxRolledCyclesPerTick: 32,

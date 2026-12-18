@@ -1,20 +1,54 @@
+/** The 39 instructions, 4 per era (3 in Era 10, which ends on a release), in era order. */
 export const UPGRADE_IDS = [
+    // Era 1, Raw Terminal
     'manual_run',
     'var_x',
     'while_loop',
     'sleep_time',
+    // Era 2, 8-bit Home Computer
+    'goto_loop',
+    'gosub',
+    'peek_poke',
+    'data_read',
+    // Era 3, Web 1.0
+    'html_page',
+    'marquee',
+    'hit_counter',
+    'cgi_form',
+    // Era 4, Dark IDE
     'var_mult',
     'if_crit',
     'func_compress',
     'try_catch',
+    // Era 5, Open Source
+    'import_lib',
+    'publish_pkg',
+    'pull_request',
+    'ci_pipeline',
+    // Era 6, Cloud & Big Data
     'multi_thread',
     'cloud_workers',
     'cache_layer',
     'load_balancer',
-    'quantum_sup',
+    // Era 7, Generative AI
+    'gpu_cluster',
+    'neural_net',
     'ai_optimizer',
+    'fine_tune',
+    // Era 8, Quantum
+    'quantum_sup',
     'entangle',
     'qubit_gate',
+    'grover',
+    // Era 9, Organic Code
+    'dna_store',
+    'replicate',
+    'natural_select',
+    'neural_link',
+    // Era 10, The Singularity
+    'dyson_sphere',
+    'simulate',
+    'rewrite_const',
 ] as const;
 export type UpgradeId = (typeof UPGRADE_IDS)[number];
 
@@ -28,13 +62,54 @@ export const SKILL_IDS = [
 ] as const;
 export type SkillId = (typeof SKILL_IDS)[number];
 
-export const ERA_IDS = [1, 2, 3, 4] as const;
+export const ERA_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 export type EraId = (typeof ERA_IDS)[number];
 
-export const ANOMALY_KINDS = ['mem_leak', 'syntax_err', 'ddos_attack'] as const;
+/** In the order their era brings them. */
+export const ANOMALY_KINDS = [
+    'syntax_err',
+    'not_found',
+    'mem_leak',
+    'dep_break',
+    'ddos_attack',
+    'hallucination',
+    'mutation',
+    'paradox',
+] as const;
 export type AnomalyKind = (typeof ANOMALY_KINDS)[number];
 
-export type Currency = 'money' | 'qubits';
+export type Currency = 'money' | 'qubits' | 'stars';
+
+/** Game constants that `edit(gameData)` (rewrite_const) can improve, two tiers each. */
+export const REWRITE_IDS = ['base_delay', 'milestone_every', 'commit_bonus', 'crit_base', 'anomaly_cap'] as const;
+export type RewriteId = (typeof REWRITE_IDS)[number];
+
+/** Code languages, two per era, the native one first. Cosmetic only. */
+export const CODE_LANGUAGE_IDS = [
+    'c',
+    'fortran',
+    'basic',
+    'asm',
+    'javascript',
+    'perl',
+    'java',
+    'csharp',
+    'python',
+    'ruby',
+    'go',
+    'scala',
+    'prompt',
+    'rust',
+    'qasm',
+    'qsharp',
+    'helix',
+    'synapse',
+    'typescript',
+    'lisp',
+] as const;
+export type CodeLanguageId = (typeof CODE_LANGUAGE_IDS)[number];
+
+export type RamUnit = 'KB' | 'MB' | 'GB' | 'TB' | 'PB' | 'EB' | 'YB';
 
 export interface UpgradeDef {
     id: UpgradeId;
@@ -65,13 +140,17 @@ export interface EraDef {
     /** Money of one run to ship that release. */
     releaseCost: number;
     baseRam: number;
-    ramUnit: 'KB' | 'MB' | 'GB' | 'TB';
+    ramUnit: RamUnit;
+    /** Code languages this era brings, the native one (used by "Auto") first. */
+    languages: readonly [CodeLanguageId, CodeLanguageId];
 }
 
 export interface AnomalyDef {
     kind: AnomalyKind;
     era: EraId;
     consoleLabel: string;
+    /** Older message shown up to an era, e.g. `?SYNTAX ERROR` on the 8-bit and Web 1.0 screens. */
+    earlyLabel?: { untilEra: EraId; label: string };
     /** Seconds before an unpatched anomaly disappears; `null` means it stays until patched. */
     duration: number | null;
 }
@@ -84,10 +163,16 @@ export interface ActiveAnomaly {
     autoPatchAt: number | null;
     /** RAM slots held by a DDoS attack. */
     lockedSlots: number;
+    /** Instruction disabled by a 404, or changed by a mutation. */
+    target?: UpgradeId;
+    /** Levels a mutation added (positive) or removed (negative) from its target. */
+    levelDelta?: number;
 }
 
+export type BuffKind = 'overclock' | 'bookmark' | 'training_data';
+
 export interface ActiveBuff {
-    kind: 'overclock';
+    kind: BuffKind;
     expiresAt: number;
 }
 
@@ -114,12 +199,25 @@ export interface GameState {
     /** Bugs patched in the current run: the PATCH part of the version. */
     runPatches: number;
     qubits: number;
+    /** Web 1.0 hit counter, reset at each Refactor. */
+    visitors: number;
+    /** Open Source stars (★), reset at each Refactor. */
+    stars: number;
     upgrades: Record<UpgradeId, number>;
     skills: Record<SkillId, number>;
     /** Game clock in seconds since the start of the current run. */
     time: number;
     cycleProgress: number;
     aiTimer: number;
+    replicateTimer: number;
+    /** Run clock of the player's last purchase: GOTO momentum builds from there. */
+    lastPurchaseAt: number;
+    /** Tier (0 to 2) of each constant rewritten by edit(gameData) this run. */
+    rewrites: Record<RewriteId, number>;
+    /** Paradoxes patched this run: each adds 1% to the next Refactoring. */
+    paradoxesPatched: number;
+    /** Grand Refactorings (New Game+) done: Commits x2 each, kept forever. */
+    ngPlus: number;
     anomalies: ActiveAnomaly[];
     nextAnomalyUid: number;
     buffs: ActiveBuff[];
@@ -141,11 +239,14 @@ export type GameEvent =
     | { type: 'anomaly-spawned'; anomaly: ActiveAnomaly }
     | { type: 'anomaly-expired'; anomaly: ActiveAnomaly }
     | { type: 'anomaly-patched'; anomaly: ActiveAnomaly; auto: boolean; version: string }
-    | { type: 'release-unlocked'; era: EraId }
-    | { type: 'released'; era: EraId }
+    | { type: 'release-unlocked'; era: EraId; version: string }
+    | { type: 'released'; era: EraId; version: string }
     | { type: 'refactor'; commits: number; version: string }
     | { type: 'offline'; seconds: number; amount: number }
-    | { type: 'singularity'; playSeconds: number };
+    | { type: 'singularity'; playSeconds: number }
+    | { type: 'replicated'; targets: UpgradeId[] }
+    | { type: 'rewrite'; constant: RewriteId; tier: number }
+    | { type: 'grand-refactor'; ngPlus: number; version: string };
 
 export type Rng = () => number;
 
