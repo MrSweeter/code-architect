@@ -15,6 +15,7 @@ import {
 } from '../../core/types';
 import { CODE_LANGUAGES } from './code/languages';
 import { signatureLine } from './code/render';
+import { skillDescriptionParams, upgradeDescriptionParams } from './descriptions';
 import type { Formatter } from './formatter';
 
 export type RowStatus = 'ready' | PurchaseFailure;
@@ -99,7 +100,7 @@ export function upgradeRows(state: GameState, fmt: Formatter, language: CodeLang
             id,
             era: def.era,
             signature: signatureLine(id, CODE_LANGUAGES[language], fmt.locale),
-            description: fmt.t(`upgrade.${id}`),
+            description: fmt.t(`upgrade.${id}`, upgradeDescriptionParams(fmt, id)),
             action: level === 0 ? 'install' : 'upgrade',
             level,
             levelLabel: levelLabel(fmt, level, def.maxLevel),
@@ -120,7 +121,7 @@ export function skillRows(state: GameState, fmt: Formatter): SkillRow[] {
         return {
             id,
             name: fmt.t(`skill.${id}.name`),
-            description: fmt.t(`skill.${id}.description`),
+            description: fmt.t(`skill.${id}.description`, skillDescriptionParams(fmt, id)),
             level,
             levelLabel: fmt.t('git.level', { level, max: def.maxLevel }),
             costLabel: fmt.t('git.cost', { cost: fmt.number(skillCost(state, id)) }),

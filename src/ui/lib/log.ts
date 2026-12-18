@@ -1,4 +1,5 @@
 import { anomalyLabel } from '../../core/data/anomalies';
+import { BALANCE } from '../../core/data/balance';
 import { ERAS } from '../../core/data/eras';
 import { REWRITES } from '../../core/data/rewrites';
 import {
@@ -14,6 +15,7 @@ import {
 import { CODE_LANGUAGES } from './code/languages';
 import { signatureLine } from './code/render';
 import { languageName } from './code/resolve';
+import { anomalyDescriptionParams, anomalyReward } from './descriptions';
 import type { Formatter } from './formatter';
 
 export type LogTone = 'info' | 'success' | 'warn' | 'error' | 'crit';
@@ -40,13 +42,17 @@ function purchaseName(fmt: Formatter, target: UpgradeId | SkillId, language: Cod
 /** A rewritten constant's value at a tier, as the player reads it: `every 20 levels`, `x15`, `0.5 s`. */
 export function rewriteLabel(fmt: Formatter, constant: RewriteId, tier: number): string {
     const value = REWRITES[constant][tier] ?? REWRITES[constant][0];
-    return fmt.t(`rewrite.${constant}.value`, { value: fmt.number(constant === 'commit_bonus' ? value * 100 : value) });
+    return fmt.t(`rewrite.${constant}.value`, {
+        value: fmt.number(constant === 'commit_bonus' ? value * 100 : value),
+        exponent: fmt.number(BALANCE.commitBonusExponent),
+    });
 }
 
 /** Penalty of an anomaly, naming the instruction a 404 disables or a mutation changes. */
 export function anomalyPenalty(fmt: Formatter, anomaly: ActiveAnomaly, language: CodeLanguageId): string {
     const delta = anomaly.levelDelta ?? 0;
     return fmt.t(`anomaly.${anomaly.kind}.penalty`, {
+        ...anomalyDescriptionParams(fmt, anomaly.kind),
         target: anomaly.target ? signature(anomaly.target, language, fmt) : '',
         delta: delta > 0 ? `+${delta}` : String(delta),
     });
@@ -95,7 +101,7 @@ export function logForEvent(event: GameEvent, era: EraId): LogDraft | null {
                         ? fmt.t('console.autoPatched', { label, version: event.version })
                         : fmt.t('console.patched', {
                               label,
-                              reward: fmt.t(`anomaly.${event.anomaly.kind}.reward`),
+                              reward: anomalyReward(fmt, event.anomaly.kind),
                               version: event.version,
                           }),
             };

@@ -1,6 +1,7 @@
 <script lang="ts">
     import { anomalyLabel } from '../../core/data/anomalies';
     import type { ActiveAnomaly, CodeLanguageId, EraId } from '../../core/types';
+    import { anomalyReward } from '../lib/descriptions';
     import type { Formatter } from '../lib/formatter';
     import { anomalyPenalty, type LogEntry } from '../lib/log';
 
@@ -34,7 +35,7 @@
                     <button
                         type="button"
                         class="anomaly anomaly-{anomaly.kind}"
-                        title={fmt.t(`anomaly.${anomaly.kind}.reward`)}
+                        title={anomalyReward(fmt, anomaly.kind)}
                         onclick={() => onpatch(anomaly.uid)}
                     >
                         <span class="anomaly-label">{anomalyLabel(anomaly.kind, era)}</span>
