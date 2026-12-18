@@ -9,6 +9,8 @@ export const STORAGE_KEYS = {
     brokenSave: 'architecte-du-code/save-broken',
     locale: 'architecte-du-code/locale',
     sound: 'architecte-du-code/sound',
+    /** A UI preference like the locale: `auto` or a language id, never part of the save. */
+    codeLanguage: 'architecte-du-code/code-language',
 } as const;
 
 export function memoryStore(initial: Record<string, string> = {}): KeyValueStore {

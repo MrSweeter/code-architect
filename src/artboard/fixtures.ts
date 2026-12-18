@@ -4,9 +4,20 @@ import { UPGRADES } from '../core/data/upgrades';
 import { releaseVersion } from '../core/engine/release';
 import { createSeededRng } from '../core/rng';
 import { createInitialState } from '../core/state';
-import type { ActiveAnomaly, AnomalyKind, EraId, GameEvent, GameState, SkillId, UpgradeId } from '../core/types';
+import type {
+    ActiveAnomaly,
+    AnomalyKind,
+    CodeLanguageId,
+    EraId,
+    GameEvent,
+    GameState,
+    SkillId,
+    UpgradeId,
+} from '../core/types';
 import type { Locale } from '../i18n';
 import { GameController } from '../ui/game.svelte';
+import { CODE_LANGUAGES } from '../ui/lib/code/languages';
+import { signatureLine } from '../ui/lib/code/render';
 import type { Formatter } from '../ui/lib/formatter';
 import { logForEvent } from '../ui/lib/log';
 import type { UpgradeRow } from '../ui/lib/shop';
@@ -257,8 +268,9 @@ export function fixtureController(era: EraId, locale: Locale): GameController {
 }
 
 /** One shop row per visual state, built from real rows so labels stay true. */
-export function rowStateShowcase(state: GameState, fmt: Formatter): UpgradeRow[] {
-    const rows = upgradeRows(state, fmt);
+export function rowStateShowcase(state: GameState, fmt: Formatter, language: CodeLanguageId): UpgradeRow[] {
+    const rows = upgradeRows(state, fmt, language);
+    const signature = (id: UpgradeId) => signatureLine(id, CODE_LANGUAGES[language], fmt.locale);
     const pick = (id: UpgradeId) => rows.find((row) => row.id === id) ?? (rows[0] as UpgradeRow);
     const install = { ...pick('while_loop'), level: 0, action: 'install' as const, status: 'ready' as const };
     const ready = { ...pick('var_x'), status: 'ready' as const };
@@ -266,7 +278,7 @@ export function rowStateShowcase(state: GameState, fmt: Formatter): UpgradeRow[]
     const ram = {
         ...pick('while_loop'),
         id: 'try_catch' as const,
-        signature: UPGRADES.try_catch.signature,
+        signature: signature('try_catch'),
         description: fmt.t('upgrade.try_catch'),
         level: 0,
         action: 'install' as const,
@@ -276,7 +288,7 @@ export function rowStateShowcase(state: GameState, fmt: Formatter): UpgradeRow[]
     const maxed = {
         ...pick('var_x'),
         id: 'func_compress' as const,
-        signature: UPGRADES.func_compress.signature,
+        signature: signature('func_compress'),
         description: fmt.t('upgrade.func_compress'),
         level: 15,
         levelLabel: fmt.t('shop.levelMax', { level: 15, max: 15 }),
@@ -286,7 +298,7 @@ export function rowStateShowcase(state: GameState, fmt: Formatter): UpgradeRow[]
     const locked = {
         ...pick('var_x'),
         id: 'quantum_sup' as const,
-        signature: UPGRADES.quantum_sup.signature,
+        signature: signature('quantum_sup'),
         description: fmt.t('upgrade.quantum_sup'),
         level: 0,
         action: 'install' as const,

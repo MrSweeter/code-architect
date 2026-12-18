@@ -1,19 +1,25 @@
 <script lang="ts">
-    import type { UpgradeId } from '../../core/types';
+    import type { CodeLanguageId, UpgradeId } from '../../core/types';
+    import { CODE_LANGUAGES } from '../lib/code/languages';
+    import { runLine } from '../lib/code/render';
     import type { Formatter } from '../lib/formatter';
     import type { ScriptLine } from '../lib/script';
 
     let {
         lines,
         fmt,
+        language,
         highlight = null,
         onrun,
     }: {
         lines: ScriptLine[];
         fmt: Formatter;
+        language: CodeLanguageId;
         highlight?: UpgradeId | null;
         onrun: (x: number, y: number) => void;
     } = $props();
+
+    const def = $derived(CODE_LANGUAGES[language]);
 
     function run(event: MouseEvent) {
         // Keyboard activation reports (0, 0): aim the floating number at the button instead.
@@ -26,15 +32,16 @@
 
 <div class="editor">
     <div class="editor-tabs" aria-hidden="true">
-        <span class="editor-tab editor-tab-active">main.js</span>
-        <span class="editor-tab">utils.js</span>
-        <span class="editor-tab">config.json</span>
+        {#each def.files as file, index (file)}
+            <span class="editor-tab" class:editor-tab-active={index === 0}>{file}</span>
+        {/each}
     </div>
-    <ol class="code">
+    <ol class="code" class:code-numbered={def.lineNumbers}>
         {#each lines as line, index (index)}
             <li
                 class="code-line"
                 class:code-line-pulse={line.upgrade !== undefined && line.upgrade === highlight}
+                class:code-line-disabled={line.disabled}
                 style:--indent={line.indent}
             >
                 {#if line.runnable}
@@ -53,7 +60,7 @@
     </ol>
     <p class="key-hint">{fmt.t('script.keys')}</p>
     <button type="button" class="run-button" onclick={run}>
-        <span class="run-button-code">run()</span>
+        <span class="run-button-code">{runLine(def, fmt.locale)}</span>
         <span class="run-button-hint">{fmt.t('script.runHint')}</span>
     </button>
 </div>

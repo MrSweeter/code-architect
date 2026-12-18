@@ -126,9 +126,10 @@ export const fr: Messages = {
         hideEra: 'Masquer',
     },
     script: {
-        runHint: 'Cliquer pour run()',
-        keys: 'Touches : Espace run() | 1-9 acheter | P patcher | I G S panneaux',
+        runHint: 'Cliquer pour lancer',
+        keys: 'Touches : Espace lancer | 1-9 acheter | P patcher | I G S panneaux',
         speedComment: 'SCRIPT PRINCIPAL - {speed} cycles/s | RAM : {ram}',
+        qubitsComment: '+{count} qubits/s',
     },
     console: {
         title: 'Console',
@@ -144,6 +145,7 @@ export const fr: Messages = {
         releaseReady: "Release {version} débloquée : livrez-la depuis l'onglet instructions",
         refactor: 'Refactoring taggé {version} : +{commits} Commits',
         offline: 'Déploiement Cloud : +{amount} gagnés en {duration} hors-ligne',
+        languages: 'Nouveaux langages : {first}, {second} (Paramètres)',
         released: "{version} livrée : bienvenue dans l'ère {era}",
         singularity: 'Hello, World : le jeu se termine après {duration} de jeu',
         replicated: 'replicate() : {names} gagne un niveau',
@@ -227,6 +229,8 @@ export const fr: Messages = {
         title: 'Réglages',
         language: 'Langue',
         design: 'Thème',
+        codeLanguage: 'Langage du code',
+        codeLanguageAuto: 'Auto ({language})',
         sound: 'Effets sonores',
         save: 'Sauvegarder',
         saved: 'Partie sauvegardée.',
@@ -248,6 +252,9 @@ export const fr: Messages = {
         refactors: 'Refactorings',
         lifetimeMoney: 'Argent gagné au total',
         singularity: 'Singularité atteinte après',
+    },
+    codeLanguage: {
+        prompt: 'Prompt (langage naturel)',
     },
     design: {
         classic: 'IDE classique',

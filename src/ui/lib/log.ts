@@ -1,8 +1,9 @@
 import { anomalyLabel } from '../../core/data/anomalies';
+import { ERAS } from '../../core/data/eras';
 import { REWRITES } from '../../core/data/rewrites';
-import { UPGRADES } from '../../core/data/upgrades';
 import {
     type ActiveAnomaly,
+    type CodeLanguageId,
     type EraId,
     type GameEvent,
     type RewriteId,
@@ -10,6 +11,9 @@ import {
     type SkillId,
     type UpgradeId,
 } from '../../core/types';
+import { CODE_LANGUAGES } from './code/languages';
+import { signatureLine } from './code/render';
+import { languageName } from './code/resolve';
 import type { Formatter } from './formatter';
 
 export type LogTone = 'info' | 'success' | 'warn' | 'error' | 'crit';
@@ -18,15 +22,19 @@ export type LogTone = 'info' | 'success' | 'warn' | 'error' | 'crit';
 export interface LogEntry {
     id: number;
     tone: LogTone;
-    render: (fmt: Formatter) => string;
+    render: (fmt: Formatter, language: CodeLanguageId) => string;
 }
 
 export type LogDraft = Omit<LogEntry, 'id'>;
 
-function purchaseName(fmt: Formatter, target: UpgradeId | SkillId): string {
+function signature(id: UpgradeId, language: CodeLanguageId, fmt: Formatter): string {
+    return signatureLine(id, CODE_LANGUAGES[language], fmt.locale);
+}
+
+function purchaseName(fmt: Formatter, target: UpgradeId | SkillId, language: CodeLanguageId): string {
     return (SKILL_IDS as readonly string[]).includes(target)
         ? fmt.t(`skill.${target as SkillId}.name`)
-        : UPGRADES[target as UpgradeId].signature;
+        : signature(target as UpgradeId, language, fmt);
 }
 
 /** A rewritten constant's value at a tier, as the player reads it: `every 20 levels`, `x15`, `0.5 s`. */
@@ -36,12 +44,22 @@ export function rewriteLabel(fmt: Formatter, constant: RewriteId, tier: number):
 }
 
 /** Penalty of an anomaly, naming the instruction a 404 disables or a mutation changes. */
-export function anomalyPenalty(fmt: Formatter, anomaly: ActiveAnomaly): string {
+export function anomalyPenalty(fmt: Formatter, anomaly: ActiveAnomaly, language: CodeLanguageId): string {
     const delta = anomaly.levelDelta ?? 0;
     return fmt.t(`anomaly.${anomaly.kind}.penalty`, {
-        target: anomaly.target ? UPGRADES[anomaly.target].signature : '',
+        target: anomaly.target ? signature(anomaly.target, language, fmt) : '',
         delta: delta > 0 ? `+${delta}` : String(delta),
     });
+}
+
+/** The line announcing the two code languages an era brings, shown when its release ships. */
+export function languagesUnlockedLog(era: EraId): LogDraft {
+    const [native, second] = ERAS[era].languages;
+    return {
+        tone: 'info',
+        render: (fmt) =>
+            fmt.t('console.languages', { first: languageName(native, fmt), second: languageName(second, fmt) }),
+    };
 }
 
 /**
@@ -57,16 +75,16 @@ export function logForEvent(event: GameEvent, era: EraId): LogDraft | null {
         case 'purchase':
             return {
                 tone: event.auto ? 'info' : 'success',
-                render: (fmt) =>
+                render: (fmt, language) =>
                     fmt.t(event.auto ? 'console.aiPurchase' : 'console.purchase', {
-                        name: purchaseName(fmt, event.target),
+                        name: purchaseName(fmt, event.target, language),
                         level: event.level,
                     }),
             };
         case 'anomaly-spawned': {
             const label = anomalyLabel(event.anomaly.kind, era);
             const tone = event.anomaly.kind === 'mem_leak' ? 'warn' : 'error';
-            return { tone, render: (fmt) => `${label} - ${anomalyPenalty(fmt, event.anomaly)}` };
+            return { tone, render: (fmt, language) => `${label} - ${anomalyPenalty(fmt, event.anomaly, language)}` };
         }
         case 'anomaly-patched': {
             const label = anomalyLabel(event.anomaly.kind, era);
@@ -117,9 +135,9 @@ export function logForEvent(event: GameEvent, era: EraId): LogDraft | null {
         case 'replicated':
             return {
                 tone: 'info',
-                render: (fmt) =>
+                render: (fmt, language) =>
                     fmt.t('console.replicated', {
-                        names: event.targets.map((id) => UPGRADES[id].signature).join(', '),
+                        names: event.targets.map((id) => signature(id, language, fmt)).join(', '),
                     }),
             };
         case 'rewrite':

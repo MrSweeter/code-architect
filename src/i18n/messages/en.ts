@@ -122,9 +122,10 @@ export const en = {
         hideEra: 'Hide',
     },
     script: {
-        runHint: 'Click to run()',
-        keys: 'Keys: Space run() | 1-9 buy | P patch | I G S panels',
+        runHint: 'Click to run',
+        keys: 'Keys: Space run | 1-9 buy | P patch | I G S panels',
         speedComment: 'MAIN SCRIPT - {speed} cycles/s | RAM: {ram}',
+        qubitsComment: '+{count} qubits/s',
     },
     console: {
         title: 'Console',
@@ -140,6 +141,7 @@ export const en = {
         releaseReady: 'Release {version} unlocked: ship it from the instructions tab',
         refactor: 'Refactoring tagged {version}: +{commits} Commits',
         offline: 'Cloud Deployment: +{amount} earned in {duration} offline',
+        languages: 'New code languages: {first}, {second} (Settings)',
         released: 'Shipped {version}: welcome to the {era} era',
         singularity: 'Hello, World: the game ends after {duration} of play',
         replicated: 'replicate(): {names} gained a level',
@@ -220,6 +222,8 @@ export const en = {
         title: 'Settings',
         language: 'Language',
         design: 'Theme',
+        codeLanguage: 'Code language',
+        codeLanguageAuto: 'Auto ({language})',
         sound: 'Sound effects',
         save: 'Save now',
         saved: 'Game saved.',
@@ -241,6 +245,9 @@ export const en = {
         refactors: 'Refactorings',
         lifetimeMoney: 'Money earned in total',
         singularity: 'Singularity reached after',
+    },
+    codeLanguage: {
+        prompt: 'Prompt (natural language)',
     },
     design: {
         classic: 'Classic IDE',

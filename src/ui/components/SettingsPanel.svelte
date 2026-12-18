@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { currentEra } from '../../core/formulas';
     import { LOCALE_LABELS, LOCALES, type Locale } from '../../i18n';
     import { DESIGN_IDS, type DesignId } from '../designs';
     import type { GameController } from '../game.svelte';
+    import { type CodeLanguageSetting, languageGroups, languageName, nativeLanguage } from '../lib/code/resolve';
     import Button from './primitives/Button.svelte';
 
     let {
@@ -16,6 +18,12 @@
 
     const fmt = $derived(game.fmt);
     const stats = $derived(game.state.stats);
+    const era = $derived(currentEra(game.state));
+    const groups = $derived(languageGroups(era));
+    /** A pin from an era not reached yet is kept in storage but shows as Auto. */
+    const selected = $derived(
+        game.codeLanguage === 'auto' || game.language !== game.codeLanguage ? 'auto' : game.codeLanguage,
+    );
 
     let exported = $state('');
     let importText = $state('');
@@ -71,6 +79,24 @@
             <select value={design} onchange={(event) => ondesign(event.currentTarget.value as DesignId)}>
                 {#each DESIGN_IDS as id (id)}
                     <option value={id}>{fmt.t(`design.${id}`)}</option>
+                {/each}
+            </select>
+        </label>
+        <label class="field">
+            <span class="field-label">{fmt.t('settings.codeLanguage')}</span>
+            <select
+                value={selected}
+                onchange={(event) => game.setCodeLanguage(event.currentTarget.value as CodeLanguageSetting)}
+            >
+                <option value="auto">
+                    {fmt.t('settings.codeLanguageAuto', { language: languageName(nativeLanguage(era), fmt) })}
+                </option>
+                {#each groups as group (group.era)}
+                    <optgroup label={fmt.t(`era.${group.era}.name`)}>
+                        {#each group.languages as id (id)}
+                            <option value={id}>{languageName(id, fmt)}</option>
+                        {/each}
+                    </optgroup>
                 {/each}
             </select>
         </label>

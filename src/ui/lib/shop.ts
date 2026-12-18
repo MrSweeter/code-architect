@@ -3,6 +3,7 @@ import { UPGRADES } from '../../core/data/upgrades';
 import { skillBlocker, upgradeBlocker } from '../../core/engine/purchase';
 import { currentEra, disabledUpgrade, skillCost, upgradeCost } from '../../core/formulas';
 import {
+    type CodeLanguageId,
     type Currency,
     type EraId,
     type GameState,
@@ -12,6 +13,8 @@ import {
     UPGRADE_IDS,
     type UpgradeId,
 } from '../../core/types';
+import { CODE_LANGUAGES } from './code/languages';
+import { signatureLine } from './code/render';
 import type { Formatter } from './formatter';
 
 export type RowStatus = 'ready' | PurchaseFailure;
@@ -81,7 +84,7 @@ function costLabel(fmt: Formatter, currency: Currency, cost: number): string {
 }
 
 /** Shop rows: every instruction of the reached eras, plus the next era as a locked teaser. */
-export function upgradeRows(state: GameState, fmt: Formatter): UpgradeRow[] {
+export function upgradeRows(state: GameState, fmt: Formatter, language: CodeLanguageId): UpgradeRow[] {
     const era = currentEra(state);
     const rows: UpgradeRow[] = [];
     for (const id of UPGRADE_IDS) {
@@ -95,7 +98,7 @@ export function upgradeRows(state: GameState, fmt: Formatter): UpgradeRow[] {
         rows.push({
             id,
             era: def.era,
-            signature: def.signature,
+            signature: signatureLine(id, CODE_LANGUAGES[language], fmt.locale),
             description: fmt.t(`upgrade.${id}`),
             action: level === 0 ? 'install' : 'upgrade',
             level,
@@ -130,10 +133,15 @@ export function skillRows(state: GameState, fmt: Formatter): SkillRow[] {
  * The shop by era: the era being played first, then the next era's teaser, then earlier eras from the
  * newest, folded unless the player opened them. With 39 instructions a flat list buried the new ones.
  */
-export function shopGroups(state: GameState, fmt: Formatter, openEras: readonly EraId[] = []): ShopGroup[] {
+export function shopGroups(
+    state: GameState,
+    fmt: Formatter,
+    language: CodeLanguageId,
+    openEras: readonly EraId[] = [],
+): ShopGroup[] {
     const era = currentEra(state);
     const byEra = new Map<EraId, UpgradeRow[]>();
-    for (const row of upgradeRows(state, fmt)) {
+    for (const row of upgradeRows(state, fmt, language)) {
         byEra.set(row.era, [...(byEra.get(row.era) ?? []), row]);
     }
     const groups: ShopGroup[] = [];

@@ -238,6 +238,16 @@
     opacity: 0.6;
 }
 
+.code-numbered .code-line::before {
+    content: "";
+}
+
+/* Disabled by a 404: still bought, not working. */
+.code-line-disabled {
+    opacity: 0.45;
+    text-decoration: line-through;
+}
+
 .code-line-pulse {
     animation: pulse 0.7s ease-out;
 }

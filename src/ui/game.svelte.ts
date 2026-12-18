@@ -11,11 +11,12 @@ import { currentEra } from '../core/formulas';
 import { defaultRng } from '../core/rng';
 import { deserializeState, exportSave, importSave, SaveError, serializeState } from '../core/save/save';
 import { createInitialState } from '../core/state';
-import type { EraId, GameEvent, GameState, RewriteId, Rng, SkillId, UpgradeId } from '../core/types';
+import type { CodeLanguageId, EraId, GameEvent, GameState, RewriteId, Rng, SkillId, UpgradeId } from '../core/types';
 import { detectLocale, isLocale, type Locale } from '../i18n';
+import { type CodeLanguageSetting, isCodeLanguageSetting, resolveLanguage } from './lib/code/resolve';
 import { createFormatter, type Formatter } from './lib/formatter';
 import type { Celebration } from './lib/goal';
-import { type LogDraft, type LogEntry, logForEvent } from './lib/log';
+import { type LogDraft, type LogEntry, languagesUnlockedLog, logForEvent } from './lib/log';
 import { shopGroups, visibleRows } from './lib/shop';
 import type { ShortcutAction, ShortcutTab } from './lib/shortcuts';
 import type { SoundCue, SoundPlayer } from './sound';
@@ -66,10 +67,14 @@ export class GameController {
     /** Earlier eras the player unfolded in the shop. */
     openEras: EraId[] = $state([]);
     soundOn = $state(false);
+    /** What the player picked in the settings; `auto` follows the era. */
+    codeLanguage: CodeLanguageSetting = $state('auto');
     /** Screen shown after shipping a release or reaching the Singularity, until the player closes it. */
     celebration: Celebration | null = $state(null);
 
     fmt: Formatter = $derived(createFormatter(this.locale));
+    /** The language the code is shown in: a pinned one only once its era is reached. */
+    language: CodeLanguageId = $derived(resolveLanguage(this.codeLanguage, currentEra(this.state)));
 
     readonly #storage: KeyValueStore;
     readonly #persist: boolean;
@@ -91,6 +96,8 @@ export class GameController {
         this.#ctx = { rng: options.rng ?? defaultRng, emit: (event) => this.#onEvent(event) };
         this.#sound = options.sound;
         this.soundOn = this.#storage.getItem(STORAGE_KEYS.sound) === 'on';
+        const storedLanguage = this.#storage.getItem(STORAGE_KEYS.codeLanguage);
+        this.codeLanguage = isCodeLanguageSetting(storedLanguage) ? storedLanguage : 'auto';
         this.locale = options.locale ?? this.#storedLocale(options.languages ?? []);
         if (options.state) {
             this.state = options.state;
@@ -211,7 +218,7 @@ export class GameController {
                 this.run(at?.x, at?.y);
                 break;
             case 'buy': {
-                const row = visibleRows(shopGroups(this.state, this.fmt, this.openEras))[action.index];
+                const row = visibleRows(shopGroups(this.state, this.fmt, this.language, this.openEras))[action.index];
                 if (row) {
                     this.buy(row.id);
                 }
@@ -238,6 +245,13 @@ export class GameController {
         this.locale = locale;
         if (this.#persist) {
             this.#storage.setItem(STORAGE_KEYS.locale, locale);
+        }
+    }
+
+    setCodeLanguage(setting: CodeLanguageSetting): void {
+        this.codeLanguage = setting;
+        if (this.#persist) {
+            this.#storage.setItem(STORAGE_KEYS.codeLanguage, setting);
         }
     }
 
@@ -338,6 +352,9 @@ export class GameController {
         const draft = logForEvent(event, this.state.era);
         if (draft) {
             this.pushLog(draft);
+        }
+        if (event.type === 'released') {
+            this.pushLog(languagesUnlockedLog(event.era));
         }
     }
 
