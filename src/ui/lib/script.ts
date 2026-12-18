@@ -1,10 +1,12 @@
 import { ERAS } from '../../core/data/eras';
+import { MAJORS_PER_CYCLE } from '../../core/engine/release';
 import {
     callsPerCycle,
     critChance,
     critMultiplier,
     currentEra,
     cyclesPerSecond,
+    disabledUpgrade,
     gainMultiplier,
     quantumChance,
     ramMax,
@@ -12,149 +14,176 @@ import {
     sleepMs,
     threadFactor,
 } from '../../core/formulas';
-import type { GameState, UpgradeId } from '../../core/types';
+import { type CodeLanguageId, type GameState, UPGRADE_IDS, type UpgradeId } from '../../core/types';
+import { blank, CALLS, type Construct, call, comment, type Value, variable } from './code/constructs';
+import { CODE_LANGUAGES } from './code/languages';
+import { renderConstructs, runLine, trailingComment } from './code/render';
+import { type Token, tokenize as tokenizeSource } from './code/tokenize';
 import type { Formatter } from './formatter';
 
-export type TokenKind = 'keyword' | 'function' | 'variable' | 'number' | 'string' | 'comment' | 'operator' | 'plain';
-
-export interface Token {
-    kind: TokenKind;
-    text: string;
-}
+export type { Token, TokenKind } from './code/tokenize';
 
 export interface ScriptLine {
     tokens: Token[];
     indent: number;
     /** Instruction this line comes from, to highlight it when bought. */
     upgrade?: UpgradeId;
-    /** The `run();` line the player clicks. */
+    /** The run line the player clicks. */
     runnable?: boolean;
+    /** The instruction is disabled by a 404: the line is greyed out. */
+    disabled?: boolean;
 }
 
-const KEYWORDS = new Set([
-    'let',
-    'const',
-    'function',
-    'while',
-    'for',
-    'if',
-    'try',
-    'catch',
-    'import',
-    'from',
-    'true',
-    'return',
-]);
-
-const TOKEN_PATTERN = /(\/\/.*$)|('[^']*')|(\d+(?:\.\d+)?)|([A-Za-z_]\w*)(\s*\()?|(\s+)|(.)/g;
-
-/** Small JavaScript-ish tokenizer: enough to colour the generated script, not a parser. */
-export function tokenize(source: string): Token[] {
-    const tokens: Token[] = [];
-    for (const match of source.matchAll(TOKEN_PATTERN)) {
-        const [, comment, string, number, word, call, space, other] = match;
-        if (comment) {
-            tokens.push({ kind: 'comment', text: comment });
-        } else if (string) {
-            tokens.push({ kind: 'string', text: string });
-        } else if (number) {
-            tokens.push({ kind: 'number', text: number });
-        } else if (word) {
-            const kind = KEYWORDS.has(word) ? 'keyword' : call ? 'function' : 'variable';
-            tokens.push({ kind, text: word });
-            if (call) {
-                tokens.push({ kind: 'plain', text: call });
-            }
-        } else if (space) {
-            tokens.push({ kind: 'plain', text: space });
-        } else if (other) {
-            tokens.push({ kind: 'operator', text: other });
-        }
-    }
-    return tokens;
+/** A probability with two significant digits when small, so 0.0004 does not print as 0. */
+function chance(value: number): number {
+    return value > 0 && value < 0.01 ? Number(value.toPrecision(2)) : Number(value.toFixed(2));
 }
 
 function trim(value: number, digits = 2): string {
     return String(Number(value.toFixed(digits)));
 }
 
-/** Builds the player's script from the instructions installed, as the code view of the game. */
-export function buildScript(state: GameState, fmt: Formatter): ScriptLine[] {
-    const lines: ScriptLine[] = [];
+/** Arguments a call takes in the script, from the instruction's level and effect. */
+const SCRIPT_ARGS: Partial<Record<UpgradeId, (state: GameState) => Value[]>> = {
+    cache_layer: (state) => [critMultiplier(state)],
+    multi_thread: (state) => [1 + state.upgrades.multi_thread],
+    load_balancer: (state) => [Number(trim(threadFactor(state), 1))],
+    ai_optimizer: () => [],
+    entangle: (state) => [state.upgrades.entangle],
+};
+
+/** Placeholders of the shop signature take the instruction's level; the other arguments stay as written. */
+function scriptArgs(id: UpgradeId, shopArgs: Value[], level: number): Value[] {
+    if (id === 'peek_poke') {
+        return ['0x0400', level];
+    }
+    return shopArgs.map((arg) => (typeof arg === 'string' && arg.includes('[niv]') ? level : arg));
+}
+
+/** The calls of the script, in the order the eras bring them. */
+const CALL_IDS = UPGRADE_IDS.filter((id) => id in CALLS);
+
+/** The script as constructs, independent of the language that will show it. */
+export function scriptConstructs(state: GameState, fmt: Formatter): Construct[] {
     const has = (id: UpgradeId) => state.upgrades[id] > 0;
-    const add = (source: string, indent = 0, upgrade?: UpgradeId, runnable = false) => {
-        const line: ScriptLine = { tokens: tokenize(source), indent };
-        if (upgrade) {
-            line.upgrade = upgrade;
-        }
-        if (runnable) {
-            line.runnable = true;
-        }
-        lines.push(line);
-    };
-
+    const out: Construct[] = [];
     const ram = `${ramUsed(state)}/${ramMax(state)} ${ERAS[currentEra(state)].ramUnit}`;
-    add(`// ${fmt.t('script.speedComment', { speed: trim(cyclesPerSecond(state), 1), ram })}`);
-    if (state.skills.auto_patcher > 0) {
-        add("import { AutoPatcher } from 'core-utils';");
+    if (state.ngPlus > 0) {
+        const version = `v${MAJORS_PER_CYCLE * state.ngPlus}.0.0`;
+        out.push(comment(`${version} — Hello, World`));
     }
-    add(`let x = ${state.upgrades.var_x};`, 0, 'var_x');
+    out.push(comment(fmt.t('script.speedComment', { speed: trim(cyclesPerSecond(state), 1), ram })));
+    if (state.skills.auto_patcher > 0) {
+        out.push({ kind: 'import', pkg: 'auto_patcher' });
+    }
+    if (has('import_lib')) {
+        out.push({ kind: 'import', pkg: 'open_lib', upgrade: 'import_lib' });
+    }
+    out.push({ kind: 'declaration', name: 'x', value: state.upgrades.var_x, upgrade: 'var_x' });
     if (has('var_mult')) {
-        add(`let mult = ${trim(gainMultiplier(state))};`, 0, 'var_mult');
+        out.push({
+            kind: 'declaration',
+            name: 'mult',
+            value: Number(trim(gainMultiplier(state))),
+            upgrade: 'var_mult',
+        });
     }
     if (has('if_crit')) {
-        add(`let critChance = ${trim(critChance(state))};`, 0, 'if_crit');
+        out.push({
+            kind: 'declaration',
+            name: 'crit chance',
+            value: chance(critChance(state)),
+            upgrade: 'if_crit',
+        });
     }
-    if (has('cache_layer')) {
-        add(`cache(${critMultiplier(state)});`, 0, 'cache_layer');
-    }
-    if (has('multi_thread')) {
-        add(`multiThread(${1 + state.upgrades.multi_thread});`, 0, 'multi_thread');
-    }
-    if (has('load_balancer')) {
-        add(`loadBalancer(${trim(threadFactor(state), 1)});`, 0, 'load_balancer');
-    }
-    if (has('cloud_workers')) {
-        add(`spawnWorkers(${state.upgrades.cloud_workers});`, 0, 'cloud_workers');
-    }
-    if (has('entangle')) {
-        add(`entangle(${state.upgrades.entangle}); // +${state.upgrades.entangle} qubits/s`, 0, 'entangle');
-    }
-    if (has('qubit_gate')) {
-        add(`qubitGate(${state.upgrades.qubit_gate});`, 0, 'qubit_gate');
-    }
-    if (has('ai_optimizer')) {
-        add('aiOptimizer();', 0, 'ai_optimizer');
+    for (const id of CALL_IDS) {
+        const def = CALLS[id];
+        if (def && has(id)) {
+            const args = SCRIPT_ARGS[id]?.(state) ?? scriptArgs(id, def.args, state.upgrades[id]);
+            const note =
+                id === 'entangle' ? fmt.t('script.qubitsComment', { count: state.upgrades.entangle }) : undefined;
+            out.push(call(def.name, args, id, note));
+        }
     }
 
-    add('');
-    add('function earn() {', 0, 'func_compress');
-    add(has('var_mult') ? 'let gain = x * mult;' : 'let gain = x;', 1);
+    const body: Construct[] = [
+        {
+            kind: 'declaration',
+            name: 'gain',
+            value: has('var_mult') ? { times: [variable('x'), variable('mult')] } : variable('x'),
+        },
+    ];
     if (has('if_crit')) {
-        add(`if (rand() < critChance) gain *= ${critMultiplier(state)};`, 1, 'if_crit');
+        body.push({
+            kind: 'if',
+            condition: { chance: variable('crit chance') },
+            effect: { kind: 'assignment', name: 'gain', op: '*=', value: critMultiplier(state) },
+            upgrade: 'if_crit',
+        });
     }
     if (has('quantum_sup')) {
-        add(`if (superposition(${trim(quantumChance(state))})) gain *= 1000;`, 1, 'quantum_sup');
+        body.push({
+            kind: 'if',
+            condition: { test: 'superposition', args: [chance(quantumChance(state))] },
+            effect: { kind: 'assignment', name: 'gain', op: '*=', value: 1000 },
+            upgrade: 'quantum_sup',
+        });
     }
-    add('money += gain;', 1);
-    add('}');
+    body.push({ kind: 'assignment', name: 'money', op: '+=', value: variable('gain') });
+    out.push(blank(), { kind: 'function', name: 'earn', body, upgrade: 'func_compress' });
 
     if (has('while_loop')) {
-        add('');
-        const indent = has('try_catch') ? 1 : 0;
-        if (indent) {
-            add('try {', 0, 'try_catch');
-        }
-        add('while (true) {', indent, 'while_loop');
         const calls = callsPerCycle(state);
-        add(calls > 1 ? `for (let i = 0; i < ${calls}; i++) earn();` : 'earn();', indent + 1, 'func_compress');
-        add(`sleep(${trim(sleepMs(state), sleepMs(state) < 10 ? 2 : 0)});`, indent + 1, 'sleep_time');
-        add('}', indent);
-        if (indent) {
-            add('} catch (e) { patch(e); }', 0, 'try_catch');
-        }
+        const earn: Construct =
+            calls > 1
+                ? { kind: 'counted', times: calls, body: [call('earn')], upgrade: 'func_compress' }
+                : call('earn', [], 'func_compress');
+        const loop: Construct = {
+            kind: 'loop',
+            body: [
+                earn,
+                { kind: 'sleep', ms: Number(trim(sleepMs(state), sleepMs(state) < 10 ? 2 : 0)), upgrade: 'sleep_time' },
+            ],
+            upgrade: 'while_loop',
+        };
+        out.push(
+            blank(),
+            has('try_catch')
+                ? { kind: 'trycatch', body: [loop], handler: call('patch', [variable('e')]), upgrade: 'try_catch' }
+                : loop,
+        );
     }
-    add('');
-    add(`run(); // ${fmt.t('script.runHint')}`, 0, 'manual_run', true);
-    return lines;
+    return out;
+}
+
+/**
+ * Builds the player's script from the instructions installed, written in the chosen code language.
+ * The language only changes how it reads: the numbers come from the game state.
+ */
+export function buildScript(state: GameState, fmt: Formatter, language: CodeLanguageId): ScriptLine[] {
+    const def = CODE_LANGUAGES[language];
+    const disabled = disabledUpgrade(state);
+    const lines = renderConstructs(scriptConstructs(state, fmt), def, fmt.locale);
+    lines.push(
+        { text: '', indent: 0 },
+        {
+            text: `${runLine(def, fmt.locale)} ${trailingComment(def, fmt.locale, fmt.t('script.runHint'))}`,
+            indent: 0,
+            upgrade: 'manual_run',
+            runnable: true,
+        },
+    );
+    return (def.finalize ? def.finalize(lines) : lines).map((item) => {
+        const result: ScriptLine = { tokens: tokenizeSource(item.text, def, fmt.locale), indent: item.indent };
+        if (item.upgrade) {
+            result.upgrade = item.upgrade;
+            if (item.upgrade === disabled) {
+                result.disabled = true;
+            }
+        }
+        if (item.runnable) {
+            result.runnable = true;
+        }
+        return result;
+    });
 }

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { EraId, GameState } from '../../core/types';
+    import type { CodeLanguageId, EraId, GameState } from '../../core/types';
     import type { Formatter } from '../lib/formatter';
     import { type Celebration, celebrationCommand } from '../lib/goal';
     import GrandRefactorCard from './GrandRefactorCard.svelte';
@@ -9,6 +9,7 @@
         celebration,
         state,
         fmt,
+        language,
         autofocus = true,
         onclose,
         ongrand = () => {},
@@ -16,6 +17,7 @@
         celebration: Celebration;
         state: GameState;
         fmt: Formatter;
+        language: CodeLanguageId;
         /** Off in artboards: focusing would scroll the page to the sample. */
         autofocus?: boolean;
         onclose: () => void;
@@ -65,7 +67,7 @@
     use:focusButton={autofocus}
 >
     <div class="celebration-panel">
-        <p class="celebration-kicker"><code>$ {celebrationCommand(celebration)}</code></p>
+        <p class="celebration-kicker"><code>$ {celebrationCommand(celebration, language, fmt.locale)}</code></p>
         <h2 class="celebration-title" id={titleId}>{title}</h2>
         <p class="celebration-text">{text}</p>
         <dl class="stats celebration-stats">

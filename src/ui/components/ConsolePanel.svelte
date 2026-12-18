@@ -1,6 +1,6 @@
 <script lang="ts">
     import { anomalyLabel } from '../../core/data/anomalies';
-    import type { ActiveAnomaly, EraId } from '../../core/types';
+    import type { ActiveAnomaly, CodeLanguageId, EraId } from '../../core/types';
     import type { Formatter } from '../lib/formatter';
     import { anomalyPenalty, type LogEntry } from '../lib/log';
 
@@ -10,6 +10,7 @@
         time,
         era,
         fmt,
+        language,
         onpatch,
     }: {
         anomalies: ActiveAnomaly[];
@@ -17,6 +18,7 @@
         time: number;
         era: EraId;
         fmt: Formatter;
+        language: CodeLanguageId;
         onpatch: (uid: number) => void;
     } = $props();
 
@@ -36,7 +38,7 @@
                         onclick={() => onpatch(anomaly.uid)}
                     >
                         <span class="anomaly-label">{anomalyLabel(anomaly.kind, era)}</span>
-                        <span class="anomaly-penalty">{anomalyPenalty(fmt, anomaly)}</span>
+                        <span class="anomaly-penalty">{anomalyPenalty(fmt, anomaly, language)}</span>
                         <span class="anomaly-action">
                             {fmt.t('console.patch')}
                             {#if anomaly.expiresAt !== null}
@@ -50,7 +52,7 @@
     {/if}
     <ol class="log" aria-live="polite">
         {#each recent as entry (entry.id)}
-            <li class="log-line log-{entry.tone}">{entry.render(fmt)}</li>
+            <li class="log-line log-{entry.tone}">{entry.render(fmt, language)}</li>
         {:else}
             <li class="log-line log-empty">{fmt.t('console.empty')}</li>
         {/each}

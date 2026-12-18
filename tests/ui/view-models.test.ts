@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../../src/core/data/balance';
 import { ERAS } from '../../src/core/data/eras';
+import { CODE_LANGUAGES } from '../../src/ui/lib/code/languages';
+import { tokenize } from '../../src/ui/lib/code/tokenize';
 import { createFormatter } from '../../src/ui/lib/formatter';
 import { goalCard, goalNeedsAttention } from '../../src/ui/lib/goal';
 import { logForEvent } from '../../src/ui/lib/log';
-import { buildScript, tokenize } from '../../src/ui/lib/script';
+import { buildScript } from '../../src/ui/lib/script';
 import { shopGroups, skillRows, upgradeRows, visibleRows } from '../../src/ui/lib/shop';
 import { makeState } from '../helpers';
 
@@ -15,7 +17,9 @@ const text = (lines: ReturnType<typeof buildScript>) =>
 
 describe('tokenize', () => {
     it('colours keywords, calls, numbers, strings and comments', () => {
-        expect(tokenize("let x = run(42); // 'hi'").map((token) => token.kind)).toEqual([
+        expect(
+            tokenize("let x = run(42); // 'hi'", CODE_LANGUAGES.typescript, 'en').map((token) => token.kind),
+        ).toEqual([
             'keyword',
             'plain',
             'variable',
@@ -35,8 +39,8 @@ describe('tokenize', () => {
 
 describe('buildScript', () => {
     it('starts with a single variable and the clickable run()', () => {
-        const lines = buildScript(makeState(), en);
-        expect(text(lines)).toContain('let x = 1;');
+        const lines = buildScript(makeState(), en, 'c');
+        expect(text(lines)).toContain('int x = 1;');
         expect(text(lines).some((line) => line.startsWith('while'))).toBe(false);
         expect(lines.at(-1)?.runnable).toBe(true);
     });
@@ -46,22 +50,22 @@ describe('buildScript', () => {
             upgrades: { while_loop: 1, func_compress: 2, try_catch: 1, if_crit: 5, var_mult: 2 },
             patch: { era: 4, lifetimeCommits: 50 },
         });
-        const source = text(buildScript(state, en));
-        expect(source).toContain(`let mult = ${1 + BALANCE.multPerLevel * 2};`);
-        expect(source).toContain('let critChance = 0.1;');
-        expect(source).toContain('try {');
-        expect(source).toContain('        for (let i = 0; i < 3; i++) earn();');
-        expect(source).toContain('} catch (e) { patch(e); }');
+        const source = text(buildScript(state, en, 'c'));
+        expect(source).toContain(`double mult = ${1 + BALANCE.multPerLevel * 2};`);
+        expect(source).toContain('double crit_chance = 0.1;');
+        expect(source).toContain('if (setjmp(env) == 0) {');
+        expect(source).toContain('        for (int i = 0; i < 3; i++) earn();');
+        expect(source).toContain('} else { patch(e); }');
     });
 
     it('translates the comments', () => {
-        expect(text(buildScript(makeState(), fr))[0]).toContain('SCRIPT PRINCIPAL');
+        expect(text(buildScript(makeState(), fr, 'c'))[0]).toContain('SCRIPT PRINCIPAL');
     });
 });
 
 describe('upgradeRows', () => {
     it('lists the reached era plus a locked teaser of the next one, without run()', () => {
-        const rows = upgradeRows(makeState({ patch: { money: 20 } }), en);
+        const rows = upgradeRows(makeState({ patch: { money: 20 } }), en, 'c');
         expect(rows.map((row) => row.id)).not.toContain('manual_run');
         expect(rows.find((row) => row.id === 'var_x')).toMatchObject({ status: 'ready', action: 'upgrade' });
         expect(rows.find((row) => row.id === 'while_loop')).toMatchObject({ status: 'funds', action: 'install' });
@@ -70,7 +74,7 @@ describe('upgradeRows', () => {
     });
 
     it('formats costs in the player language', () => {
-        const row = upgradeRows(makeState({ upgrades: { var_x: 60 } }), fr).find((item) => item.id === 'var_x');
+        const row = upgradeRows(makeState({ upgrades: { var_x: 60 } }), fr, 'c').find((item) => item.id === 'var_x');
         expect(row?.costLabel.replace(/[\u202f\u00a0]/g, ' ')).toBe('205 551 $');
         expect(row?.levelLabel).toBe('niv 60');
     });
@@ -78,31 +82,31 @@ describe('upgradeRows', () => {
 
 describe('goalCard', () => {
     it('stays hidden until the Commits unlock the next release', () => {
-        expect(goalCard(makeState({ patch: { lifetimeCommits: 2, money: 1e30 } }), en)).toBeNull();
+        expect(goalCard(makeState({ patch: { lifetimeCommits: 2, money: 1e30 } }), en, 'c')).toBeNull();
     });
 
     it('offers the release of the current era, ready once the run can pay it', () => {
-        const saving = goalCard(makeState({ patch: { lifetimeCommits: 3, money: 0 } }), en);
+        const saving = goalCard(makeState({ patch: { lifetimeCommits: 3, money: 0 } }), en, 'c');
         expect(saving).toMatchObject({ kind: 'release', title: 'Release v1.0.0', ready: false });
         expect(saving?.command).toBe('git tag v1.0.0 && deploy --prod');
-        const ready = goalCard(makeState({ patch: { lifetimeCommits: 3, money: ERAS[2].releaseCost } }), en);
+        const ready = goalCard(makeState({ patch: { lifetimeCommits: 3, money: ERAS[2].releaseCost } }), en, 'c');
         expect(ready?.ready).toBe(true);
     });
 
     it('turns into the Singularity in the last era, and disappears once reached', () => {
         const era10 = { era: 10 as const, lifetimeCommits: 5e6, money: BALANCE.singularityCost };
-        expect(goalCard(makeState({ patch: era10 }), en)).toMatchObject({
+        expect(goalCard(makeState({ patch: era10 }), en, 'c')).toMatchObject({
             kind: 'singularity',
-            command: 'git tag v10.0.0 && print("Hello, World")',
+            command: 'git tag v10.0.0 && printf("Hello, World\\n");',
             ready: true,
         });
-        expect(goalCard(makeState({ patch: { ...era10, singularityAt: 100 } }), en)).toBeNull();
+        expect(goalCard(makeState({ patch: { ...era10, singularityAt: 100 } }), en, 'c')).toBeNull();
     });
 
     it('asks for attention from a release unlock, but for the Singularity only once affordable', () => {
-        const release = goalCard(makeState({ patch: { lifetimeCommits: 3, money: 0 } }), en);
+        const release = goalCard(makeState({ patch: { lifetimeCommits: 3, money: 0 } }), en, 'c');
         expect(goalNeedsAttention(release)).toBe(true);
-        const saving = goalCard(makeState({ patch: { era: 10, lifetimeCommits: 5e6, money: 0 } }), en);
+        const saving = goalCard(makeState({ patch: { era: 10, lifetimeCommits: 5e6, money: 0 } }), en, 'c');
         expect(goalNeedsAttention(saving)).toBe(false);
         expect(goalNeedsAttention(null)).toBe(false);
     });
@@ -122,24 +126,26 @@ describe('skillRows', () => {
 describe('logForEvent', () => {
     it('renders lazily so a language switch re-translates the console', () => {
         const draft = logForEvent({ type: 'refactor', commits: 1500, version: 'v2.4.0' }, 1);
-        expect(draft?.render(en)).toBe('Refactoring tagged v2.4.0: +1,500 Commits');
-        expect(draft?.render(fr).replace(/[\u202f\u00a0]/g, ' ')).toBe('Refactoring taggé v2.4.0 : +1 500 Commits');
+        expect(draft?.render(en, 'c')).toBe('Refactoring tagged v2.4.0: +1,500 Commits');
+        expect(draft?.render(fr, 'c').replace(/[\u202f\u00a0]/g, ' ')).toBe(
+            'Refactoring taggé v2.4.0 : +1 500 Commits',
+        );
     });
 
     it('names instructions by their code and skills by their name', () => {
-        expect(logForEvent({ type: 'purchase', target: 'var_x', level: 3, auto: true }, 1)?.render(en)).toBe(
-            '[AI] let x = [niv] -> level 3',
+        expect(logForEvent({ type: 'purchase', target: 'var_x', level: 3, auto: true }, 1)?.render(en, 'c')).toBe(
+            '[AI] int x = [niv]; -> level 3',
         );
-        expect(logForEvent({ type: 'purchase', target: 'jit_compiler', level: 1, auto: false }, 1)?.render(fr)).toBe(
-            'Compilation JIT -> niveau 1',
-        );
+        expect(
+            logForEvent({ type: 'purchase', target: 'jit_compiler', level: 1, auto: false }, 1)?.render(fr, 'c'),
+        ).toBe('Compilation JIT -> niveau 1');
     });
 
     it('names releases after the era they complete', () => {
-        expect(logForEvent({ type: 'release-unlocked', era: 2, version: 'v1.0.0' }, 1)?.render(en)).toBe(
+        expect(logForEvent({ type: 'release-unlocked', era: 2, version: 'v1.0.0' }, 1)?.render(en, 'c')).toBe(
             'Release v1.0.0 unlocked: ship it from the instructions tab',
         );
-        expect(logForEvent({ type: 'released', era: 6, version: 'v5.0.0' }, 1)?.render(en)).toBe(
+        expect(logForEvent({ type: 'released', era: 6, version: 'v5.0.0' }, 1)?.render(en, 'c')).toBe(
             'Shipped v5.0.0: welcome to the Cloud & Big Data era',
         );
     });
@@ -153,7 +159,7 @@ describe('shopGroups', () => {
     const state = () => makeState({ patch: { era: 4, lifetimeCommits: 50 } });
 
     it('puts the current era first, then the next teaser, then earlier eras from the newest', () => {
-        const groups = shopGroups(state(), en);
+        const groups = shopGroups(state(), en, 'c');
         expect(groups.map((group) => [group.era, group.kind])).toEqual([
             [4, 'current'],
             [5, 'next'],
@@ -164,18 +170,18 @@ describe('shopGroups', () => {
     });
 
     it('folds earlier eras until the player opens them', () => {
-        const folded = shopGroups(state(), en);
+        const folded = shopGroups(state(), en, 'c');
         expect(folded.filter((group) => group.collapsed).map((group) => group.era)).toEqual([3, 2, 1]);
-        const opened = shopGroups(state(), en, [3]);
+        const opened = shopGroups(state(), en, 'c', [3]);
         expect(opened.find((group) => group.era === 3)?.collapsed).toBe(false);
         expect(opened.find((group) => group.era === 4)?.collapsed).toBe(false);
     });
 
     it('lists only the rows on screen, in screen order, for the number keys', () => {
-        const folded = visibleRows(shopGroups(state(), en));
+        const folded = visibleRows(shopGroups(state(), en, 'c'));
         expect(folded.every((row) => row.era >= 4)).toBe(true);
         expect(folded[0]?.era).toBe(4);
-        const opened = visibleRows(shopGroups(state(), en, [3]));
+        const opened = visibleRows(shopGroups(state(), en, 'c', [3]));
         expect(opened.length).toBeGreaterThan(folded.length);
         expect(opened.some((row) => row.era === 3)).toBe(true);
     });
@@ -193,7 +199,7 @@ describe('upgradeRows notFound', () => {
             lockedSlots: 0,
             target: 'while_loop',
         });
-        const rows = upgradeRows(state, en);
+        const rows = upgradeRows(state, en, 'c');
         expect(rows.find((row) => row.id === 'while_loop')?.notFound).toBe(true);
         expect(rows.filter((row) => row.notFound)).toHaveLength(1);
     });

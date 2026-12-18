@@ -84,9 +84,11 @@
         const cost = era < LAST_ERA ? ERAS[(era + 1) as EraId].releaseCost : BALANCE.singularityCost;
         const unlocked = { ...base, lifetimeCommits: Math.max(base.lifetimeCommits, 1000) };
         const fmt = gameFor(era).fmt;
-        return [goalCard({ ...unlocked, money: cost * 0.35 }, fmt), goalCard({ ...unlocked, money: cost }, fmt)].filter(
-            (goal) => goal !== null,
-        );
+        const language = gameFor(era).language;
+        return [
+            goalCard({ ...unlocked, money: cost * 0.35 }, fmt, language),
+            goalCard({ ...unlocked, money: cost }, fmt, language),
+        ].filter((goal) => goal !== null);
     }
 
     /** The screens seen in each era: the release that opened it, and the ending in the last era. */
@@ -223,8 +225,9 @@
     {#snippet editor(era: EraId)}
         <div class="fixed-height">
             <ScriptEditor
-                lines={buildScript(gameFor(era).state, gameFor(era).fmt)}
+                lines={buildScript(gameFor(era).state, gameFor(era).fmt, gameFor(era).language)}
                 fmt={gameFor(era).fmt}
+                language={gameFor(era).language}
                 highlight="var_x"
                 onrun={() => gameFor(era).run()}
             />
@@ -233,7 +236,7 @@
 
     {#snippet shopStates(era: EraId)}
         <ul class="upgrades">
-            {#each rowStateShowcase(gameFor(era).state, gameFor(era).fmt) as row (row.status + row.id)}
+            {#each rowStateShowcase(gameFor(era).state, gameFor(era).fmt, gameFor(era).language) as row (row.status + row.id)}
                 <UpgradeRow {row} fmt={gameFor(era).fmt} onbuy={noop} />
             {/each}
         </ul>
@@ -248,6 +251,7 @@
                 time={gameFor(era).state.time}
                 {era}
                 fmt={gameFor(era).fmt}
+                language={gameFor(era).language}
                 onpatch={noop}
             />
         </div>
@@ -278,6 +282,7 @@
                     {celebration}
                     state={celebrationState(era)}
                     fmt={gameFor(era).fmt}
+                    language={gameFor(era).language}
                     autofocus={false}
                     onclose={noop}
                 />

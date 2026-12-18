@@ -43,11 +43,11 @@
 
     const fmt = $derived(game.fmt);
     const era = $derived(currentEra(game.state));
-    const lines = $derived(buildScript(game.state, fmt));
-    const groups = $derived(shopGroups(game.state, fmt, game.openEras));
+    const lines = $derived(buildScript(game.state, fmt, game.language));
+    const groups = $derived(shopGroups(game.state, fmt, game.language, game.openEras));
     const pending = $derived(pendingRewrites(game.state));
     const paradox = $derived(game.state.anomalies.some((anomaly) => anomaly.kind === 'paradox'));
-    const goal = $derived(goalCard(game.state, fmt));
+    const goal = $derived(goalCard(game.state, fmt, game.language));
     const tabs = $derived<{ id: PanelTab; label: string; badge?: string }[]>([
         {
             id: 'shop',
@@ -73,7 +73,7 @@
     <div class="bezel">
         <header class="area-status"><StatusBar state={game.state} {fmt} /></header>
         <main class="area-editor">
-            <ScriptEditor {lines} {fmt} highlight={game.highlight} onrun={run} />
+            <ScriptEditor {lines} {fmt} language={game.language} highlight={game.highlight} onrun={run} />
         </main>
         <section class="area-console">
             <ConsolePanel
@@ -82,6 +82,7 @@
                 time={game.state.time}
                 {era}
                 {fmt}
+                language={game.language}
                 onpatch={(uid) => game.patch(uid)}
             />
         </section>
@@ -124,6 +125,7 @@
             celebration={game.celebration}
             state={game.state}
             {fmt}
+            language={game.language}
             onclose={() => game.closeCelebration()}
             ongrand={() => game.grandRefactor()}
         />
