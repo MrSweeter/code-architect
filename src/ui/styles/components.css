@@ -848,3 +848,155 @@ select,
     flex: 1;
     text-align: right;
 }
+
+/* Era decorations shared by the three designs. Palettes live in styles/designs/*.css. */
+
+/* Era 2: a READY. prompt with a blinking block cursor on top of the log. */
+[data-era="2"] .log::before {
+    content: "READY.";
+    display: inline-block;
+    margin-bottom: 4px;
+    padding-right: 1.4em;
+    background: linear-gradient(var(--fg), var(--fg)) right 0.1em / 0.8em 1em no-repeat;
+    animation: cursor-blink 1s steps(1) infinite;
+}
+
+/* Era 3: bevelled 3D controls, blue underlined links, a marquee, a hazard stripe and a hit counter. */
+[data-design][data-era="3"] :is(.btn, .tab, .upgrade-button, .skill-button, .status-bar, .brand, .stat, .card) {
+    border: 2px solid;
+    border-color: var(--bevel-hi) var(--bevel-lo) var(--bevel-lo) var(--bevel-hi);
+}
+
+[data-design][data-era="3"] :is(.editor, .console, .tab-active, .btn:active:not(:disabled)) {
+    border: 2px solid;
+    border-color: var(--bevel-lo) var(--bevel-hi) var(--bevel-hi) var(--bevel-lo);
+}
+
+[data-design][data-era="3"] .btn,
+[data-design][data-era="3"] .upgrade-button,
+[data-design][data-era="3"] .skill-button {
+    background: #c0c0c0;
+}
+
+[data-design][data-era="3"] .btn-primary {
+    background: #c0c0c0;
+    color: #0000ee;
+    text-decoration: underline;
+}
+
+[data-design][data-era="3"] .tab {
+    color: #0000ee;
+    text-decoration: underline;
+}
+
+[data-design][data-era="3"] .tab-active {
+    color: #000;
+    text-decoration: none;
+    font-weight: 700;
+}
+
+[data-design][data-era="3"] a {
+    color: #0000ee;
+    text-decoration: underline;
+}
+
+[data-design][data-era="3"] a:visited {
+    color: #551a8b;
+}
+
+[data-design][data-era="3"] .brand {
+    flex: 0 1 280px;
+    min-width: 0;
+    overflow: hidden;
+    padding-bottom: 14px;
+    background: repeating-linear-gradient(45deg, #000 0 8px, #ffd700 8px 16px) bottom / 100% 6px no-repeat;
+}
+
+[data-design][data-era="3"] .brand-era {
+    display: inline-block;
+    color: #000080;
+    white-space: nowrap;
+    animation: marquee 14s linear infinite;
+}
+
+[data-design][data-era="3"] .stat-visitors .stat-value {
+    align-self: flex-start;
+    padding: 0 8px;
+    border: 2px solid;
+    border-color: #404040 #fff #fff #404040;
+    background: #000;
+    color: #39ff14;
+    font-family: "Courier New", monospace;
+    letter-spacing: 0.2em;
+}
+
+/* Era 5: stars and a contribution heatmap strip under the star counter. */
+[data-era="5"] .stat-stars .stat-label::before {
+    content: "\2605  ";
+    color: #8a5a00;
+}
+
+[data-era="5"] .stat-stars::after {
+    content: "";
+    align-self: flex-start;
+    width: 64px;
+    height: 10px;
+    background: linear-gradient(90deg, #ebedf0 0 20%, #9be9a8 20% 40%, #40c463 40% 60%, #30a14e 60% 80%, #216e39 80%);
+    border-radius: 2px;
+}
+
+[data-era="5"] .brand-title::before {
+    content: "";
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-right: 8px;
+    vertical-align: -0.15em;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #9be9a8, #216e39);
+}
+
+/* Era 7: the newest console line streams in, token by token, with an amber caret. */
+[data-era="7"] .log-line:first-child:not(.log-empty) {
+    animation: token-stream 0.9s steps(28) both;
+}
+
+[data-era="7"] .log-line:first-child:not(.log-empty)::after {
+    content: "\258D";
+    margin-left: 2px;
+    color: var(--warn);
+    animation: cursor-blink 1s steps(1) infinite;
+}
+
+/* Era 9: a DNA helix replaces the line numbers; the pairs sway line by line. */
+[data-era="9"] .code-line::before,
+[data-era="9"] .code-numbered .code-line::before {
+    content: "";
+    opacity: 1;
+    background:
+        radial-gradient(circle, #3dffb0 0 2.5px, transparent 3px) 0% 50% / 7px 7px no-repeat,
+        radial-gradient(circle, #00c2ff 0 2.5px, transparent 3px) 100% 50% / 7px 7px no-repeat,
+        linear-gradient(rgb(61 255 176 / 0.4), rgb(61 255 176 / 0.4)) 50% 50% / 60% 1px no-repeat;
+    animation: helix-sway 2.4s ease-in-out infinite alternate;
+}
+
+[data-era="9"] .code-line:nth-child(4n + 2)::before {
+    animation-delay: -0.6s;
+}
+
+[data-era="9"] .code-line:nth-child(4n + 3)::before {
+    animation-delay: -1.2s;
+}
+
+[data-era="9"] .code-line:nth-child(4n)::before {
+    animation-delay: -1.8s;
+}
+
+[data-era="9"] .upgrade-ready .upgrade-button {
+    animation: cell-glow 3s ease-in-out infinite alternate;
+}
+
+/* Era 10: the editor speaks the game's own data. */
+[data-era="10"] .code {
+    font-family: var(--font-code);
+}

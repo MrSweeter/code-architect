@@ -189,3 +189,199 @@
     border-top: 3px solid transparent;
     border-image: linear-gradient(90deg, #2dd4bf, #f472b6) 1;
 }
+
+/* Era 2: blue 8-bit gauges, one lighter frame per tile. */
+[data-design="dashboard"][data-era="2"] {
+    --bg: #1c1c8a;
+    --surface: #2b2bb8;
+    --surface-2: #3030c0;
+    --fg: #c4c4ff;
+    --muted: #c4c4ff;
+    --accent: #ffe27a;
+    --accent-fg: #1a1a80;
+    --border: #8c8cff;
+    --success: #9dffb0;
+    --warn: #ffe27a;
+    --danger: #ffb0b0;
+    --crit: #ffffff;
+    --font-code: "Courier New", "DejaVu Sans Mono", monospace;
+    --font-ui: var(--font-code);
+    --radius: 0;
+    --tok-keyword: #ffe27a;
+    --tok-function: #ffffff;
+    --tok-number: #9dffb0;
+    --tok-string: #ffb0ff;
+    --tok-comment: #c4c4ff;
+
+    font-weight: 700;
+    text-shadow: 1px 0 0 currentcolor;
+    -webkit-font-smoothing: none;
+}
+
+[data-design="dashboard"][data-era="2"] .brand,
+[data-design="dashboard"][data-era="2"] .stat,
+[data-design="dashboard"][data-era="2"] .editor,
+[data-design="dashboard"][data-era="2"] .console,
+[data-design="dashboard"][data-era="2"] .upgrade-button {
+    border-width: 3px;
+}
+
+/* Era 3: a portal page, table cells with navy headers. */
+[data-design="dashboard"][data-era="3"] {
+    --bg: #c0c0c0;
+    --surface: #d4d0c8;
+    --surface-2: #c0c0c0;
+    --fg: #000;
+    --muted: #404040;
+    --accent: #0000ee;
+    --accent-fg: #fff;
+    --border: #808080;
+    --success: #004d00;
+    --warn: #5c3700;
+    --danger: #8a0000;
+    --crit: #5c3700;
+    --bevel-hi: #fff;
+    --bevel-lo: #404040;
+    --font-code: "Courier New", "DejaVu Sans Mono", monospace;
+    --font-ui: "Times New Roman", Times, "DejaVu Serif", serif;
+    --radius: 0;
+    --tok-keyword: #000080;
+    --tok-function: #800080;
+    --tok-variable: #000;
+    --tok-number: #800000;
+    --tok-string: #004d00;
+    --tok-comment: #404040;
+
+    font-size: 15px;
+}
+
+[data-design="dashboard"][data-era="3"] .editor,
+[data-design="dashboard"][data-era="3"] .console {
+    background: #fff;
+}
+
+[data-design="dashboard"][data-era="3"] .stat {
+    border-top-color: #000080;
+}
+
+/* Era 5: repository insights, light cards on pale grey. */
+[data-design="dashboard"][data-era="5"] {
+    --bg: #f6f8fa;
+    --surface: #ffffff;
+    --surface-2: #eef1f4;
+    --fg: #24292f;
+    --muted: #57606a;
+    --accent: #167230;
+    --accent-fg: #fff;
+    --border: #d0d7de;
+    --success: #167230;
+    --warn: #8a5a00;
+    --danger: #cf222e;
+    --crit: #8a5a00;
+    --quantum: #8250df;
+    --radius: 8px;
+    --shadow: 0 1px 0 rgb(31 35 40 / 0.06);
+    --tok-keyword: #cf222e;
+    --tok-function: #7640d6;
+    --tok-variable: #953800;
+    --tok-number: #0550ae;
+    --tok-string: #0a3069;
+    --tok-comment: #5e6770;
+}
+
+/* Era 7: model monitoring, emerald tiles with an amber headline number. */
+[data-design="dashboard"][data-era="7"] {
+    --bg: #0d1117;
+    --surface: #131a22;
+    --surface-2: #1d2733;
+    --fg: #e6edf3;
+    --muted: #9aa5b1;
+    --accent: #34d399;
+    --accent-fg: #052e1f;
+    --border: #28323f;
+    --success: #34d399;
+    --warn: #fbbf24;
+    --danger: #ff7b72;
+    --crit: #fbbf24;
+    --radius: 10px;
+    --tok-keyword: #34d399;
+    --tok-function: #fbbf24;
+    --tok-number: #fbbf24;
+    --tok-string: #a7f3d0;
+    --tok-comment: #8b95a1;
+}
+
+[data-design="dashboard"][data-era="7"].screen {
+    background: var(--backdrop), var(--bg);
+}
+
+[data-design="dashboard"][data-era="7"] .stat-money .stat-value {
+    color: var(--warn);
+}
+
+/* Era 9: a culture dish, tiles as cells. */
+[data-design="dashboard"][data-era="9"] {
+    --bg: #04120e;
+    --surface: #07201a;
+    --surface-2: #0c3228;
+    --fg: #d6fff0;
+    --muted: #7fd9b9;
+    --accent: #3dffb0;
+    --accent-fg: #04120e;
+    --border: #14654c;
+    --success: #3dffb0;
+    --warn: #ffe27a;
+    --danger: #ff8fa3;
+    --crit: #b8fff0;
+    --quantum: #00c2ff;
+    --radius: 22px;
+    --shadow: 0 0 24px rgb(0 194 255 / 0.1);
+    --tok-keyword: #3dffb0;
+    --tok-function: #00c2ff;
+    --tok-number: #ffe27a;
+    --tok-string: #9ff0ff;
+    --tok-comment: #6fcfae;
+}
+
+[data-design="dashboard"][data-era="9"].screen {
+    background: var(--backdrop), var(--bg);
+}
+
+[data-design="dashboard"][data-era="9"] .stat {
+    border-top: 3px solid transparent;
+    border-image: linear-gradient(90deg, #3dffb0, #00c2ff) 1;
+}
+
+/* Era 10: mission control, gold readouts on black. */
+[data-design="dashboard"][data-era="10"] {
+    --bg: #000005;
+    --surface: #07070f;
+    --surface-2: #14142a;
+    --fg: #f3efe0;
+    --muted: #b0aa94;
+    --accent: #ffd36b;
+    --accent-fg: #000005;
+    --border: #5a4a1c;
+    --success: #9be9a8;
+    --warn: #ffd36b;
+    --danger: #ff8a80;
+    --crit: #fff3c4;
+    --quantum: #fff3c4;
+    --font-code: ui-monospace, "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+    --font-ui: var(--font-code);
+    --radius: 2px;
+    --shadow: 0 0 24px rgb(255 211 107 / 0.08);
+    --tok-keyword: #ffd36b;
+    --tok-function: #9fd8ff;
+    --tok-number: #9be9a8;
+    --tok-string: #ffb38a;
+    --tok-comment: #9a947e;
+}
+
+[data-design="dashboard"][data-era="10"].screen {
+    background: var(--backdrop), var(--bg);
+}
+
+[data-design="dashboard"][data-era="10"] .stat {
+    border-top-color: #ffd36b;
+}

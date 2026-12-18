@@ -189,3 +189,229 @@
 [data-design="classic"][data-era="8"] .brand-title {
     text-shadow: 0 0 10px rgb(232 121 249 / 0.6);
 }
+
+/* Era 2: 8-bit home computer. Blue screen, lighter-blue frame, chunky text, READY. prompt. */
+[data-design="classic"][data-era="2"] {
+    --bg: #2b2bb8;
+    --surface: #2b2bb8;
+    --surface-2: #3030c0;
+    --fg: #c4c4ff;
+    --muted: #c4c4ff;
+    --accent: #ffffff;
+    --accent-fg: #1a1a80;
+    --border: #8c8cff;
+    --success: #9dffb0;
+    --warn: #ffe27a;
+    --danger: #ffb0b0;
+    --crit: #ffffff;
+    --font-code: "Courier New", "DejaVu Sans Mono", monospace;
+    --font-ui: var(--font-code);
+    --radius: 0;
+    --tok-keyword: #ffffff;
+    --tok-function: #ffe27a;
+    --tok-variable: var(--fg);
+    --tok-number: #9dffb0;
+    --tok-string: #ffb0ff;
+    --tok-comment: #c4c4ff;
+
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-shadow: 1px 0 0 currentcolor;
+    -webkit-font-smoothing: none;
+}
+
+[data-design="classic"][data-era="2"].screen {
+    border: 20px solid #8c8cff;
+}
+
+[data-design="classic"][data-era="2"] .status-bar,
+[data-design="classic"][data-era="2"] .editor,
+[data-design="classic"][data-era="2"] .console,
+[data-design="classic"][data-era="2"] .upgrade-button,
+[data-design="classic"][data-era="2"] .skill-button,
+[data-design="classic"][data-era="2"] .card {
+    border-width: 2px;
+    background: transparent;
+}
+
+[data-design="classic"][data-era="2"] .editor-tabs {
+    background: var(--border);
+    color: var(--bg);
+}
+
+[data-design="classic"][data-era="2"] .editor-tab,
+[data-design="classic"][data-era="2"] .editor-tab-active {
+    color: #1a1a80;
+    background: transparent;
+}
+
+[data-design="classic"][data-era="2"] .btn:hover:not(:disabled),
+[data-design="classic"][data-era="2"] .tab-active,
+[data-design="classic"][data-era="2"] .upgrade-ready .upgrade-button:hover {
+    background: var(--fg);
+    color: var(--bg);
+    text-shadow: none;
+}
+
+/* Era 3: personal homepage, grey page and bevelled controls. */
+[data-design="classic"][data-era="3"] {
+    --bg: #c0c0c0;
+    --surface: #c0c0c0;
+    --surface-2: #d4d0c8;
+    --fg: #000;
+    --muted: #404040;
+    --accent: #0000ee;
+    --accent-fg: #fff;
+    --border: #808080;
+    --success: #004d00;
+    --warn: #5c3700;
+    --danger: #8a0000;
+    --crit: #5c3700;
+    --bevel-hi: #fff;
+    --bevel-lo: #404040;
+    --font-code: "Courier New", "DejaVu Sans Mono", monospace;
+    --font-ui: "Times New Roman", Times, "DejaVu Serif", serif;
+    --radius: 0;
+    --tok-keyword: #000080;
+    --tok-function: #800080;
+    --tok-variable: #000;
+    --tok-number: #800000;
+    --tok-string: #004d00;
+    --tok-comment: #404040;
+
+    font-size: 15px;
+}
+
+[data-design="classic"][data-era="3"] .editor,
+[data-design="classic"][data-era="3"] .console {
+    background: #fff;
+}
+
+/* Era 5: open-source forge, the first light theme. */
+[data-design="classic"][data-era="5"] {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f6f8fa;
+    --fg: #24292f;
+    --muted: #57606a;
+    --accent: #167230;
+    --accent-fg: #fff;
+    --border: #d0d7de;
+    --success: #167230;
+    --warn: #8a5a00;
+    --danger: #cf222e;
+    --crit: #8a5a00;
+    --quantum: #8250df;
+    --radius: 6px;
+    --tok-keyword: #cf222e;
+    --tok-function: #7640d6;
+    --tok-variable: #953800;
+    --tok-number: #0550ae;
+    --tok-string: #0a3069;
+    --tok-comment: #5e6770;
+}
+
+[data-design="classic"][data-era="5"] .editor-tab-active {
+    border-top: 2px solid #fd8c73;
+}
+
+/* Era 7: AI era, near-black with emerald and amber. */
+[data-design="classic"][data-era="7"] {
+    --bg: #0d1117;
+    --surface: #11161d;
+    --surface-2: #1b2430;
+    --fg: #e6edf3;
+    --muted: #9aa5b1;
+    --accent: #34d399;
+    --accent-fg: #052e1f;
+    --border: #28323f;
+    --success: #34d399;
+    --warn: #fbbf24;
+    --danger: #ff7b72;
+    --crit: #fbbf24;
+    --radius: 8px;
+    --tok-keyword: #34d399;
+    --tok-function: #fbbf24;
+    --tok-variable: #e6edf3;
+    --tok-number: #fbbf24;
+    --tok-string: #a7f3d0;
+    --tok-comment: #8b95a1;
+}
+
+[data-design="classic"][data-era="7"].screen {
+    background: var(--backdrop), var(--bg);
+}
+
+[data-design="classic"][data-era="7"] .editor-tab-active {
+    border-bottom: 2px solid var(--accent);
+}
+
+/* Era 9: organic, bioluminescent teal with a helix in the gutter. */
+[data-design="classic"][data-era="9"] {
+    --bg: #04120e;
+    --surface: #07201a;
+    --surface-2: #0c3228;
+    --fg: #d6fff0;
+    --muted: #7fd9b9;
+    --accent: #3dffb0;
+    --accent-fg: #04120e;
+    --border: #14654c;
+    --success: #3dffb0;
+    --warn: #ffe27a;
+    --danger: #ff8fa3;
+    --crit: #b8fff0;
+    --quantum: #00c2ff;
+    --radius: 18px;
+    --shadow: 0 0 22px rgb(61 255 176 / 0.12);
+    --tok-keyword: #3dffb0;
+    --tok-function: #00c2ff;
+    --tok-variable: #d6fff0;
+    --tok-number: #ffe27a;
+    --tok-string: #9ff0ff;
+    --tok-comment: #6fcfae;
+}
+
+[data-design="classic"][data-era="9"].screen {
+    background: var(--backdrop), var(--bg);
+}
+
+[data-design="classic"][data-era="9"] .editor,
+[data-design="classic"][data-era="9"] .console {
+    border-radius: 28px 10px 28px 10px;
+}
+
+/* Era 10: the Singularity, black space and gold. */
+[data-design="classic"][data-era="10"] {
+    --bg: #000005;
+    --surface: #07070f;
+    --surface-2: #14142a;
+    --fg: #f3efe0;
+    --muted: #b0aa94;
+    --accent: #ffd36b;
+    --accent-fg: #000005;
+    --border: #5a4a1c;
+    --success: #9be9a8;
+    --warn: #ffd36b;
+    --danger: #ff8a80;
+    --crit: #fff3c4;
+    --quantum: #fff3c4;
+    --font-code: ui-monospace, "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+    --font-ui: var(--font-code);
+    --radius: 2px;
+    --shadow: 0 0 20px rgb(255 211 107 / 0.1);
+    --tok-keyword: #ffd36b;
+    --tok-function: #9fd8ff;
+    --tok-variable: #f3efe0;
+    --tok-number: #9be9a8;
+    --tok-string: #ffb38a;
+    --tok-comment: #9a947e;
+}
+
+[data-design="classic"][data-era="10"].screen {
+    background: var(--backdrop), var(--bg);
+}
+
+[data-design="classic"][data-era="10"] .stat-value,
+[data-design="classic"][data-era="10"] .brand-title {
+    text-shadow: 0 0 10px rgb(255 211 107 / 0.45);
+}
