@@ -86,6 +86,11 @@ export const BALANCE = {
     /** The final release, `git tag v10.0.0 && print("Hello, World")`: 50 000x the v9.0.0 release. */
     singularityCost: 3e24,
     offlineMaxSeconds: 8 * 3600,
+    /**
+     * Share of the session average paid offline. At the full average, a player of 1 h sessions and 8 h
+     * breaks finished ahead of the active player: closing the game must help, never beat playing.
+     */
+    offlineIncomeShare: 0.25,
     /** Above this many cycles in one tick, gains use the expected value instead of one roll per cycle. */
     maxRolledCyclesPerTick: 32,
     /** Ticks longer than this are catch-up ticks: no anomaly spawns. */

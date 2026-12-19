@@ -69,7 +69,7 @@ export const en = {
         },
         offline_calc: {
             name: 'Cloud Deployment',
-            description: 'Offline income up to {duration}, at the last session average.',
+            description: 'Offline income up to {duration}, at {pct} of the last session average.',
         },
         ram_expansion: { name: 'Memory Expansion', description: '+{ram} RAM slots.' },
         commit_boost: { name: 'Git Optimization', description: '+{pct} Commits earned on Refactoring.' },

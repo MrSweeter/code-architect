@@ -24,6 +24,8 @@ export interface Policy {
     maxRunSeconds: number;
     /** Skills bought in this order once the era RAM needs are met. */
     skillPriority: SkillId[];
+    /** Plays in sessions: the tab is closed during each break, with the offline catch-up on return. */
+    session?: { playSeconds: number; breakSeconds: number };
 }
 
 const DEFAULT_SKILLS: SkillId[] = ['auto_patcher', 'jit_compiler', 'commit_boost', 'code_legacy', 'offline_calc'];
@@ -93,6 +95,37 @@ export const PROFILES = {
         maxRunSeconds: 20 * 60,
         skillPriority: ['jit_compiler', 'code_legacy', 'commit_boost', 'auto_patcher'],
     },
+    /** Plays one hour in the evening, then closes the tab until the next day. */
+    weekender: {
+        clicksPerSecond: 3,
+        shopEvery: 5,
+        patchDelay: 4,
+        commitSpendShare: 0.5,
+        refactorRatio: 1,
+        maxRunSeconds: 20 * 60,
+        skillPriority: ['offline_calc', 'auto_patcher', 'jit_compiler', 'commit_boost', 'code_legacy'],
+        session: { playSeconds: 3600, breakSeconds: 8 * 3600 },
+    },
+    /** Leaves the tab open, glances at it every 10 minutes and hardly ever clicks. */
+    afk: {
+        clicksPerSecond: 0.5,
+        shopEvery: 600,
+        patchDelay: null,
+        commitSpendShare: 0.5,
+        refactorRatio: 2,
+        maxRunSeconds: 90 * 60,
+        skillPriority: ['auto_patcher', 'offline_calc', 'jit_compiler', 'commit_boost', 'code_legacy'],
+    },
+    /** Active play, but dislikes losing the run: refactors only for four times the Commits. */
+    reluctant: {
+        clicksPerSecond: 5,
+        shopEvery: 1,
+        patchDelay: 2,
+        commitSpendShare: 0.5,
+        refactorRatio: 4,
+        maxRunSeconds: 2 * 3600,
+        skillPriority: DEFAULT_SKILLS,
+    },
 } satisfies Record<string, Policy>;
 
 export type ProfileName = keyof typeof PROFILES;
@@ -105,7 +138,7 @@ export function spendMoney(state: GameState, ctx: EngineContext): void {
     for (let guard = 0; guard < 500; guard++) {
         const candidates = UPGRADE_IDS.filter((id) => upgradeBlocker(state, id) === null);
         if (candidates.length === 0) {
-            return;
+            break;
         }
         const install = candidates.find((id) => state.upgrades[id] === 0);
         buyUpgrade(state, install ?? cheapest(state, candidates), ctx);

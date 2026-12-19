@@ -1,6 +1,7 @@
 import { UPGRADES } from '../core/data/upgrades';
 import { patchAnomaly } from '../core/engine/anomalies';
 import { collectingContext, type EngineContext } from '../core/engine/context';
+import { applyOfflineProgress, recordSessionAverage } from '../core/engine/offline';
 import { refactor } from '../core/engine/prestige';
 import { releaseBlocker } from '../core/engine/release';
 import { manualRun, tick } from '../core/engine/tick';
@@ -32,12 +33,18 @@ export interface SimulationReport {
     refactors: { at: number; commits: number; runSeconds: number }[];
     anomaliesPatched: number;
     pacing: Partial<Record<EraId, EraPacing>>;
+    /** Calendar seconds when the simulation stopped, breaks included. */
     endedAt: number;
+    /** Seconds spent with the game open: `endedAt` without the session breaks. */
+    playedSeconds: number;
+    /** Money granted by the offline catch-up after the session breaks. */
+    offlineEarned: number;
     final: GameState;
 }
 
 export interface SimulationOptions {
     policy: Policy;
+    /** Seconds of play to simulate; session breaks come on top. */
     maxSeconds: number;
     step?: number;
     seed?: number;
@@ -166,14 +173,19 @@ export function simulate({
         anomaliesPatched: 0,
         pacing: {},
         endedAt: 0,
+        playedSeconds: 0,
+        offlineEarned: 0,
         final: state,
     };
     let clock = 0;
+    let played = 0;
+    let sessionEndsAt = policy.session?.playSeconds ?? Number.POSITIVE_INFINITY;
     let clickDebt = 0;
     let nextShopAt = 0;
     const pacing = new PacingTracker(report);
-    while (clock < maxSeconds) {
+    while (played < maxSeconds) {
         clock += step;
+        played += step;
         clickDebt += policy.clicksPerSecond * step;
         for (; clickDebt >= 1; clickDebt--) {
             manualRun(state, ctx);
@@ -197,9 +209,19 @@ export function simulate({
         if ((stopAtEra !== undefined && era >= stopAtEra) || (stopAtEnding && report.singularityAt !== null)) {
             break;
         }
+        if (policy.session && played >= sessionEndsAt && played < maxSeconds) {
+            // The tab closes: nothing runs during the break, the catch-up pays it on return.
+            recordSessionAverage(state);
+            state.lastSavedAt = clock * 1000;
+            clock += policy.session.breakSeconds;
+            report.offlineEarned += applyOfflineProgress(state, clock * 1000, ctx);
+            sessionEndsAt += policy.session.playSeconds;
+            nextShopAt = clock;
+        }
     }
     pacing.finish(clock);
     report.anomaliesPatched = state.stats.anomaliesPatched;
     report.endedAt = clock;
+    report.playedSeconds = played;
     return report;
 }

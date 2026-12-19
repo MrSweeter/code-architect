@@ -71,7 +71,7 @@ export const fr: Messages = {
         },
         offline_calc: {
             name: 'Déploiement Cloud',
-            description: "Revenus hors-ligne jusqu'à {duration}, au gain moyen de la dernière session.",
+            description: "Revenus hors-ligne jusqu'à {duration}, à {pct} du gain moyen de la dernière session.",
         },
         ram_expansion: { name: 'Extension Mémoire', description: '+{ram} slots de RAM.' },
         commit_boost: { name: 'Optimisation Git', description: '+{pct} de Commits gagnés au Refactoring.' },

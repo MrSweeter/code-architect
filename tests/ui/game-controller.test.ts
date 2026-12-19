@@ -29,7 +29,7 @@ describe('GameController', () => {
     it('grants offline gains on load and logs them', () => {
         const state = makeState({
             skills: { offline_calc: 1 },
-            patch: { offlineIncomePerSec: 2, lastSavedAt: NOW - 100_000 },
+            patch: { offlineIncomePerSec: 8, lastSavedAt: NOW - 100_000 },
         });
         const storage = memoryStore({ [STORAGE_KEYS.save]: serializeState(state) });
         const game = new GameController(options(storage));

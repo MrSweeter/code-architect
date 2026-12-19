@@ -79,7 +79,7 @@ Dans les Paramètres, le joueur choisit le langage dans lequel son script est af
   * **Compilation JIT :** Augmente la vitesse d'exécution globale de +25 % par niveau (additif).
   * **Garbage Collector (Ramasse-miettes) :** Patche automatiquement les bugs et en récupère une partie de la récompense.
   * **Héritage de Code :** Conserve une partie des niveaux d'instructions après un Refactoring.
-  * **Déploiement Cloud :** Génère des revenus hors-ligne jusqu'à 8 h, calculés sur le gain moyen de la dernière session.
+  * **Déploiement Cloud :** Génère des revenus hors-ligne jusqu'à 8 h, au quart (25 %) du gain moyen de la dernière session.
   * **Extension Mémoire :** Ajoute des slots de RAM.
   * **Optimisation Git :** Multiplie les Commits gagnés au Refactoring.
 
@@ -229,7 +229,7 @@ Le coût est en Commits : $C_{\text{base}} \times \text{mult}^{\text{niveau actu
 | `jit_compiler` | **Compilation JIT** | Vitesse x(1 + 0,25 x niv), additif | 5 | x1,15 | 250 |
 | `auto_patcher` | **Garbage Collector** | Patche les bugs automatiquement après 3 s, avec 50 % de la récompense | 15 | Unique | 1 |
 | `code_legacy` | **Héritage de Code** | Conserve 10 % des niveaux d'instructions après un Refactoring | 50 | x2,00 | 5 (50 %) |
-| `offline_calc` | **Déploiement Cloud** | Revenus hors-ligne jusqu'à 8 h, au gain moyen de la dernière session | 100 | Unique | 1 |
+| `offline_calc` | **Déploiement Cloud** | Revenus hors-ligne jusqu'à 8 h, à 25 % du gain moyen de la dernière session | 100 | Unique | 1 |
 | `ram_expansion` | **Extension Mémoire** | +2 slots de RAM | 10 | x1,60 | 15 |
 | `commit_boost` | **Optimisation Git** | +5 % de Commits gagnés au Refactoring | 25 | x1,50 | 50 |
 

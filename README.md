@@ -23,7 +23,7 @@ The design lives in
 | `npm run check` | Type checks: `svelte-check` for the app, `tsc` for the simulator and config. |
 | `npm run lint` / `npm run format` | Biome: 4 spaces, single quotes, 120 columns. |
 | `npm run build` | Static build in `dist/` (game and artboards), relative paths, any static host. |
-| `npm run sim -- [profile\|all] [hours] [--eras] [--walls] [--spend=<share>] [--details]` | Balance simulator, see below. |
+| `npm run sim -- [profile\|all] [hours] [--runs=<n>] [--eras] [--walls] [--spend=<share>] [--details]` | Balance simulator, see below. |
 
 ## Architecture
 
@@ -78,7 +78,7 @@ only a CSS layer selected by the `data-design` attribute, with one set of tokens
 
 ## Balance simulator
 
-`npm run sim` lets seven bots play 20 hours each on the real engine and prints when each reaches
+`npm run sim` lets ten bots play 20 hours each on the real engine and prints when each reaches
 automation, ships each era's release and reaches the Hello, World ending (`--eras` adds the time
 spent in each era; `--walls`, per era, when Commits unlock the release, how long the run then saves
 for it, the longest stretch without a purchase and the instructions bought after their era;
@@ -93,9 +93,20 @@ for it, the longest stretch without a purchase and the instructions bought after
 | optimizer | active, spending a quarter of the Commits |
 | hoarder | spends Commits on RAM only (keeps their income bonus) |
 | spender | spends every Commit on skills |
+| weekender | 1 h sessions, then closes the tab for 8 h (offline catch-up) |
+| afk | leaves the tab open, glances every 10 min, 0.5 click/s, never patches |
+| reluctant | active, but refactors only for ×4 Commits (runs up to 2 h) |
+
+Hours count play time: the weekender's breaks come on top, so its eras and ending are calendar
+times, and the `played` column gives its time at the keyboard.
 
 Try a balance change without editing files:
 `SIM_BALANCE='{"marqueePerLevel":0.3}' SIM_UPGRADES='{"var_mult":{"costMult":4}}' npm run sim -- active 20 --eras`.
+
+One run is only good to about ±30 minutes: a small change of luck or price sends a bot down another
+path. `--runs=8` plays each bot 8 times with seeds 42 to 49 and prints the mean times, the ending's
+range, how many runs finished and, with `--walls`, in how many runs each instruction was left out of
+its era. Judge a balance target on `--runs=8` (about 90 s for all ten bots); a single run is seed 42.
 
 With the current values an active player reaches the ending in about 10 h and a casual one in
 13 h 55; Eras 1-3 take minutes (small Commit thresholds), Era 4 about 20 min, Eras 5-10 from 1 h 15 to
