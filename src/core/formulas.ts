@@ -204,8 +204,14 @@ export function commitBonus(commits: number, coefficient: number = REWRITES.comm
     return coefficient * commits ** BALANCE.commitBonusExponent;
 }
 
+/** Commits behind the income bonus: the unspent ones, plus a share of those spent on skills. */
+export function bonusCommits(state: GameState): number {
+    const spent = Math.max(0, state.lifetimeCommits - state.commits);
+    return state.commits + BALANCE.commitBonusSpentShare * spent;
+}
+
 export function commitMultiplier(state: GameState): number {
-    return 1 + commitBonus(state.commits, rewriteValue(state, 'commit_bonus'));
+    return 1 + commitBonus(bonusCommits(state), rewriteValue(state, 'commit_bonus'));
 }
 
 export function callsPerCycle(state: GameState): number {

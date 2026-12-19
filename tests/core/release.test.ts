@@ -98,7 +98,7 @@ describe('version', () => {
     }
 
     function refactorOnce(state: GameState, ctx: ReturnType<typeof makeContext>) {
-        state.runMoneyEarned = 4e5;
+        state.runMoneyEarned = 1e3 * BALANCE.prestigeMoneyDivisor;
         expect(refactor(state, ctx)).toBeGreaterThan(0);
     }
 

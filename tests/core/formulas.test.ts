@@ -3,6 +3,8 @@ import { BALANCE } from '../../src/core/data/balance';
 import { REWRITES } from '../../src/core/data/rewrites';
 import {
     anomalyChancePerSecond,
+    bonusCommits,
+    commitMultiplier,
     critChance,
     cyclesPerSecond,
     eraForCommits,
@@ -139,6 +141,14 @@ describe('gains', () => {
         );
     });
 
+    it('keeps a share of the spent Commits in the income bonus', () => {
+        const state = makeState({ patch: { commits: 100, lifetimeCommits: 300 } });
+        expect(bonusCommits(state)).toBe(100 + BALANCE.commitBonusSpentShare * 200);
+        const hoarded = makeState({ patch: { commits: 300, lifetimeCommits: 300 } });
+        expect(commitMultiplier(state)).toBeLessThan(commitMultiplier(hoarded));
+        expect(commitMultiplier(state)).toBeGreaterThan(commitMultiplier(makeState({ patch: { commits: 100 } })));
+    });
+
     it('multiplies base gain every 25 levels', () => {
         expect(milestoneMultiplier(24, 2, 25)).toBe(1);
         expect(milestoneMultiplier(50, 2, 25)).toBe(4);
@@ -170,26 +180,29 @@ describe('gains', () => {
 });
 
 describe('prestige', () => {
+    const divisor = BALANCE.prestigeMoneyDivisor;
     it.each([
         [0, 0],
-        [399, 0],
-        [400, 1],
-        [4e5, 10],
-        [4e8, 100],
-        [4e11, 1000],
-    ])('%d earned gives %i Commits (each era needs 1000x the money)', (money, commits) => {
-        expect(prestigeGain(makeState({ patch: { runMoneyEarned: money } }))).toBe(commits);
+        [0.999, 0],
+        [1, 1],
+        [1e3, 10],
+        [1e6, 100],
+        [1e9, 1000],
+    ])('%d x the divisor earned gives %i Commits (each era needs 1000x the money)', (share, commits) => {
+        expect(prestigeGain(makeState({ patch: { runMoneyEarned: share * divisor } }))).toBe(commits);
     });
 
     it('tells how much money the next Commit needs', () => {
         const state = makeState({ skills: { commit_boost: 5 } });
-        expect(moneyForCommits(state, 20)).toBeCloseTo(4e5);
+        const boost = 1 + 5 * BALANCE.commitBoostPerLevel;
+        expect(moneyForCommits(state, 20)).toBeCloseTo(divisor * (20 / boost) ** 3);
         state.runMoneyEarned = moneyForCommits(state, 20);
         expect(prestigeGain(state)).toBe(20);
     });
 
-    it('boosts Commits by 20% per Git Optimization level', () => {
-        expect(prestigeGain(makeState({ patch: { runMoneyEarned: 4e5 }, skills: { commit_boost: 5 } }))).toBe(20);
+    it('boosts Commits per Git Optimization level', () => {
+        const state = makeState({ patch: { runMoneyEarned: 1e3 * divisor }, skills: { commit_boost: 5 } });
+        expect(prestigeGain(state)).toBe(Math.floor(10 * (1 + 5 * BALANCE.commitBoostPerLevel)));
     });
 });
 

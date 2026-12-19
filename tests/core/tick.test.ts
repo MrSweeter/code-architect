@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../../src/core/data/balance';
 import { patchAnomaly, spawnAnomaly } from '../../src/core/engine/anomalies';
 import { manualRun, tick } from '../../src/core/engine/tick';
-import { cyclesPerSecond, incomePerSecond } from '../../src/core/formulas';
+import { commitMultiplier, cyclesPerSecond, incomePerSecond } from '../../src/core/formulas';
 import { makeContext, makeState, sequenceRng } from '../helpers';
 
 describe('manualRun', () => {
@@ -107,7 +107,8 @@ describe('anomalies', () => {
         expect(state.buffs).toEqual([{ kind: 'overclock', expiresAt: 15 }]);
         const error = spawnAnomaly(state, 'syntax_err', ctx);
         patchAnomaly(state, error.uid, ctx);
-        expect(state.money).toBe(5 * 2 * 30);
+        // The 1 500 Commits of the fixture count as spent: half of them still raise the income.
+        expect(state.money).toBeCloseTo(5 * 2 * 30 * commitMultiplier(state));
         const ddos = spawnAnomaly(state, 'ddos_attack', ctx);
         patchAnomaly(state, ddos.uid, ctx);
         expect(state.commits).toBe(1);

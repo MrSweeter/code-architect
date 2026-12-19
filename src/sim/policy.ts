@@ -70,7 +70,7 @@ export const PROFILES = {
         clicksPerSecond: 5,
         shopEvery: 1,
         patchDelay: 2,
-        commitSpendShare: 0.1,
+        commitSpendShare: 0.25,
         refactorRatio: 1,
         maxRunSeconds: 20 * 60,
         skillPriority: DEFAULT_SKILLS,

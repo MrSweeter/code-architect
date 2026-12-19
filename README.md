@@ -23,7 +23,7 @@ The design lives in
 | `npm run check` | Type checks: `svelte-check` for the app, `tsc` for the simulator and config. |
 | `npm run lint` / `npm run format` | Biome: 4 spaces, single quotes, 120 columns. |
 | `npm run build` | Static build in `dist/` (game and artboards), relative paths, any static host. |
-| `npm run sim -- [profile\|all] [hours] [--details]` | Balance simulator, see below. |
+| `npm run sim -- [profile\|all] [hours] [--eras] [--walls] [--spend=<share>] [--details]` | Balance simulator, see below. |
 
 ## Architecture
 
@@ -78,9 +78,11 @@ only a CSS layer selected by the `data-design` attribute, with one set of tokens
 
 ## Balance simulator
 
-`npm run sim` lets six bots play 14 hours each on the real engine and prints when each reaches
+`npm run sim` lets seven bots play 20 hours each on the real engine and prints when each reaches
 automation, ships each era's release and reaches the Hello, World ending (`--eras` adds the time
-spent in each era, `--details` the refactors and final levels):
+spent in each era; `--walls`, per era, when Commits unlock the release, how long the run then saves
+for it, the longest stretch without a purchase and the instructions bought after their era;
+`--spend=0.3` overrides the share of Commits the bots spend; `--details` the refactors and final levels):
 
 | Profile | Plays like |
 | :--- | :--- |
@@ -88,14 +90,16 @@ spent in each era, `--details` the refactors and final levels):
 | active | 5 clicks/s, patches bugs in 2 s, refactors when doubling |
 | casual | visits the shop every 30 s, patches in 8 s |
 | idle | visits every 2 min, never patches |
-| hoarder | never spends Commits (keeps their income bonus) |
+| optimizer | active, spending a quarter of the Commits |
+| hoarder | spends Commits on RAM only (keeps their income bonus) |
 | spender | spends every Commit on skills |
 
 Try a balance change without editing files:
-`SIM_BALANCE='{"marqueePerLevel":0.3}' SIM_UPGRADES='{"var_mult":{"costMult":4}}' npm run sim -- active 14 --eras`.
+`SIM_BALANCE='{"marqueePerLevel":0.3}' SIM_UPGRADES='{"var_mult":{"costMult":4}}' npm run sim -- active 20 --eras`.
 
-With the current values an active player reaches the ending in about 11 h and a casual one in
-12 h 45; Eras 1-4 take minutes (small Commit thresholds), Eras 5-10 from 45 min to 2 h 30.
+With the current values an active player reaches the ending in about 10 h and a casual one in
+13 h 55; Eras 1-3 take minutes (small Commit thresholds), Era 4 about 20 min, Eras 5-10 from 1 h 15 to
+2 h, and in each late era Commits, not a long run saving for the release, set the pace.
 
 ## Saves
 

@@ -1,8 +1,10 @@
 import type { EraDef, EraId } from '../types';
 
 /**
- * The 10 eras of plan/ERA_00_OVERVIEW.md. A release costs 25 x threshold^3 $, rounded: the rule behind
- * the first build's 25 k$ / 25 M$ / 25 Md$, fixed by the design.
+ * The 10 eras of plan/ERA_00_OVERVIEW.md. Up to v4.0.0 a release costs 25 x threshold^3 $, rounded: the
+ * rule behind the first build's 25 k$ / 25 M$ / 25 Md$. From v6.0.0 on that rule grew
+ * 200-600x per era, faster than income, and each late era became one run of 1-2.5 h saving for its
+ * release; those prices are tuned with the simulator instead.
  */
 export const ERAS: Record<EraId, EraDef> = {
     1: { id: 1, unlockLifetimeCommits: 0, releaseCost: 0, baseRam: 4, ramUnit: 'KB', languages: ['c', 'fortran'] },
@@ -42,7 +44,7 @@ export const ERAS: Record<EraId, EraDef> = {
     7: {
         id: 7,
         unlockLifetimeCommits: 10_000,
-        releaseCost: 2.5e13,
+        releaseCost: 2.5e12,
         baseRam: 68,
         ramUnit: 'TB',
         languages: ['prompt', 'rust'],
@@ -50,7 +52,7 @@ export const ERAS: Record<EraId, EraDef> = {
     8: {
         id: 8,
         unlockLifetimeCommits: 75_000,
-        releaseCost: 1e16,
+        releaseCost: 1e15,
         baseRam: 88,
         ramUnit: 'PB',
         languages: ['qasm', 'qsharp'],
@@ -58,7 +60,7 @@ export const ERAS: Record<EraId, EraDef> = {
     9: {
         id: 9,
         unlockLifetimeCommits: 600_000,
-        releaseCost: 5e18,
+        releaseCost: 2e17,
         baseRam: 102,
         ramUnit: 'EB',
         languages: ['helix', 'synapse'],
@@ -66,7 +68,7 @@ export const ERAS: Record<EraId, EraDef> = {
     10: {
         id: 10,
         unlockLifetimeCommits: 5_000_000,
-        releaseCost: 3e21,
+        releaseCost: 6e19,
         baseRam: 128,
         ramUnit: 'YB',
         languages: ['typescript', 'lisp'],
