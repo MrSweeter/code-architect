@@ -5,12 +5,13 @@ export interface KeyValueStore {
 }
 
 export const STORAGE_KEYS = {
-    save: 'architecte-du-code/save',
-    brokenSave: 'architecte-du-code/save-broken',
-    locale: 'architecte-du-code/locale',
-    sound: 'architecte-du-code/sound',
+    save: 'code-architect/save',
+    brokenSave: 'code-architect/save-broken',
+    locale: 'code-architect/locale',
+    sound: 'code-architect/sound',
+    design: 'code-architect/design',
     /** A UI preference like the locale: `auto` or a language id, never part of the save. */
-    codeLanguage: 'architecte-du-code/code-language',
+    codeLanguage: 'code-architect/code-language',
 } as const;
 
 export function memoryStore(initial: Record<string, string> = {}): KeyValueStore {
@@ -32,7 +33,7 @@ export function browserStore(): KeyValueStore {
         try {
             return action();
         } catch (error) {
-            console.warn('[architecte-du-code] localStorage unavailable, using memory only.', error);
+            console.warn('[code-architect] localStorage unavailable, using memory only.', error);
             return onError();
         }
     };

@@ -5,12 +5,11 @@
     import { GameController } from './game.svelte';
     import { describeTarget, shortcutFor } from './lib/shortcuts';
     import { WebAudioPlayer } from './sound';
-    import { browserStore } from './storage';
+    import { browserStore, STORAGE_KEYS } from './storage';
 
-    const DESIGN_KEY = 'architecte-du-code/design';
     const storage = browserStore();
     const params = new URLSearchParams(location.search);
-    const requested = params.get('design') ?? storage.getItem(DESIGN_KEY);
+    const requested = params.get('design') ?? storage.getItem(STORAGE_KEYS.design);
 
     const game = new GameController({ storage, languages: navigator.languages, sound: new WebAudioPlayer() });
     let design: DesignId = $state(isDesignId(requested) ? requested : 'classic');
@@ -22,7 +21,7 @@
 
     function changeDesign(id: DesignId) {
         design = id;
-        storage.setItem(DESIGN_KEY, id);
+        storage.setItem(STORAGE_KEYS.design, id);
     }
 
     /** Where a keyboard run() shows its floating number: on the run() line, in screen coordinates. */

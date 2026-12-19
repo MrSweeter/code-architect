@@ -311,7 +311,7 @@ export class GameController {
             this.state = deserializeState(raw, this.#now());
         } catch (error) {
             // Keep the damaged save aside rather than overwrite it, so it can still be recovered by hand.
-            console.warn('[architecte-du-code] Save could not be read, starting a new game.', error);
+            console.warn('[code-architect] Save could not be read, starting a new game.', error);
             this.#storage.setItem(STORAGE_KEYS.brokenSave, raw);
             this.state = createInitialState(this.#now());
             return;

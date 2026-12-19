@@ -123,7 +123,8 @@ With the current values an active player reaches the ending in about 10 h and a 
 ## Saves
 
 Saved in `localStorage` every 10 s, when the tab is hidden and when the page closes. A save that cannot
-be read is kept under `architecte-du-code/save-broken` and a new game starts. Saves are versioned
+be read is kept under `code-architect/save-broken` and a new game starts. Saves stored under the
+former `architecte-du-code/` prefix are not read. Saves are versioned
 (`SAVE_VERSION` in `src/core/state.ts`): a change of the state format adds a migration in
 `src/core/save/save.ts` (v1 to v2 stored the era, which v1 derived from the Commits; v2 to v3 added the version counters).
 Saves older than v4 (the four-era game) cannot be migrated and start a new game. Settings offer an export

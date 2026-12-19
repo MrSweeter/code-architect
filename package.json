@@ -1,8 +1,8 @@
 {
-    "name": "architecte-du-code",
+    "name": "code-architect",
     "private": true,
     "version": "0.1.0",
-    "description": "L'Architecte du Code: an incremental game where your upgrades are lines of code.",
+    "description": "The Code Architect: an incremental game where your upgrades are lines of code.",
     "type": "module",
     "scripts": {
         "dev": "vite",

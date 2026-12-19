@@ -148,7 +148,7 @@ export class WebAudioPlayer implements SoundPlayer {
             this.#context = new AudioContext();
         } catch (error) {
             // No Web Audio (old browser, locked-down webview): the game simply stays silent.
-            console.warn('[architecte-du-code] Web Audio unavailable, sound disabled.', error);
+            console.warn('[code-architect] Web Audio unavailable, sound disabled.', error);
             return null;
         }
         return this.#context;
