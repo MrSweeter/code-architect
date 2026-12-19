@@ -24,6 +24,7 @@ The design lives in
 | `npm run lint` / `npm run format` | Biome: 4 spaces, single quotes, 120 columns. |
 | `npm run build` | Static build in `dist/` (game and artboards), relative paths, any static host. |
 | `npm run sim -- [profile\|all] [hours] [--runs=<n>] [--eras] [--walls] [--spend=<share>] [--details]` | Balance simulator, see below. |
+| `npm run play:ui -- [--until-era=<n>] [--out=<dir>]` | Plays the real game in Chrome like the active bot, see below. |
 
 ## Architecture
 
@@ -107,6 +108,13 @@ One run is only good to about ±30 minutes: a small change of luck or price send
 path. `--runs=8` plays each bot 8 times with seeds 42 to 49 and prints the mean times, the ending's
 range, how many runs finished and, with `--walls`, in how many runs each instruction was left out of
 its era. Judge a balance target on `--runs=8` (about 90 s for all ten bots); a single run is seed 42.
+
+`npm run play:ui` plays the real game, in the system Chrome through Playwright, from a fresh start to
+the ending in about 3 minutes. Playwright's clock skips time in steps of at most 5 s, the active bot's
+rules (`src/sim/policy.ts`) choose each move on a copy of the save, and every move is a click on the real
+buttons. It screenshots each era's opening, the ending, the offline catch-up 2 h later and the Git tab in
+English and French into `--out` (default `/tmp/ui-play`), and logs console errors. Its 5 s steps make it
+about 2 h slower than the simulator.
 
 With the current values an active player reaches the ending in about 10 h and a casual one in
 13 h 55; Eras 1-3 take minutes (small Commit thresholds), Era 4 about 20 min, Eras 5-10 from 1 h 15 to
