@@ -65,6 +65,16 @@ export const PROFILES = {
         maxRunSeconds: 60 * 60,
         skillPriority: ['auto_patcher', 'offline_calc', 'jit_compiler', 'commit_boost', 'code_legacy'],
     },
+    /** Active play with the best Commit share found by `npm run sim -- active 30 --spend=<share>`. */
+    optimizer: {
+        clicksPerSecond: 5,
+        shopEvery: 1,
+        patchDelay: 2,
+        commitSpendShare: 0.1,
+        refactorRatio: 1,
+        maxRunSeconds: 20 * 60,
+        skillPriority: DEFAULT_SKILLS,
+    },
     hoarder: {
         clicksPerSecond: 5,
         shopEvery: 1,
@@ -135,13 +145,17 @@ export function spendRewrites(state: GameState, ctx: EngineContext): void {
     }
 }
 
-/** RAM first when the era needs it, then skills in the profile order, within the spending budget. */
+/**
+ * RAM first when the era needs it, whatever the budget (no player stays locked out of an era's
+ * instructions to keep a bonus), then skills in the profile order, within the spending budget.
+ */
 export function spendCommits(state: GameState, ctx: EngineContext, policy: Policy): void {
     const floor = state.commits * (1 - policy.commitSpendShare);
     for (let guard = 0; guard < 500; guard++) {
-        const wanted: SkillId[] = ramMax(state) < eraRamNeeded(state) ? ['ram_expansion'] : policy.skillPriority;
+        const needsRam = ramMax(state) < eraRamNeeded(state);
+        const wanted: SkillId[] = needsRam ? ['ram_expansion'] : policy.skillPriority;
         const target = wanted.find(
-            (id) => skillBlocker(state, id) === null && state.commits - skillCost(state, id) >= floor,
+            (id) => skillBlocker(state, id) === null && (needsRam || state.commits - skillCost(state, id) >= floor),
         );
         if (!target) {
             return;

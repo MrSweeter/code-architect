@@ -7,9 +7,11 @@ import { formatDuration, formatMoney, formatNumber } from '../i18n/format';
 import { PROFILES, type ProfileName } from './policy';
 import { type SimulationReport, simulate } from './simulate';
 
-const USAGE = `Usage: npm run sim -- [profile|all] [hours] [--eras] [--details]
+const USAGE = `Usage: npm run sim -- [profile|all] [hours] [--eras] [--walls] [--spend=<share>] [--details]
 Profiles: ${Object.keys(PROFILES).join(', ')}
---eras: time spent in each era, to compare with the targets (Era 1 ~10 min, 2-6 ~45 min, 7-10 ~1.5-2 h).
+--eras: time spent in each era, to compare with the targets (Eras 1-2 ~2 min, 3-4 20-30 min, 5 ~1 h, 6-10 1-1.75 h).
+--walls: per era, release unlocked after / release wall / longest stretch without a purchase / all instructions installed after.
+--spend=0.3: overrides the share of Commits the profiles spend.
 Tuning: SIM_BALANCE='{"marqueePerLevel":0.3}' SIM_UPGRADES='{"var_mult":{"costMult":1.45}}' npm run sim`;
 
 function eraCell(report: SimulationReport, era: (typeof ERA_IDS)[number]): string {
@@ -28,6 +30,24 @@ function eraSpans(report: SimulationReport): string[] {
         const end = next ?? report.singularityAt ?? report.endedAt;
         const open = next === undefined && report.singularityAt === null;
         return `${formatDuration(end - start)}${open ? '+' : ''}`;
+    });
+}
+
+function duration(seconds: number | null): string {
+    return seconds === null ? '-' : formatDuration(seconds);
+}
+
+/** One cell per era: `unlock / wall / idle / content`, see --walls in USAGE. */
+function wallCells(report: SimulationReport): string[] {
+    return ERA_IDS.map((era) => {
+        const pacing = report.pacing[era];
+        if (!pacing) {
+            return '-';
+        }
+        return [pacing.releaseUnlockedAfter, pacing.releaseWall, pacing.longestIdle, pacing.contentInstalledAfter]
+            .map(duration)
+            .join(' / ')
+            .concat(pacing.notInstalled.length > 0 ? ` (not installed: ${pacing.notInstalled.join(', ')})` : '');
     });
 }
 
@@ -83,7 +103,9 @@ function main(argv: string[]): void {
             Object.assign(UPGRADES[id as UpgradeId], patch);
         }
     }
-    const [selection = 'all', hoursArg = '14'] = argv.filter((arg) => !arg.startsWith('--'));
+    const [selection = 'all', hoursArg = '20'] = argv.filter((arg) => !arg.startsWith('--'));
+    const spendArg = argv.find((arg) => arg.startsWith('--spend='));
+    const spend = spendArg === undefined ? null : Number(spendArg.slice('--spend='.length));
     const names = (selection === 'all' ? Object.keys(PROFILES) : [selection]) as ProfileName[];
     const unknown = names.find((name) => !(name in PROFILES));
     if (unknown) {
@@ -104,18 +126,32 @@ function main(argv: string[]): void {
     ];
     const rows = [header];
     const spans = [['profile', ...ERA_IDS.map((era) => `in era ${era}`)]];
+    const walls = [['profile', ...ERA_IDS.map((era) => `era ${era}: unlock / wall / idle / content`)]];
     const reports: [string, SimulationReport][] = [];
     for (const name of names) {
-        const report = simulate({ policy: PROFILES[name], maxSeconds: hours * 3600, stopAtEnding: true });
+        const policy = spend === null ? PROFILES[name] : { ...PROFILES[name], commitSpendShare: spend };
+        const report = simulate({ policy, maxSeconds: hours * 3600, stopAtEnding: true });
         reports.push([name, report]);
         rows.push(summaryRow(name, report));
         spans.push([name, ...eraSpans(report)]);
+        walls.push([name, ...wallCells(report)]);
     }
     console.log(`Simulated ${hours} h per profile: when each era opens, and the ending.\n`);
     printTable(rows);
     if (argv.includes('--eras')) {
         console.log('\nTime spent in each era (+ means still there when the simulation stopped).\n');
         printTable(spans);
+    }
+    if (argv.includes('--walls')) {
+        console.log(
+            '\nPer era: release unlocked after / release wall / longest without a purchase / all installed after.\n',
+        );
+        for (const row of walls.slice(1)) {
+            console.log(row[0]);
+            for (const [index, cell] of row.slice(1).entries()) {
+                console.log(`  era ${index + 1}: ${cell}`);
+            }
+        }
     }
     if (argv.includes('--details')) {
         for (const [name, report] of reports) {

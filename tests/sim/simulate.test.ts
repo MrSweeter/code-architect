@@ -22,6 +22,17 @@ describe('balance simulator', () => {
         expect(state.rewrites).toMatchObject({ base_delay: 2, milestone_every: 1, commit_bonus: 0 });
     });
 
+    it('reports the pace of each era: release unlock, release wall, idle stretches, content', () => {
+        const report = simulate({ policy: PROFILES.active, maxSeconds: 3600, stopAtEra: 4 });
+        const era2 = report.pacing[2];
+        expect(era2?.releaseUnlockedAfter).toBeGreaterThan(0);
+        expect(era2?.releaseWall).toBeGreaterThan(0);
+        expect(era2?.longestIdle).toBeGreaterThan(0);
+        expect(era2?.contentInstalledAfter).not.toBeNull();
+        const total = (era2?.releaseUnlockedAfter ?? 0) + (era2?.releaseWall ?? 0);
+        expect(total).toBe((report.eraReachedAt[3] ?? 0) - (report.eraReachedAt[2] ?? 0));
+    });
+
     it('records when the ending is reached and can stop there', () => {
         const report = simulate({ policy: PROFILES.speedrunner, maxSeconds: 14 * 3600, stopAtEnding: true });
         expect(report.eraReachedAt[10]).toBeDefined();
