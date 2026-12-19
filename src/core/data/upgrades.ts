@@ -3,7 +3,8 @@ import type { UpgradeDef, UpgradeId } from '../types';
 /**
  * The 39 instructions of plan/ERA_*.md. Signatures are the reference pseudo-code; the game shows them in
  * the code language the player picks. Renumbered eras keep the multipliers of the balance pass; Cloud
- * and Quantum base costs moved x10 and x100 with their place in the money curve, Dark IDE ones already fit.
+ * and Quantum base costs moved x10 and x100 with their place in the money curve, Dark IDE ones already fit. A first level costs at most 5 % of its era's release, so every
+ * player installs the era's instructions before leaving it; the top level keeps its price.
  */
 export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
     manual_run: {
@@ -153,8 +154,8 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         id: 'if_crit',
         era: 4,
         signature: 'if (rand < [%])',
-        baseCost: 1.2e8,
-        costMult: 4.34,
+        baseCost: 2e7,
+        costMult: 5.3,
         ramCost: 4,
         maxLevel: 10,
         currency: 'money',
@@ -164,8 +165,8 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         id: 'func_compress',
         era: 4,
         signature: 'function earn()',
-        baseCost: 8e7,
-        costMult: 1500,
+        baseCost: 2e7,
+        costMult: 6000,
         ramCost: 4,
         maxLevel: 2,
         currency: 'money',
@@ -175,8 +176,8 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         id: 'try_catch',
         era: 4,
         signature: 'try { ... } catch',
-        baseCost: 5e7,
-        costMult: 2.08,
+        baseCost: 2e7,
+        costMult: 2.183,
         ramCost: 2,
         maxLevel: 20,
         currency: 'money',
@@ -197,8 +198,8 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         id: 'publish_pkg',
         era: 5,
         signature: 'publish()',
-        baseCost: 8.5e9,
-        costMult: 1.24,
+        baseCost: 4.25e9,
+        costMult: 1.258,
         ramCost: 2,
         maxLevel: 50,
         currency: 'money',
@@ -296,7 +297,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         id: 'ai_optimizer',
         era: 7,
         signature: 'aiOptimizer()',
-        baseCost: 1.3e14,
+        baseCost: 5e13,
         costMult: null,
         ramCost: 6,
         maxLevel: 1,
@@ -307,8 +308,8 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         id: 'fine_tune',
         era: 7,
         signature: 'fineTune([niv])',
-        baseCost: 1.5e14,
-        costMult: 1.35,
+        baseCost: 5e13,
+        costMult: 1.46,
         ramCost: 4,
         maxLevel: 15,
         currency: 'money',

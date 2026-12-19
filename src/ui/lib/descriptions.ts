@@ -100,7 +100,7 @@ export function skillDescriptionParams(fmt: Formatter, id: SkillId): MessagePara
         case 'code_legacy':
             return { pct: pct(B.legacyKeepPerLevel) };
         case 'offline_calc':
-            return { duration: sec(B.offlineMaxSeconds) };
+            return { duration: sec(B.offlineMaxSeconds), pct: pct(B.offlineIncomeShare) };
         case 'ram_expansion':
             return { ram: B.ramPerExpansion };
         case 'commit_boost':

@@ -17,14 +17,14 @@ export function recordSessionAverage(state: GameState): void {
     state.offlineIncomePerSec = sessionAverageIncome(state);
 }
 
-/** Grants offline gains with Deploiement Cloud; returns the amount earned. */
+/** Grants offline gains with Deploiement Cloud, a share of the session average; returns the amount earned. */
 export function applyOfflineProgress(state: GameState, now: number, ctx: EngineContext): number {
     const elapsed = Math.max(0, (now - state.lastSavedAt) / 1000);
     state.lastSavedAt = now;
     let amount = 0;
     if (state.skills.offline_calc > 0 && elapsed >= 1) {
         const seconds = Math.min(elapsed, BALANCE.offlineMaxSeconds);
-        amount = state.offlineIncomePerSec * seconds;
+        amount = state.offlineIncomePerSec * BALANCE.offlineIncomeShare * seconds;
         if (amount > 0) {
             addMoney(state, amount);
             ctx.emit({ type: 'offline', seconds, amount });
