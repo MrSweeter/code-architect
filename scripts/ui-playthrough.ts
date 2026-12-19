@@ -13,8 +13,8 @@ import { deserializeState } from '../src/core/save/save';
 import type { GameState } from '../src/core/types';
 import { REWRITE_IDS, SKILL_IDS, UPGRADE_IDS, type UpgradeId } from '../src/core/types';
 import { PROFILES, savingForGoal, shipGoals, shouldRefactor, spendCommits, spendMoney } from '../src/sim/policy';
+import { STORAGE_KEYS } from '../src/ui/storage';
 
-const SAVE_KEY = 'architecte-du-code/save';
 const OUT = process.argv.find((a) => a.startsWith('--out='))?.slice(6) ?? '/tmp/ui-play';
 const UNTIL = Number(process.argv.find((a) => a.startsWith('--until-era='))?.slice(12) ?? 99);
 const T0 = 1_800_000_000_000;
@@ -182,7 +182,7 @@ async function main(): Promise<void> {
         const json = await page.evaluate((key) => {
             window.dispatchEvent(new Event('pagehide'));
             return localStorage.getItem(key);
-        }, SAVE_KEY);
+        }, STORAGE_KEYS.save);
         return deserializeState(json as string, T0);
     };
 

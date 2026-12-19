@@ -69,7 +69,7 @@ Sample notes:
 - **Fallback:** a pinned language from an era that is not reached shows the Auto language instead. This can happen after a hard reset, an imported save or New Game+. The pin is kept and comes back once that era is reached again.
 - **Era unlock:** one console line announces the new languages, e.g. "New code languages: Go, Scala (Settings)" / "Nouveaux langages : Go, Scala (Paramètres)".
 - **Settings UI:** a "Code language" select under Design. The first option is "Auto (C)" with the current native language in brackets. Below it comes one `<optgroup>` per reached era, labelled with the era name, holding its two languages.
-- **Storage:** a UI preference in localStorage (`architecte-du-code/code-language`, value `auto` or a language id), like the design and sound settings. It is **not part of the save**, so exports and imports do not carry it.
+- **Storage:** a UI preference in localStorage (`code-architect/code-language`, value `auto` or a language id), like the design and sound settings. It is **not part of the save**, so exports and imports do not carry it.
 
 ### What follows the language and what stays with the era
 | Follows the language | Stays with the era |

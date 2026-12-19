@@ -40,7 +40,7 @@
             notice = fmt.t('settings.copied');
         } catch (error) {
             // Clipboard can be refused (permissions, insecure context): the text stays selectable.
-            console.warn('[architecte-du-code] Clipboard unavailable.', error);
+            console.warn('[code-architect] Clipboard unavailable.', error);
         }
     }
 
