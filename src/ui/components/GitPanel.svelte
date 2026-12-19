@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { BALANCE } from '../../core/data/balance';
     import { commitBonus } from '../../core/formulas';
     import type { GameState, SkillId } from '../../core/types';
     import type { Formatter } from '../lib/formatter';
@@ -46,6 +47,7 @@
             {fmt.t('git.spendWarning', {
                 ten: fmt.number(Math.round(commitBonus(10) * 100)),
                 hundred: fmt.number(Math.round(commitBonus(100) * 100)),
+                spent: fmt.number(Math.round(BALANCE.commitBonusSpentShare * 100)),
             })}
         </p>
         <ul class="skill-list">

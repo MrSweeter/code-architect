@@ -121,6 +121,18 @@ describe('skillRows', () => {
         });
         expect(rows.find((row) => row.id === 'auto_patcher')).toMatchObject({ status: 'funds' });
     });
+
+    it('shows the income change of a purchase: the skill gain minus the bonus it spends', () => {
+        const state = makeState({ upgrades: { while_loop: 1 }, patch: { commits: 40, lifetimeCommits: 40 } });
+        const rows = skillRows(state, en);
+        const jit = rows.find((row) => row.id === 'jit_compiler');
+        expect(jit?.incomeEffect).toBeGreaterThan(0);
+        expect(jit?.incomeLabel).toMatch(/^income \+/);
+        const ram = rows.find((row) => row.id === 'ram_expansion');
+        expect(ram?.incomeEffect).toBeLessThan(0);
+        expect(skillRows(state, fr).find((row) => row.id === 'ram_expansion')?.incomeLabel).toMatch(/^revenu −/);
+        expect(rows.find((row) => row.id === 'offline_calc')).toMatchObject({ incomeEffect: null, incomeLabel: null });
+    });
 });
 
 describe('logForEvent', () => {

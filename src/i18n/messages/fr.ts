@@ -226,7 +226,10 @@ export const fr: Messages = {
         title: 'Arbre de Compétences Git',
         available: '{commits} Commits disponibles',
         spendWarning:
-            'Les Commits non dépensés augmentent le revenu (10 donnent +{ten} %, 100 donnent +{hundred} %) : dépenser réduit ce bonus.',
+            'Les Commits non dépensés augmentent le revenu (10 donnent +{ten} %, 100 donnent +{hundred} %) ; ceux dépensés comptent encore pour {spent} %. Chaque compétence affiche son effet sur le revenu.',
+        incomeUp: 'revenu +{value} %',
+        incomeDown: 'revenu −{value} %',
+        incomeSame: 'revenu inchangé',
         buy: 'Acheter',
         cost: '{cost} Commits',
         maxed: 'Max',
