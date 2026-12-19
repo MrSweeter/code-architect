@@ -1,7 +1,7 @@
 import { SKILLS } from '../../core/data/skills';
 import { UPGRADES } from '../../core/data/upgrades';
 import { skillBlocker, upgradeBlocker } from '../../core/engine/purchase';
-import { currentEra, disabledUpgrade, skillCost, upgradeCost } from '../../core/formulas';
+import { currentEra, disabledUpgrade, incomePerSecond, skillCost, upgradeCost } from '../../core/formulas';
 import {
     type CodeLanguageId,
     type Currency,
@@ -53,7 +53,40 @@ export interface SkillRow {
     level: number;
     levelLabel: string;
     costLabel: string;
+    /** Income change right after buying, in percent: the skill's gain minus the Commit bonus it spends. */
+    incomeEffect: number | null;
+    incomeLabel: string | null;
     status: RowStatus;
+}
+
+/**
+ * Income per second change of buying one skill level, in percent. Spent Commits lower the income bonus,
+ * so most skills cost income at once; the card shows it so the trade-off is not a trap. `null` when the
+ * skill cannot be bought or nothing is earned yet.
+ */
+export function skillIncomeEffect(state: GameState, id: SkillId): number | null {
+    const now = incomePerSecond(state);
+    if (now <= 0 || skillBlocker(state, id) !== null) {
+        return null;
+    }
+    const after: GameState = {
+        ...state,
+        commits: state.commits - skillCost(state, id),
+        skills: { ...state.skills, [id]: state.skills[id] + 1 },
+    };
+    return (incomePerSecond(after) / now - 1) * 100;
+}
+
+function incomeLabel(fmt: Formatter, effect: number | null): string | null {
+    if (effect === null) {
+        return null;
+    }
+    const rounded = Math.round(effect * 10) / 10;
+    if (rounded === 0) {
+        return fmt.t('git.incomeSame');
+    }
+    const value = fmt.number(Math.abs(rounded));
+    return fmt.t(rounded > 0 ? 'git.incomeUp' : 'git.incomeDown', { value });
 }
 
 function levelLabel(fmt: Formatter, level: number, max: number | null): string {
@@ -118,6 +151,7 @@ export function skillRows(state: GameState, fmt: Formatter): SkillRow[] {
     return SKILL_IDS.map((id) => {
         const def = SKILLS[id];
         const level = state.skills[id];
+        const incomeEffect = skillIncomeEffect(state, id);
         return {
             id,
             name: fmt.t(`skill.${id}.name`),
@@ -125,6 +159,8 @@ export function skillRows(state: GameState, fmt: Formatter): SkillRow[] {
             level,
             levelLabel: fmt.t('git.level', { level, max: def.maxLevel }),
             costLabel: fmt.t('git.cost', { cost: fmt.number(skillCost(state, id)) }),
+            incomeEffect,
+            incomeLabel: incomeLabel(fmt, incomeEffect),
             status: skillBlocker(state, id) ?? 'ready',
         };
     });

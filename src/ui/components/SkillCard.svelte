@@ -14,5 +14,12 @@
         </span>
         <span class="skill-description">{row.description}</span>
         <span class="skill-cost">{row.status === 'maxed' ? fmt.t('git.maxed') : row.costLabel}</span>
+        {#if row.incomeLabel !== null}
+            <span
+                class="skill-income"
+                class:skill-income-up={(row.incomeEffect ?? 0) > 0}
+                class:skill-income-down={(row.incomeEffect ?? 0) < 0}>{row.incomeLabel}</span
+            >
+        {/if}
     </button>
 </li>

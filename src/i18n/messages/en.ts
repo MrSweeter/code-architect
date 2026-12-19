@@ -215,7 +215,10 @@ export const en = {
         title: 'Git Skill Tree',
         available: '{commits} Commits available',
         spendWarning:
-            'Unspent Commits raise income (10 give +{ten}%, 100 give +{hundred}%): spending lowers that bonus.',
+            'Unspent Commits raise income (10 give +{ten}%, 100 give +{hundred}%); spent ones still count for {spent}%. Each skill shows its income change.',
+        incomeUp: 'income +{value}%',
+        incomeDown: 'income −{value}%',
+        incomeSame: 'income unchanged',
         buy: 'Buy',
         cost: '{cost} Commits',
         maxed: 'Maxed',
