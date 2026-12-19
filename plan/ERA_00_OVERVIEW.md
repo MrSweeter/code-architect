@@ -63,9 +63,9 @@ As in the built game, no era opens by itself. The lifetime Commits threshold unl
 | `v7.0.0` | `era_8` | 75 000 | 1,05 × 10¹⁶ $ | 10¹⁵ $ | 1e15 |
 | `v8.0.0` | `era_9` | 600 000 | 5,4 × 10¹⁸ $ | 2 × 10¹⁷ $ | 2e17 |
 | `v9.0.0` | `era_10` | 5 000 000 | 3,1 × 10²¹ $ | 6 × 10¹⁹ $ | 6e19 |
-| `v10.0.0` | the Singularity (ending) | none: Era 10 is enough | — | 3 × 10²⁴ $ | `singularityCost: 3e24` |
+| `v10.0.0` | the Singularity (ending) | none: Era 10 is enough | — | 10²⁸ $ | `singularityCost: 1e28` |
 
-- **The final release is a card, not an instruction:** `git tag v10.0.0 && print("Hello, World")`, 3 × 10²⁴ $, 50 000x the `v9.0.0` price. It replaces the doc's Era 4 card `git tag v4.0.0 && ai.rewrite(self)` (1e18 $). As in the built game, it needs no Commit threshold, only Era 10 and the money. See [ERA_10_SINGULARITY](ERA_10_SINGULARITY.md).
+- **The final release is a card, not an instruction:** `git tag v10.0.0 && print("Hello, World")`, 10²⁸ $ (3 × 10²⁴ $ until edit(gameData) was measured). It replaces the doc's Era 4 card `git tag v4.0.0 && ai.rewrite(self)` (1e18 $). As in the built game, it needs no Commit threshold, only Era 10 and the money. See [ERA_10_SINGULARITY](ERA_10_SINGULARITY.md).
 - Every price is above the cost range of the era it leaves, so a release is a goal for the run, not a side purchase.
 
 ### Renumbering
@@ -109,7 +109,7 @@ The doc's principle stays: base RAM is always lower than what is needed. The pla
 | 7 | 10 Md$ – 1 000 Md$ | unchanged from the old ERA_7_AI plan |
 | 8 | 1 000 Md$ – 100 000 Md$ (+ Qubits) | ×100 on the base costs, as in the old ERA_7_AI plan |
 | 9 | 10¹⁷ $ – 5 × 10¹⁷ $ | new |
-| 10 | 10²¹ $ – 10²² $, then the final release at 3 × 10²⁴ $ | new; the final release `v10.0.0` (3 × 10²⁴ $) is the final goal, 50 000x the `v9.0.0` price |
+| 10 | 10²¹ $ – 10²² $, then the final release at 10²⁸ $ | new; the final release `v10.0.0` (10²⁸ $) is the final goal |
 
 **Moved instructions (Eras 4, 6, 8) keep the doc's balanced cost multipliers** (decided 2026-12-18): only their base costs move with the era. The cost multipliers of the new instructions follow the doc's original style; the simulator will steepen them the same way.
 
@@ -180,7 +180,7 @@ The game shows its own version, `vMAJOR.MINOR.PATCH`. It is flavour only and cha
 | Length | Measured by the simulator (`npm run sim -- all 30 --eras`, seed 42, active player): ending at 10 h 04; casual 13 h 53, idle 18 h 06, speedrunner 8 h 22 |
 | Code languages | Settings option, cosmetic only, two per era, cumulative, "Auto" by default (see [CODE_LANGUAGES](CODE_LANGUAGES.md)) |
 | Release prices (2026-12-18, late prices 2026-12-19) | `25 × seuil³ $` up to `v5.0.0`: 700 $ · 25 k$ · 3 M$ · 400 M$ · 85 Md$. From `v6.0.0`, tuned by simulation: 2 500 Md$ · 10¹⁵ $ · 2 × 10¹⁷ $ · 6 × 10¹⁹ $ |
-| Final release (2026-12-18, price 2026-12-19) | A card, not an instruction: `git tag v10.0.0 && print("Hello, World")`, 3 × 10²⁴ $, replaces `ai.rewrite(self)` (1e18 $) |
+| Final release (2026-12-18, price 2026-12-19) | A card, not an instruction: `git tag v10.0.0 && print("Hello, World")`, 10²⁸ $, replaces `ai.rewrite(self)` (1e18 $) |
 
 ## Edits to the design document (shared parts)
 1. **Title of Part 5:** "Durée estimée : 2 à 4 h" becomes "10 à 12 h", then "Durée mesurée : ~10 h pour un joueur actif" after the 2026-12-19 audit.
