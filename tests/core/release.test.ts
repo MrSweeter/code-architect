@@ -81,7 +81,7 @@ describe('singularity', () => {
         const ctx = makeContext();
         expect(reachSingularity(state, ctx)).toBe(true);
         expect(state).toMatchObject({ singularityAt: 9180, commits: 300 });
-        expect(state.money).toBeCloseTo(BALANCE.singularityCost * 2, -12);
+        expect(state.money / BALANCE.singularityCost).toBeCloseTo(2);
         expect(ctx.events).toEqual([{ type: 'singularity', playSeconds: 9180 }]);
         expect(reachSingularity(state, ctx)).toBe(false);
         expect(singularityBlocker(state)).toBe('done');

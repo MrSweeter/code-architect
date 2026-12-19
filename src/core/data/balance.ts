@@ -83,8 +83,12 @@ export const BALANCE = {
     simulateGainFactor: 1.4,
     paradoxCommitBonus: 0.01,
     ngPlusCommitFactor: 2,
-    /** The final release, `git tag v10.0.0 && print("Hello, World")`: 50 000x the v9.0.0 release. */
-    singularityCost: 3e24,
+    /**
+     * The final release, `git tag v10.0.0 && print("Hello, World")`. Era 10 income doubles every few
+     * minutes once edit(gameData) is spent, so the price sets the era's length on a log scale: 3e24 left
+     * 37 min, 1e28 gives the active player ~1 h 10, and 1e29 would push the ending 2 h further.
+     */
+    singularityCost: 1e28,
     offlineMaxSeconds: 8 * 3600,
     /**
      * Share of the session average paid offline. At the full average, a player of 1 h sessions and 8 h
