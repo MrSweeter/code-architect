@@ -1,12 +1,28 @@
+import { UPGRADES } from '../core/data/upgrades';
 import { patchAnomaly } from '../core/engine/anomalies';
 import { collectingContext, type EngineContext } from '../core/engine/context';
 import { refactor } from '../core/engine/prestige';
+import { releaseBlocker } from '../core/engine/release';
 import { manualRun, tick } from '../core/engine/tick';
 import { currentEra } from '../core/formulas';
 import { createSeededRng } from '../core/rng';
 import { createInitialState } from '../core/state';
-import type { EraId, GameState } from '../core/types';
+import { type EraId, type GameState, UPGRADE_IDS, type UpgradeId } from '../core/types';
 import { type Policy, savingForGoal, shipGoals, shouldRefactor, spendCommits, spendMoney } from './policy';
+
+/** Pacing of one era, to spot walls: long waits with nothing to buy. */
+export interface EraPacing {
+    /** Seconds from the era opening to its release being unlocked by Commits (null: never, or last era). */
+    releaseUnlockedAfter: number | null;
+    /** Seconds from the release unlocked to the next era: the run spent saving its price. */
+    releaseWall: number | null;
+    /** Longest stretch, in seconds, without buying an instruction level (Refactorings end a stretch). */
+    longestIdle: number;
+    /** Seconds from the era opening until every instruction of the era has its first level. */
+    contentInstalledAfter: number | null;
+    /** Instructions of the era still not installed when it ended: priced beyond their era. */
+    notInstalled: UpgradeId[];
+}
 
 export interface SimulationReport {
     firstAutomationAt: number | null;
@@ -15,6 +31,7 @@ export interface SimulationReport {
     singularityAt: number | null;
     refactors: { at: number; commits: number; runSeconds: number }[];
     anomaliesPatched: number;
+    pacing: Partial<Record<EraId, EraPacing>>;
     endedAt: number;
     final: GameState;
 }
@@ -53,6 +70,83 @@ function shop(state: GameState, policy: Policy, ctx: EngineContext, report: Simu
     }
 }
 
+/** Follows purchases, Refactorings and release unlocks tick by tick to fill `report.pacing`. */
+class PacingTracker {
+    private readonly firstInstall = new Map<string, number>();
+    private levels = 0;
+    private refactors = 0;
+    private lastEvent = 0;
+    private era: EraId = 1;
+    private eraStart = 0;
+    private unlockedAt: number | null = null;
+
+    constructor(private readonly report: SimulationReport) {
+        report.pacing[1] = this.blank();
+    }
+
+    observe(state: GameState, clock: number): void {
+        const era = currentEra(state);
+        if (era !== this.era) {
+            this.closeIdle(clock);
+            this.closeEra(clock);
+            this.era = era;
+            this.eraStart = clock;
+            this.unlockedAt = null;
+            this.lastEvent = clock;
+            this.report.pacing[era] = this.blank();
+        }
+        const pacing = this.report.pacing[era] as EraPacing;
+        if (this.unlockedAt === null && releaseBlocker(state) !== 'commits' && releaseBlocker(state) !== 'last') {
+            this.unlockedAt = clock;
+            pacing.releaseUnlockedAfter = clock - this.eraStart;
+        }
+        let levels = 0;
+        for (const id of UPGRADE_IDS) {
+            levels += state.upgrades[id];
+            if (state.upgrades[id] > 0 && !this.firstInstall.has(id)) {
+                this.firstInstall.set(id, clock);
+            }
+        }
+        if (levels > this.levels || this.report.refactors.length !== this.refactors) {
+            this.closeIdle(clock);
+            this.lastEvent = clock;
+        }
+        this.levels = levels;
+        this.refactors = this.report.refactors.length;
+    }
+
+    finish(clock: number): void {
+        this.closeIdle(clock);
+        this.closeEra(clock);
+    }
+
+    private blank(): EraPacing {
+        return {
+            releaseUnlockedAfter: null,
+            releaseWall: null,
+            longestIdle: 0,
+            contentInstalledAfter: null,
+            notInstalled: [],
+        };
+    }
+
+    private closeIdle(clock: number): void {
+        const pacing = this.report.pacing[this.era] as EraPacing;
+        pacing.longestIdle = Math.max(pacing.longestIdle, clock - this.lastEvent);
+    }
+
+    private closeEra(clock: number): void {
+        const pacing = this.report.pacing[this.era] as EraPacing;
+        pacing.releaseWall = this.unlockedAt === null ? null : clock - this.unlockedAt;
+        const ids = UPGRADE_IDS.filter((id) => UPGRADES[id].era === this.era);
+        pacing.notInstalled = ids.filter((id) => !this.firstInstall.has(id));
+        pacing.contentInstalledAfter =
+            pacing.notInstalled.length === 0
+                ? Math.max(0, ...ids.map((id) => this.firstInstall.get(id) as number)) - this.eraStart
+                : null;
+    }
+}
+
 /** Plays the game with a bot so the design numbers (eras, run length, total time) can be checked. */
 export function simulate({
     policy,
@@ -70,12 +164,14 @@ export function simulate({
         singularityAt: null,
         refactors: [],
         anomaliesPatched: 0,
+        pacing: {},
         endedAt: 0,
         final: state,
     };
     let clock = 0;
     let clickDebt = 0;
     let nextShopAt = 0;
+    const pacing = new PacingTracker(report);
     while (clock < maxSeconds) {
         clock += step;
         clickDebt += policy.clicksPerSecond * step;
@@ -96,11 +192,13 @@ export function simulate({
         const era = currentEra(state);
         report.eraReachedAt[era] ??= clock;
         report.singularityAt ??= state.singularityAt === null ? null : clock;
+        pacing.observe(state, clock);
         ctx.events.length = 0;
         if ((stopAtEra !== undefined && era >= stopAtEra) || (stopAtEnding && report.singularityAt !== null)) {
             break;
         }
     }
+    pacing.finish(clock);
     report.anomaliesPatched = state.stats.anomaliesPatched;
     report.endedAt = clock;
     return report;
