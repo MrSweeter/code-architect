@@ -17,10 +17,10 @@ The 4 existing eras stay, with new numbers. 6 new eras fill the gaps (80s, 90s, 
 | 4 | `era_4` | L'IDE Sombre | Dark IDE | 2000s | existing (was 2) | [ERA_4_DARK_IDE](ERA_4_DARK_IDE.md) | Java, C# | `v3.0.0`, 3 M$ |
 | 5 | `era_5` | L'Ère Open Source | Open Source | early 2010s | **new** | [ERA_5_OPEN_SOURCE](ERA_5_OPEN_SOURCE.md) | Python, Ruby | `v4.0.0`, 400 M$ |
 | 6 | `era_6` | Cloud & Big Data | Cloud & Big Data | late 2010s | existing (was 3) | [ERA_6_CLOUD](ERA_6_CLOUD.md) | Go, Scala | `v5.0.0`, 85 Md$ |
-| 7 | `era_7` | L'IA Générative | Generative AI | 2020s | new (planned before as era 4) | [ERA_7_AI](ERA_7_AI.md) | Prompt, Rust | `v6.0.0`, 25 000 Md$ |
-| 8 | `era_8` | Quantique | Quantum | 2040s | existing (was 4) | [ERA_8_QUANTUM](ERA_8_QUANTUM.md) | QASM, Q# | `v7.0.0`, 10¹⁶ $ |
-| 9 | `era_9` | Le Code Organique | Organic Code | 2070s | **new** | [ERA_9_ORGANIC](ERA_9_ORGANIC.md) | Helix, Synapse | `v8.0.0`, 5 × 10¹⁸ $ |
-| 10 | `era_10` | La Singularité | The Singularity | beyond | **new**, game ending | [ERA_10_SINGULARITY](ERA_10_SINGULARITY.md) | TypeScript, Lisp | `v9.0.0`, 3 × 10²¹ $ |
+| 7 | `era_7` | L'IA Générative | Generative AI | 2020s | new (planned before as era 4) | [ERA_7_AI](ERA_7_AI.md) | Prompt, Rust | `v6.0.0`, 2 500 Md$ |
+| 8 | `era_8` | Quantique | Quantum | 2040s | existing (was 4) | [ERA_8_QUANTUM](ERA_8_QUANTUM.md) | QASM, Q# | `v7.0.0`, 10¹⁵ $ |
+| 9 | `era_9` | Le Code Organique | Organic Code | 2070s | **new** | [ERA_9_ORGANIC](ERA_9_ORGANIC.md) | Helix, Synapse | `v8.0.0`, 2 × 10¹⁷ $ |
+| 10 | `era_10` | La Singularité | The Singularity | beyond | **new**, game ending | [ERA_10_SINGULARITY](ERA_10_SINGULARITY.md) | TypeScript, Lisp | `v9.0.0`, 6 × 10¹⁹ $ |
 
 ## Shared decisions
 
@@ -29,7 +29,7 @@ Lifetime Commits: **0 · 3 · 10 · 50 · 250 · 1 500 · 10 000 · 75 000 · 60
 
 - The game's hook is its look changing, so Eras 2 to 4 come within the first 1 to 2 hours.
 - Organic and Singularity are long endgame walls.
-- **Commit formula: cube root**, as in the built game: `P = ⌊cbrt(argent de la partie / 400) × (1 + boost)⌋`. P Commits in one run need 400 × P³ $, so 10x Commits = 1000x money. The doc's Part 4 §6 already uses it.
+- **Commit formula: cube root**, as in the built game: `P = ⌊cbrt(argent de la partie / 2000) × (1 + boost)⌋`. P Commits in one run need 2000 × P³ $, so 10x Commits = 1000x money. The doc's Part 4 §6 already uses it.
 - Benchmarks to add to Part 4 §6, without boost:
 
 | Commits | Money in one run |
@@ -49,7 +49,7 @@ Thresholds count lifetime Commits, so they are reached over several runs. These 
 ### Releases: the price of each era
 As in the built game, no era opens by itself. The lifetime Commits threshold unlocks the release card of the current era, the money of the run pays it, and shipping it opens the next era. Nothing is reset.
 
-**Rule: `releaseCost = 25 × seuil³ $`**, the rule behind the built game's 25 k$ / 25 M$ / 25 Md$ (`src/core/data/eras.ts`). It is the money that gives about 40 % of the threshold's Commits in one run (`cbrt(25 × T³ / 400) ≈ 0,4 × T`), so 1/16 of the benchmark above. Prices are rounded. To check by simulation, like the other money values.
+**Rule up to `v5.0.0`: `releaseCost = 25 × seuil³ $`**, the rule behind the built game's 700 $ to 85 Md$ prices (`src/core/data/eras.ts`). Prices are rounded. **From `v6.0.0` on, the rule is dropped and the prices are tuned by the simulator** (audit 2026-12-19): `25 × T³` grew 200 to 600 times per era, faster than income, so each late era became one long run of 1 to 2.5 h saving for its release. The `25 × T³` column below is kept for reference only.
 
 | Release | Opens | Threshold (lifetime Commits) | 25 × T³ | Price (doc) | JSON `releaseCost` |
 |---|---|---|---|---|---|
@@ -59,13 +59,13 @@ As in the built game, no era opens by itself. The lifetime Commits threshold unl
 | `v3.0.0` | `era_4` | 50 | 3,1 M$ | 3 M$ | 3e6 |
 | `v4.0.0` | `era_5` | 250 | 391 M$ | 400 M$ | 4e8 |
 | `v5.0.0` | `era_6` | 1 500 | 84 Md$ | 85 Md$ | 8.5e10 |
-| `v6.0.0` | `era_7` | 10 000 | 25 000 Md$ | 25 000 Md$ | 2.5e13 |
-| `v7.0.0` | `era_8` | 75 000 | 1,05 × 10¹⁶ $ | 10¹⁶ $ | 1e16 |
-| `v8.0.0` | `era_9` | 600 000 | 5,4 × 10¹⁸ $ | 5 × 10¹⁸ $ | 5e18 |
-| `v9.0.0` | `era_10` | 5 000 000 | 3,1 × 10²¹ $ | 3 × 10²¹ $ | 3e21 |
-| `v10.0.0` | the Singularity (ending) | none: Era 10 is enough | — | 10²⁵ $ | `singularityCost: 1e25` |
+| `v6.0.0` | `era_7` | 10 000 | 25 000 Md$ | 2 500 Md$ | 2.5e12 |
+| `v7.0.0` | `era_8` | 75 000 | 1,05 × 10¹⁶ $ | 10¹⁵ $ | 1e15 |
+| `v8.0.0` | `era_9` | 600 000 | 5,4 × 10¹⁸ $ | 2 × 10¹⁷ $ | 2e17 |
+| `v9.0.0` | `era_10` | 5 000 000 | 3,1 × 10²¹ $ | 6 × 10¹⁹ $ | 6e19 |
+| `v10.0.0` | the Singularity (ending) | none: Era 10 is enough | — | 3 × 10²⁴ $ | `singularityCost: 3e24` |
 
-- **The final release is a card, not an instruction:** `git tag v10.0.0 && print("Hello, World")`, 10²⁵ $. It replaces the doc's Era 4 card `git tag v4.0.0 && ai.rewrite(self)` (1e18 $). As in the built game, it needs no Commit threshold, only Era 10 and the money. See [ERA_10_SINGULARITY](ERA_10_SINGULARITY.md).
+- **The final release is a card, not an instruction:** `git tag v10.0.0 && print("Hello, World")`, 3 × 10²⁴ $, 50 000x the `v9.0.0` price. It replaces the doc's Era 4 card `git tag v4.0.0 && ai.rewrite(self)` (1e18 $). As in the built game, it needs no Commit threshold, only Era 10 and the money. See [ERA_10_SINGULARITY](ERA_10_SINGULARITY.md).
 - Every price is above the cost range of the era it leaves, so a release is a goal for the run, not a side purchase.
 
 ### Renumbering
@@ -109,7 +109,7 @@ The doc's principle stays: base RAM is always lower than what is needed. The pla
 | 7 | 10 Md$ – 1 000 Md$ | unchanged from the old ERA_7_AI plan |
 | 8 | 1 000 Md$ – 100 000 Md$ (+ Qubits) | ×100 on the base costs, as in the old ERA_7_AI plan |
 | 9 | 10¹⁷ $ – 5 × 10¹⁷ $ | new |
-| 10 | 10²¹ $ – 10²² $, then the final release at 10²⁵ $ | new; the final release `v10.0.0` (10²⁵ $) is the final goal, about 200x the money of the Era 10 threshold |
+| 10 | 10²¹ $ – 10²² $, then the final release at 3 × 10²⁴ $ | new; the final release `v10.0.0` (3 × 10²⁴ $) is the final goal, 50 000x the `v9.0.0` price |
 
 **Moved instructions (Eras 4, 6, 8) keep the doc's balanced cost multipliers** (decided 2026-12-18): only their base costs move with the era. The cost multipliers of the new instructions follow the doc's original style; the simulator will steepen them the same way.
 
@@ -167,7 +167,7 @@ The game shows its own version, `vMAJOR.MINOR.PATCH`. It is flavour only and cha
 | Era 10 | 50 |
 | Git skills | 322 |
 
-- **Target length (active player): about 10 to 12 h to the ending.** Era 1 about 10 min, Eras 2 to 6 about 45 min each, Eras 7 to 10 about 1.5 to 2 h each (long endgame walls, in line with the accelerating curve). To check by simulation.
+- **Length (active player): 10 h 04 to the ending, measured by the simulator (audit 2026-12-19).** Eras 1 to 4 take 4, 2, 10 and 21 min, Eras 5 to 10 from 1 h 15 to 2 h; each late era ends on its Commit threshold, not on a long run saving for the release. The first target was 10 to 12 h: Era 1 about 10 min, Eras 2 to 6 about 45 min, Eras 7 to 10 about 1.5 to 2 h.
 
 ## Decisions confirmed by the user (2026-12-17)
 | Subject | Decision |
@@ -177,25 +177,25 @@ The game shows its own version, `vMAJOR.MINOR.PATCH`. It is flavour only and cha
 | Ending | End screen and credits, then free play continues. New Game+ is an **optional** button (see ERA_10) |
 | `ram_expansion` | Max 15, cost ×1,60 per level |
 | Anomaly cap | 1 every 15 s |
-| Length | Eras 2-6 about 45 min, Eras 7-10 about 1.5-2 h: 10 to 12 h in total |
+| Length | Measured by the simulator (`npm run sim -- all 30 --eras`, seed 42, active player): ending at 10 h 04; casual 13 h 53, idle 18 h 06, speedrunner 8 h 22 |
 | Code languages | Settings option, cosmetic only, two per era, cumulative, "Auto" by default (see [CODE_LANGUAGES](CODE_LANGUAGES.md)) |
-| Release prices (2026-12-18) | `25 × seuil³ $`, as in the built game: 700 $ · 25 k$ · 3 M$ · 400 M$ · 85 Md$ · 25 000 Md$ · 10¹⁶ $ · 5 × 10¹⁸ $ · 3 × 10²¹ $ |
-| Final release (2026-12-18) | A card, not an instruction: `git tag v10.0.0 && print("Hello, World")`, 10²⁵ $, replaces `ai.rewrite(self)` (1e18 $) |
+| Release prices (2026-12-18, late prices 2026-12-19) | `25 × seuil³ $` up to `v5.0.0`: 700 $ · 25 k$ · 3 M$ · 400 M$ · 85 Md$. From `v6.0.0`, tuned by simulation: 2 500 Md$ · 10¹⁵ $ · 2 × 10¹⁷ $ · 6 × 10¹⁹ $ |
+| Final release (2026-12-18, price 2026-12-19) | A card, not an instruction: `git tag v10.0.0 && print("Hello, World")`, 3 × 10²⁴ $, replaces `ai.rewrite(self)` (1e18 $) |
 
 ## Edits to the design document (shared parts)
-1. **Title of Part 5:** "Durée estimée : 2 à 4 h" becomes "10 à 12 h".
+1. **Title of Part 5:** "Durée estimée : 2 à 4 h" becomes "10 à 12 h", then "Durée mesurée : ~10 h pour un joueur actif" after the 2026-12-19 audit.
 2. **Part 2 §1:** "Les 4 Ères du Code" becomes "Les 10 Ères du Code". The list gets one line per era; the text comes from each ERA file.
 3. **Part 3 (artboard):** the "À faire" note now lists the screens to make. The 3 existing screens become Eras 1, 4 and 6+8, so 7 screens are missing: 2, 3, 5, 7, 8 (split out of 6), 9, 10.
 4. **Part 4 §2:** "16 instructions, 4 par ère" becomes "39 instructions, 4 par ère (3 en Ère 10)". The "RAM totale requise" line uses the table above.
-5. **Part 4 §3:** the eras table gets 10 rows, and the expansions line uses the table above. The "Ouverte par (Commits gagnés, prix de la release)" column uses the Releases table: "Début du jeu" for `era_1`, then "`v1.0.0` : 3 Commits, 700 $" … "`v9.0.0` : 5 000 000 Commits, 3 × 10²¹ $".
+5. **Part 4 §3:** the eras table gets 10 rows, and the expansions line uses the table above. The "Ouverte par (Commits gagnés, prix de la release)" column uses the Releases table: "Début du jeu" for `era_1`, then "`v1.0.0` : 3 Commits, 700 $" … "`v9.0.0` : 5 000 000 Commits, 6 × 10¹⁹ $".
 6. **Part 4 §4:** frequency formula with the cap. The examples become "avec 30 slots, environ 1 anomalie toutes les 33 s ; au-delà de 67 slots, plafonnée à 1 toutes les 15 s".
 7. **Part 4 §5:** `ram_expansion`: max 15, mult ×1,60.
-8. **Part 4 §6:** formula 5 (Commits) keeps the cube root; its benchmarks become the table above. In the JSON, `formulas.prestigeGain` changes too, `eras` gets 10 entries, each with its `releaseCost` from the Releases table, `singularityCost` goes from `"1e18"` to `"1e25"`, `gitSkills.ram_expansion` changes, and `formulas.bugChancePerSec` gets the cap.
+8. **Part 4 §6:** formula 5 (Commits) keeps the cube root; its benchmarks become the table above. In the JSON, `formulas.prestigeGain` changes too, `eras` gets 10 entries, each with its `releaseCost` from the Releases table, `singularityCost` goes from `"1e18"` to `"3e24"`, `gitSkills.ram_expansion` changes, and `formulas.bugChancePerSec` gets the cap.
 9. **Part 5:** breakdown of the 45 upgrades, caps table (new types: cost reduction `ci_pipeline`, RAM `dna_store`), summary of 1 389 levels.
-10. **Annex:** new rows: 10 eras, accelerating thresholds, renumbering, anomaly cap, `ram_expansion`, cube-root Commits, ending with optional New Game+, length 10 to 12 h. The "Seuils d'ères" row lists the 9 releases and their prices (`v1.0.0` … `v9.0.0`, 700 $ … 3 × 10²¹ $) instead of 25 k$ / 25 M$ / 25 Md$. The "Fin du jeu" row becomes the `v10.0.0` card (see ERA_10).
+10. **Annex:** new rows: 10 eras, accelerating thresholds, renumbering, anomaly cap, `ram_expansion`, cube-root Commits, ending with optional New Game+, length (10 to 12 h targeted, 10 h 04 measured since the audit). The "Seuils d'ères" row lists the 9 releases and their prices (`v1.0.0` … `v9.0.0`, 700 $ … 6 × 10¹⁹ $) instead of 25 k$ / 25 M$ / 25 Md$. The "Fin du jeu" row becomes the `v10.0.0` card (see ERA_10).
 11. **Code languages:** the Part 2 §, the "Langages" column of Part 4 §3, `eras[].languages` and `codeLanguages` in the JSON, and the Annex row, as listed in [CODE_LANGUAGES](CODE_LANGUAGES.md).
-12. **Part 2, "Releases et changement d'ère":** the example versions stay (`v1.0.0` closes Era 1); add the price rule "prix = 25 × seuil³". The next paragraph, "Fin du jeu, la Singularité", moves from Era 4 to Era 10 (see ERA_10).
-13. **Part 5, "Validé par simulation":** the timings (v1.0.0 in ~13 min, Singularity in ~2 h 30) describe the 4-era build. Replace the line with the targets, labelled as such: "**Objectif (à valider par simulation)** : Ère 1 ~10 min, Ères 2 à 6 ~45 min chacune, Ères 7 à 10 ~1 h 30 à 2 h chacune, soit 10 à 12 h jusqu'à la Singularité pour un joueur actif." (decided 2026-12-18)
+12. **Part 2, "Releases et changement d'ère":** the example versions stay (`v1.0.0` closes Era 1); add the price rule "prix = 25 × seuil³" up to `v5.0.0`, then prices tuned by simulation. The next paragraph, "Fin du jeu, la Singularité", moves from Era 4 to Era 10 (see ERA_10).
+13. **Part 5, "Validé par simulation":** the timings (v1.0.0 in ~13 min, Singularity in ~2 h 30) describe the 4-era build. Replace the line with the measured values (2026-12-19): "**Mesuré au simulateur** (`npm run sim -- all 30 --eras`, graine 42, joueur actif) : Ères 1 à 10 en 4 min, 2 min, 10 min, 21 min, 1 h 27, 1 h 58, 1 h 43, 1 h 22, 1 h 40 et 1 h 15, soit 10 h 04 jusqu'à la Singularité." (decided 2026-12-18, measured 2026-12-19)
 
 ## Order of application
 1. This file first: renumbering and shared values.
@@ -206,6 +206,6 @@ Keep the doc's French wording and table formats (French number formatting: `10 M
 ## Verification
 - The cumulative RAM in this file = the sum of the RAM columns in the 10 ERA files.
 - Thresholds, release prices, base RAM and units are the same here and in each ERA file.
-- Each release price is 25 × T³ rounded, and is above the cost range of the era it leaves.
+- Each release price up to `v5.0.0` is 25 × T³ rounded; from `v6.0.0` it is tuned by simulation. Every price is above the cost range of the era it leaves.
 - Code languages are the same in the timeline, in each ERA file and in CODE_LANGUAGES.md.
 - After applying everything: no mention of "4 ères" or "16 instructions" is left in the doc, era numbers match across §1, the tables, the formulas and the JSON, and the JSON block still parses.

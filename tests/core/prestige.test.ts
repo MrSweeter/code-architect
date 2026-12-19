@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BALANCE } from '../../src/core/data/balance';
 import { canRefactor, refactor } from '../../src/core/engine/prestige';
 import { makeContext, makeState } from '../helpers';
 
@@ -13,7 +14,13 @@ describe('refactor', () => {
     it('converts the run into Commits and resets the script', () => {
         const state = makeState({
             upgrades: { while_loop: 1, var_x: 40, sleep_time: 30 },
-            patch: { runMoneyEarned: 4e5, money: 1e5, lifetimeMoneyEarned: 4e5, qubits: 5, time: 900 },
+            patch: {
+                runMoneyEarned: 1e3 * BALANCE.prestigeMoneyDivisor,
+                money: 1e5,
+                lifetimeMoneyEarned: 4e5,
+                qubits: 5,
+                time: 900,
+            },
         });
         const ctx = makeContext();
         expect(refactor(state, ctx)).toBe(10);

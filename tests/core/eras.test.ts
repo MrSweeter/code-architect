@@ -122,7 +122,7 @@ describe('Era 3, Web 1.0', () => {
         const notFound = spawnAnomaly(state, 'not_found', ctx);
         const target = notFound.target;
         expect(target).toBeDefined();
-        expect(['manual_run', 'while_loop']).not.toContain(target);
+        expect(['manual_run', 'var_x', 'while_loop']).not.toContain(target);
         if (target) {
             expect(level(state, target)).toBe(0);
         }
@@ -240,7 +240,10 @@ describe('Era 10, Singularity', () => {
     });
 
     it('freezes production during a paradox, and a patched one adds 1% to the next Refactoring only', () => {
-        const state = makeState({ upgrades: { var_x: 5 }, patch: { era: 10, runMoneyEarned: 4e8 } });
+        const state = makeState({
+            upgrades: { var_x: 5 },
+            patch: { era: 10, runMoneyEarned: 1e6 * BALANCE.prestigeMoneyDivisor },
+        });
         const paradox = showAnomaly(state, 'paradox');
         expect(gainPerCycle(state)).toBe(0);
         expect(prestigeGain(state)).toBe(100);
@@ -263,7 +266,7 @@ describe('Era 10, Singularity', () => {
         expect(critMultiplier(state)).toBe(15);
         expect(pendingRewrites(state)).toBe(0);
         expect(ctx.events.at(-1)).toEqual({ type: 'rewrite', constant: 'crit_base', tier: 1 });
-        state.runMoneyEarned = 400;
+        state.runMoneyEarned = BALANCE.prestigeMoneyDivisor;
         refactor(state, ctx);
         expect(Object.values(state.rewrites)).toEqual([0, 0, 0, 0, 0]);
     });
@@ -316,14 +319,21 @@ describe('Grand Refactoring (New Game+)', () => {
     it('doubles the Commits of every Refactoring for each cycle', () => {
         const state = endedGame();
         grandRefactor(state, makeContext());
-        state.runMoneyEarned = 4e5;
+        state.runMoneyEarned = 1e3 * BALANCE.prestigeMoneyDivisor;
         expect(prestigeGain(state)).toBe(20);
     });
 });
 
 describe('Refactoring', () => {
     it('resets visitors, stars and momentum with the run', () => {
-        const state = makeState({ patch: { runMoneyEarned: 4e5, visitors: 900, stars: 40, lastPurchaseAt: 300 } });
+        const state = makeState({
+            patch: {
+                runMoneyEarned: 1e3 * BALANCE.prestigeMoneyDivisor,
+                visitors: 900,
+                stars: 40,
+                lastPurchaseAt: 300,
+            },
+        });
         refactor(state, makeContext());
         expect(state).toMatchObject({ visitors: 0, stars: 0, lastPurchaseAt: 0, time: 0 });
     });

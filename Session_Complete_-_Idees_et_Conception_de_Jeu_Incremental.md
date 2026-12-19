@@ -70,9 +70,9 @@ Dans les Paramètres, le joueur choisit le langage dans lequel son script est af
 ### 3. Le Système de Prestige : Le "Refactoring"
 * **Ce qui est réinitialisé :** L'argent, les instructions du script et leurs niveaux (sauf la part conservée par *Héritage de Code*), la RAM occupée, et les monnaies secondaires (Visiteurs, Étoiles, Qubits).
 * **La monnaie de prestige :** Les **Commits Git**, calculés à partir de l'argent généré pendant la partie en cours (voir formules, Partie 4 §6).
-* **Double rôle des Commits :** Les Commits **non dépensés** augmentent les gains de +20 % x (Commits)^0,65 (100 Commits = +400 %). Dépenser des Commits dans l'arbre Git réduit donc ce bonus passif : c'est un arbitrage volontaire.
-* **Releases et changement d'ère :** Aucune ère ne change d'elle-même. Le **total de Commits gagnés** (jamais réduit par les dépenses) débloque la **release** de l'ère en cours, nommée d'après l'ère qu'elle termine : `v1.0.0` termine l'Ère 1, `v2.0.0` l'Ère 2, et ainsi de suite jusqu'à `v9.0.0`, qui ouvre l'Ère 10. Le joueur la livre (`git tag v1.0.0 && deploy --prod`) avec l'argent de la partie en cours ; rien n'est réinitialisé, et l'ère suivante s'ouvre avec ses instructions et sa RAM. Le prix d'une release vaut **25 x seuil³ $**, arrondi : de 700 $ pour `v1.0.0` à 3 x 10²¹ $ pour `v9.0.0` (détail en Partie 4 §3).
-* **Fin du jeu, la Singularité :** En Ère 10, la dernière release est `git tag v10.0.0 && print("Hello, World")` (10²⁵ $) : le code se réécrit, puis dit bonjour au monde. Elle ne demande aucun seuil de Commits, seulement l'Ère 10 et l'argent. Un écran de fin affiche les statistiques et les crédits, puis le jeu continue sans limite.
+* **Double rôle des Commits :** Les Commits **non dépensés** augmentent les gains de +20 % x (Commits)^0,56 (100 Commits = +264 %). Les Commits dépensés comptent encore pour moitié (bonus calculé sur non dépensés + 0,5 x dépensés) : dépenser dans l'arbre Git réduit donc ce bonus passif, puisqu'un Commit dépensé n'y compte plus que pour moitié : c'est un arbitrage volontaire.
+* **Releases et changement d'ère :** Aucune ère ne change d'elle-même. Le **total de Commits gagnés** (jamais réduit par les dépenses) débloque la **release** de l'ère en cours, nommée d'après l'ère qu'elle termine : `v1.0.0` termine l'Ère 1, `v2.0.0` l'Ère 2, et ainsi de suite jusqu'à `v9.0.0`, qui ouvre l'Ère 10. Le joueur la livre (`git tag v1.0.0 && deploy --prod`) avec l'argent de la partie en cours ; rien n'est réinitialisé, et l'ère suivante s'ouvre avec ses instructions et sa RAM. Le prix d'une release vaut **25 x seuil³ $**, arrondi, jusqu'à `v5.0.0` (85 Md$) ; à partir de `v6.0.0`, la règle est abandonnée (elle croissait plus vite que le revenu) et les prix sont réglés au simulateur : de 700 $ pour `v1.0.0` à 6 x 10¹⁹ $ pour `v9.0.0` (détail en Partie 4 §3).
+* **Fin du jeu, la Singularité :** En Ère 10, la dernière release est `git tag v10.0.0 && print("Hello, World")` (3 x 10²⁴ $) : le code se réécrit, puis dit bonjour au monde. Elle ne demande aucun seuil de Commits, seulement l'Ère 10 et l'argent. Un écran de fin affiche les statistiques et les crédits, puis le jeu continue sans limite.
 * **Le Grand Refactoring (New Game+ optionnel) :** Après la fin, un bouton propose de tout recommencer à l'Ère 1 (`money = money + 1`), quand le joueur le veut ; il n'est jamais imposé. Tout est réinitialisé, y compris les Commits, `lifetimeCommits` et l'arbre Git. Ce qui reste : **Commits gagnés x2 par Grand Refactoring accompli**, et une ligne de signature en haut du script de l'Ère 1 (`// v11.0.0 — Hello, World`, dans le marqueur de commentaire du langage choisi).
 * **Version du jeu (cosmétique) :** Le jeu affiche sa propre version `vMAJEUR.MINEUR.PATCH`. MAJEUR = releases livrées (l'Ère 1 se joue en `v0.x.y`, la Singularité est `v10.0.0`) ; MINEUR = Refactorings depuis la dernière release (remis à 0 à chaque release et à la Singularité) ; PATCH = bugs patchés pendant la partie en cours, à la main ou par le Garbage Collector (remis à 0 à chaque Refactoring). Chaque partie ne revient à 0 que quand la partie au-dessus augmente : la version ne recule jamais. Chaque Grand Refactoring ajoute 11 au MAJEUR (`11 x ngPlus + (ère − 1)`) : le premier marque `v11.0.0`. Elle ne modifie aucun chiffre du jeu ; elle s'affiche dans la barre d'état, sur le bouton de Refactoring (`git tag v0.4.0`) et dans la console.
 * **Les améliorations permanentes (L'Arbre de Compétences Git, détail en Partie 4 §5) :**
@@ -133,7 +133,7 @@ L'artboard actuel présente l'évolution visuelle sur 3 écrans côte à côte :
 | :--- | :--- | :--- | :--- |
 | `money` | **Dollars ($)** | Ère 1 | Monnaie principale générée à chaque exécution de la boucle. |
 | `ram` | **RAM (Slots)** | Ère 1 | Nombre de slots d'instructions. Chaque instruction occupe ses slots une seule fois. En interne, un entier ; à l'écran, affiché avec l'unité de l'ère (KB → MB → GB → TB → PB → EB → YB). |
-| `commits` | **Commits Git** | Ère 1 (au 1er Refactoring) | Monnaie de prestige. +20 % x (Commits **non dépensés**)^0,65 ; dépensée dans l'arbre Git. Le total gagné (`lifetimeCommits`) débloque les releases. |
+| `commits` | **Commits Git** | Ère 1 (au 1er Refactoring) | Monnaie de prestige. +20 % x (Commits non dépensés + 0,5 x dépensés)^0,56 ; dépensée dans l'arbre Git. Le total gagné (`lifetimeCommits`) débloque les releases. |
 | `visitors` | **Visiteurs** | Ère 3 | Produits par `html_page`, augmentent les gains via `hit_counter`, transformés en clics par `cgi_form`. Remis à zéro au Refactoring. |
 | `stars` | **Étoiles (★)** | Ère 5 | Produites par `publish_pkg`, dépensées dans `pull_request`. Remises à zéro au Refactoring. |
 | `qubits` | **Qubits** | Ère 8 | Produits par `entangle()`, dépensés dans `qubitGate()` pour superposer les cycles (gains multipliés) et dans `grover()`. Remis à zéro au Refactoring. |
@@ -196,12 +196,12 @@ L'artboard actuel présente l'évolution visuelle sur 3 écrans côte à côte :
 | `era_4` | **2000s Dark IDE** | `v3.0.0` : 50 Commits, 3 M$ | 24 (24 MB) | Fond `#1e1e1e`, coloration syntaxique, onglets de fichiers. | Onglets multiples (leurs noms suivent le langage : `Main.java`, `Utils.java` en Java), fuites mémoire. | Java (natif), C# |
 | `era_5` | **2010s Open Source** | `v4.0.0` : 250 Commits, 400 M$ | 34 (34 GB) | Fond `#ffffff`, texte `#24292f`, carte de contributions verte, icônes ★. | Dépendances, Étoiles, réduction des coûts par l'intégration continue. | Python (natif), Ruby |
 | `era_6` | **Cloud & Big Data** | `v5.0.0` : 1 500 Commits, 85 Md$ | 50 (50 GB) | Fond `#0f172a`, accents cyan, dashboards et graphiques temps réel. | Threads parallèles, serveurs cloud, attaques DDoS. | Go (natif), Scala |
-| `era_7` | **IA Générative** | `v6.0.0` : 10 000 Commits, 25 000 Md$ | 68 (68 TB) | Fond `#0d1117`, accents émeraude et ambre, réseau de neurones, texte qui s'écrit mot à mot. | Entraînement de modèles, calcul GPU, optimiseur IA, hallucinations. | Prompt (natif, langage naturel), Rust |
-| `era_8` | **Quantique** | `v7.0.0` : 75 000 Commits, 10¹⁶ $ | 88 (88 PB) | Fond `#0b0420`, néons violet/magenta, géométrie abstraite. | Qubits, superposition, intrication et algorithme de Grover. | QASM (natif), Q# |
-| `era_9` | **Code Organique** | `v8.0.0` : 600 000 Commits, 5 x 10¹⁸ $ | 102 (102 EB) | Fond `#04120e`, lumière vert-bleu (`#3dffb0`, `#00c2ff`), formes organiques, hélice d'ADN. | Auto-réplication, mutations, lien neuronal. | Helix (natif, fictif), Synapse (fictif) |
-| `era_10` | **La Singularité** | `v9.0.0` : 5 000 000 Commits, 3 x 10²¹ $ | 128 (128 YB) | Fond `#000005` étoilé, accents or `#ffd36b`, sphère de Dyson, l'éditeur affiche `gameData`. | Réécriture des constantes, fin du jeu (jeu libre ensuite), New Game+ optionnel. | TypeScript (natif), Lisp |
+| `era_7` | **IA Générative** | `v6.0.0` : 10 000 Commits, 2 500 Md$ | 68 (68 TB) | Fond `#0d1117`, accents émeraude et ambre, réseau de neurones, texte qui s'écrit mot à mot. | Entraînement de modèles, calcul GPU, optimiseur IA, hallucinations. | Prompt (natif, langage naturel), Rust |
+| `era_8` | **Quantique** | `v7.0.0` : 75 000 Commits, 10¹⁵ $ | 88 (88 PB) | Fond `#0b0420`, néons violet/magenta, géométrie abstraite. | Qubits, superposition, intrication et algorithme de Grover. | QASM (natif), Q# |
+| `era_9` | **Code Organique** | `v8.0.0` : 600 000 Commits, 2 x 10¹⁷ $ | 102 (102 EB) | Fond `#04120e`, lumière vert-bleu (`#3dffb0`, `#00c2ff`), formes organiques, hélice d'ADN. | Auto-réplication, mutations, lien neuronal. | Helix (natif, fictif), Synapse (fictif) |
+| `era_10` | **La Singularité** | `v9.0.0` : 5 000 000 Commits, 6 x 10¹⁹ $ | 128 (128 YB) | Fond `#000005` étoilé, accents or `#ffd36b`, sphère de Dyson, l'éditeur affiche `gameData`. | Réécriture des constantes, fin du jeu (jeu libre ensuite), New Game+ optionnel. | TypeScript (natif), Lisp |
 
-**Prix des releases :** 25 x seuil³ $, arrondi. C'est l'argent qui donne environ 40 % des Commits du seuil en une seule partie ; chaque prix dépasse les coûts de l'ère qu'il termine. La dernière release, `git tag v10.0.0 && print("Hello, World")`, coûte 10²⁵ $ et ne demande que l'Ère 10 (voir Partie 2 §3).
+**Prix des releases :** 25 x seuil³ $, arrondi, jusqu'à `v5.0.0`. À partir de `v6.0.0`, cette règle croissait de 200 à 600 fois par ère, plus vite que le revenu : les prix sont donc réglés au simulateur. Chaque prix dépasse les coûts de l'ère qu'il termine. La dernière release, `git tag v10.0.0 && print("Hello, World")`, coûte 3 x 10²⁴ $ (50 000 fois le prix de `v9.0.0`) et ne demande que l'Ère 10 (voir Partie 2 §3).
 
 La RAM de base de chaque ère (Ères 2 à 10) est volontairement inférieure à la RAM requise. Le joueur choisit quelles instructions installer, ou investit dans *Extension Mémoire* (+2 slots/niv) pour tout faire tenir. Il faut 1 niveau d'extension en Ère 2, 2 en Ère 3, 3 en Ère 4, 4 en Ère 5, 5 en Ère 6, 7 en Ère 7, 9 en Ère 8, 10 en Ère 9 (moins avec `dna_store`) et 13 en Ère 10.
 
@@ -231,7 +231,7 @@ Le coût est en Commits : $C_{\text{base}} \times \text{mult}^{\text{niveau actu
 | `code_legacy` | **Héritage de Code** | Conserve 10 % des niveaux d'instructions après un Refactoring | 50 | x2,00 | 5 (50 %) |
 | `offline_calc` | **Déploiement Cloud** | Revenus hors-ligne jusqu'à 8 h, au gain moyen de la dernière session | 100 | Unique | 1 |
 | `ram_expansion` | **Extension Mémoire** | +2 slots de RAM | 10 | x1,60 | 15 |
-| `commit_boost` | **Optimisation Git** | +20 % de Commits gagnés au Refactoring | 25 | x1,50 | 50 |
+| `commit_boost` | **Optimisation Git** | +5 % de Commits gagnés au Refactoring | 25 | x1,50 | 50 |
 
 Les 13 niveaux d'*Extension Mémoire* de l'Ère 10 coûtent environ 7 500 Commits ; les 3 niveaux de l'Ère 4, environ 52.
 
@@ -245,7 +245,7 @@ Notation : $n_{\text{id}}$ = niveau de l'amélioration `id`. Le palier (*milesto
    $$V = \frac{(1 + 0{,}25\, n_{\text{jit}})(1 + 0{,}1\, n_{\text{data}})(1 + 0{,}1\, n_{\text{gpu}})(1 + n_{\text{dyson}})}{T_{\text{base}} \times 0{,}95^{\,n_{\text{sleep}}}}, \quad T_{\text{base}} = 1\text{ s}$$
    Au-delà de ~60 cycles/s, le moteur calcule les cycles par lots à chaque frame : aucun minuteur réel n'est nécessaire.
 3. **Gain d'un appel ($G$) :**
-   $$G = \underbrace{n_x \cdot 1{,}75^{\lfloor n_x/25 \rfloor}}_{\text{base}} \times \underbrace{(1 + 0{,}25\, n_{\text{mult}})}_{\text{multiplicateur}} \times \underbrace{(1 + 0{,}2 \cdot \text{commits non dépensés}^{\,0{,}65})}_{\text{prestige}} \times E$$
+   $$G = \underbrace{n_x \cdot 1{,}75^{\lfloor n_x/25 \rfloor}}_{\text{base}} \times \underbrace{(1 + 0{,}25\, n_{\text{mult}})}_{\text{multiplicateur}} \times \underbrace{(1 + 0{,}2 \cdot (\text{non dépensés} + 0{,}5 \cdot \text{dépensés})^{\,0{,}56})}_{\text{prestige}} \times E$$
    où $E$ regroupe les facteurs des ères :
    $$E = \text{élan} \times \text{poke} \times \text{hit} \times 1{,}15^{\,n_{\text{import}}} \times 1{,}10^{\,n_{\text{pr}}} \times (1 + 0{,}5\, n_{\text{train}}) \times 2^{\,n_{\text{sim}}}$$
    (x0,5 pendant une hallucination, x3 pendant *Données d'entraînement*). Puis, à chaque cycle : critique avec probabilité $p = 0{,}02\, n_{\text{crit}}$ → x$(10 + 2\, n_{\text{cache}})$ ; superposition avec probabilité $q = 0{,}02\, n_{\text{qsup}}$ → x$(1\,000 + 500\, n_{\text{grover}})$.
@@ -277,14 +277,14 @@ Notation : $n_{\text{id}}$ = niveau de l'amélioration `id`. Le palier (*milesto
    * RAM : $\text{ramMax} = \text{baseRam} + 2\, n_{\text{ram\_expansion}} + 2\, n_{\text{dna}}$.
    * Réplication : toutes les 10 s, pour chaque instruction qui n'est pas à son max, $P(+1\text{ niveau}) = 0{,}02\, n_{\text{replicate}}$.
    * Mutation : $P(\text{positive}) = 0{,}5 + 0{,}5 \times 0{,}1\, n_{\text{select}}$.
-   * Release : $\text{prix} = 25 \times \text{seuil}^3$ $, arrondi (valeurs en §3).
+   * Release : $\text{prix} = 25 \times \text{seuil}^3$ $, arrondi, jusqu'à `v5.0.0` ; réglé au simulateur ensuite (valeurs en §3).
 7. **Constantes que `rewrite_const` peut réécrire** (une par niveau, 10 choix au plus par partie) :
 
    | Constante | Valeur par défaut | Après réécriture |
    | :--- | :--- | :--- |
    | Paliers | tous les 25 niveaux (x1,75 sur `var_x`) | tous les 20, puis 15 |
    | Critique de base | x10 | x15 |
-   | Coefficient du bonus de Commits | +20 % x Commits^0,65 | +24 % x Commits^0,65 |
+   | Coefficient du bonus de Commits | +20 % x Commits^0,56 | +24 % x Commits^0,56 |
    | Délai de base $T_{\text{base}}$ | 1 s | 0,5 s |
    | Plafond des anomalies | 1 toutes les 15 s | 1 toutes les 30 s |
 
@@ -312,10 +312,10 @@ Notation : $n_{\text{id}}$ = niveau de l'amélioration `id`. Le palier (*milesto
     "era_4":  { "unlockLifetimeCommits": 50,      "releaseCost": 3e6,    "baseRam": 24,  "ramUnit": "MB", "languages": ["java", "csharp"] },
     "era_5":  { "unlockLifetimeCommits": 250,     "releaseCost": 4e8,    "baseRam": 34,  "ramUnit": "GB", "languages": ["python", "ruby"] },
     "era_6":  { "unlockLifetimeCommits": 1500,    "releaseCost": 8.5e10, "baseRam": 50,  "ramUnit": "GB", "languages": ["go", "scala"] },
-    "era_7":  { "unlockLifetimeCommits": 10000,   "releaseCost": 2.5e13, "baseRam": 68,  "ramUnit": "TB", "languages": ["prompt", "rust"] },
-    "era_8":  { "unlockLifetimeCommits": 75000,   "releaseCost": 1e16,   "baseRam": 88,  "ramUnit": "PB", "languages": ["qasm", "qsharp"] },
-    "era_9":  { "unlockLifetimeCommits": 600000,  "releaseCost": 5e18,   "baseRam": 102, "ramUnit": "EB", "languages": ["helix", "synapse"] },
-    "era_10": { "unlockLifetimeCommits": 5000000, "releaseCost": 3e21,   "baseRam": 128, "ramUnit": "YB", "languages": ["typescript", "lisp"] }
+    "era_7":  { "unlockLifetimeCommits": 10000,   "releaseCost": 2.5e12, "baseRam": 68,  "ramUnit": "TB", "languages": ["prompt", "rust"] },
+    "era_8":  { "unlockLifetimeCommits": 75000,   "releaseCost": 1e15,   "baseRam": 88,  "ramUnit": "PB", "languages": ["qasm", "qsharp"] },
+    "era_9":  { "unlockLifetimeCommits": 600000,  "releaseCost": 2e17,   "baseRam": 102, "ramUnit": "EB", "languages": ["helix", "synapse"] },
+    "era_10": { "unlockLifetimeCommits": 5000000, "releaseCost": 6e19,   "baseRam": 128, "ramUnit": "YB", "languages": ["typescript", "lisp"] }
   },
   "upgrades": {
     "manual_run":     { "era": 1,  "level": 1, "baseCost": 0,      "costMult": null, "ramCost": 1,  "maxLevel": 1 },
@@ -392,7 +392,7 @@ Notation : $n_{\text{id}}$ = niveau de l'amélioration `id`. Le palier (*milesto
     "upgradeCost":  "baseCost * Math.pow(costMult, level) * (1 - 0.02 * ci_pipeline)",
     "milestone":    "Math.pow(1.75, Math.floor(level / 25))",
     "cyclesPerSec": "(1 + 0.25 * jit) * (1 + 0.1 * data_read) * (1 + 0.1 * gpu_cluster) * (1 + dyson_sphere) / Math.pow(0.95, sleep)",
-    "gainPerCall":  "x * milestone(x) * (1 + 0.25 * mult) * (1 + 0.2 * Math.pow(commits, 0.65)) * eraGainFactor",
+    "gainPerCall":  "x * milestone(x) * (1 + 0.25 * mult) * (1 + 0.2 * Math.pow(unspentCommits + 0.5 * spentCommits, 0.56)) * eraGainFactor",
     "eraGainFactor":"momentum * pokeFactor * hitFactor * Math.pow(1.15, import_lib) * Math.pow(1.10, pull_request) * (1 + 0.5 * neural_net) * Math.pow(2, simulate)",
     "momentum":     "1 + Math.min(0.005 * secondsSinceLastPurchase, 0.10 * goto_loop)",
     "pokeFactor":   "1 + 0.05 * peek_poke * (ramMax - ramUsed)",
@@ -413,16 +413,17 @@ Notation : $n_{\text{id}}$ = niveau de l'amélioration `id`. Le palier (*milesto
     "mutationPositive": "0.5 + 0.5 * 0.1 * natural_select",
     "ramMax":       "eras[currentEra].baseRam + 2 * ram_expansion + 2 * dna_store",
     "bugChancePerSec": "Math.min(ramUsed / 1000 * (1 - 0.04 * try_catch) * (1 + 0.03 * import_lib), 1 / 15)",
-    "prestigeGain": "Math.floor(Math.cbrt(runMoneyEarned / 400) * (1 + 0.2 * commit_boost) * (1 + 0.01 * paradoxesPatched) * Math.pow(2, ngPlus))",
-    "releaseCostRule": "25 * Math.pow(unlockLifetimeCommits, 3), rounded",
-    "singularityCost": "1e25"
+    "prestigeGain": "Math.floor(Math.cbrt(runMoneyEarned / 2000) * (1 + 0.05 * commit_boost) * (1 + 0.01 * paradoxesPatched) * Math.pow(2, ngPlus))",
+    "releaseCostRule": "25 * Math.pow(unlockLifetimeCommits, 3), rounded, up to v5.0.0; tuned by simulation from v6.0.0",
+    "commitBonusSpentShare": 0.5,
+    "singularityCost": "3e24"
   }
 }
 ```
 
 ---
 
-## Partie 5 : Équilibrage des Améliorations et Niveaux (Durée estimée : 10 à 12 h)
+## Partie 5 : Équilibrage des Améliorations et Niveaux (Durée mesurée : ~10 h pour un joueur actif)
 
 ### 1. Répartition des 45 Améliorations
 * **39 Instructions de Code (Script)**, *réinitialisées à chaque Refactoring* :
@@ -455,7 +456,7 @@ Notation : $n_{\text{id}}$ = niveau de l'amélioration `id`. Le palier (*milesto
 ### 3. Résumé Chiffré
 * **Nombre total de niveaux achetables (hors infinis) :** **1 389 niveaux** cumulés (Ère 1 : 101, Ère 2 : 120, Ère 3 : 60, Ère 4 : 335, Ère 5 : 90, Ère 6 : 90, Ère 7 : 66, Ère 8 : 60, Ère 9 : 95, Ère 10 : 50, compétences Git : 322). Les plafonds de 250 (`var_mult`, `jit_compiler`) sont théoriques : leurs coûts exponentiels les rendent inatteignables.
 * **Paliers de maîtrise (*Milestones*) :** Tous les **25 niveaux** de `var_x`, un **bonus x1,75** automatique est accordé sur cette ligne de code. Les paliers x2 sur `var_mult` et `sleep_time` ont été retirés : ils faisaient croître le revenu plus vite que les coûts.
-* **Objectif (à valider par simulation) :** Ère 1 ~10 min, Ères 2 à 6 ~45 min chacune, Ères 7 à 10 ~1 h 30 à 2 h chacune, soit 10 à 12 h jusqu'à la Singularité pour un joueur actif. Les mesures du simulateur (`npm run sim`) portent encore sur la version à 4 ères.
+* **Mesuré au simulateur** (`npm run sim -- all 30 --eras`, graine 42, joueur actif) : Ères 1 à 10 en 4 min, 2 min, 10 min, 21 min, 1 h 27, 1 h 58, 1 h 43, 1 h 22, 1 h 40 et 1 h 15, soit 10 h 04 jusqu'à la Singularité. Joueur occasionnel : 13 h 53 ; inactif : 18 h 06 ; speedrunner : 8 h 22.
 
 ---
 
@@ -466,8 +467,8 @@ Notation : $n_{\text{id}}$ = niveau de l'amélioration `id`. Le palier (*milesto
 | Nombre d'ères | 10 ères : Terminal, Micro 8-bit, Web 1.0, Dark IDE, Open Source, Cloud, IA Générative, Quantique, Code Organique, Singularité. L'artboard reste à compléter (7 écrans). |
 | Renumérotation | Dark IDE : Ère 2 → 4 ; Cloud : Ère 3 → 6 ; Quantique : Ère 4 → 8. `aiOptimizer()` passe en Ère 7 (IA). |
 | Seuils d'ères | 3 / 10 / 50 / 250 / 1 500 / 10 000 / 75 000 / 600 000 / 5 000 000 Commits **gagnés au total** débloquent les releases `v1.0.0` à `v9.0.0` ; l'ère ne change qu'à la livraison. |
-| Prix des releases | 25 x seuil³ $, arrondi : 700 $ / 25 k$ / 3 M$ / 400 M$ / 85 Md$ / 25 000 Md$ / 10¹⁶ $ / 5 x 10¹⁸ $ / 3 x 10²¹ $. |
-| Commits | +20 % x (Commits **non dépensés**)^0,65 : dépenser dans l'arbre Git est un arbitrage. |
+| Prix des releases | 25 x seuil³ $, arrondi, jusqu'à `v5.0.0` : 700 $ / 25 k$ / 3 M$ / 400 M$ / 85 Md$. Ensuite réglés au simulateur (audit du 2026-12-19) : 2 500 Md$ / 10¹⁵ $ / 2 x 10¹⁷ $ / 6 x 10¹⁹ $. |
+| Commits | +20 % x (Commits non dépensés + 0,5 x dépensés)^0,56 : dépenser dans l'arbre Git est un arbitrage (les Commits dépensés comptent pour moitié). |
 | `quantum_sup` | Le x1 000 fixe remplace le carré (X²), qui faisait exploser l'économie. `grover` l'augmente de +500 par niveau. |
 | Héritage de Code | Renommé `code_legacy` (ex-`starting_ram`), plafonné à 5 niveaux (50 %). |
 | JIT | +25 %/niveau, additif. |
@@ -479,7 +480,8 @@ Notation : $n_{\text{id}}$ = niveau de l'amélioration `id`. Le palier (*milesto
 | Formule de coût | $C_{\text{base}} \times \text{mult}^n$ avec le multiplicateur propre à chaque amélioration, réduit par `ci_pipeline`. |
 | Exemple de critique | `gain *= 10` sur le cycle, au lieu de `money *= 5` sur le solde total. |
 | Équilibrage (v3) | Mesuré au simulateur : paliers x1,75 sur `var_x` seul, `sleep_time` x0,95, bonus de Commits +20 % x Commits^0,65, Refactoring en racine cubique (diviseur 400), coûts de l'Ère 4 (ex-Ère 2) et multiplicateurs relevés. Les instructions déplacées gardent ces multiplicateurs. |
-| Fin du jeu | La Singularité, dernière release : `git tag v10.0.0 && print("Hello, World")`, 10²⁵ $ en Ère 10. Écran de fin, jeu libre, Grand Refactoring optionnel (New Game+, Commits x2). |
-| Durée | 10 à 12 h pour un joueur actif (objectif, à valider par simulation). |
+| Fin du jeu | La Singularité, dernière release : `git tag v10.0.0 && print("Hello, World")`, 3 x 10²⁴ $ en Ère 10. Écran de fin, jeu libre, Grand Refactoring optionnel (New Game+, Commits x2). |
+| Durée | Mesurée au simulateur : 10 h 04 pour un joueur actif (occasionnel 13 h 53, inactif 18 h 06, speedrunner 8 h 22). |
+| Audit d'équilibrage (2026-12-19) | Prix des releases réglés au simulateur à partir de `v6.0.0` (2 500 Md$ à 6 x 10¹⁹ $, Singularité 3 x 10²⁴ $) ; diviseur du Refactoring 2 000 ; bonus de Commits en exposant 0,56, Commits dépensés comptés pour moitié ; Optimisation Git +5 % par niveau ; `404 Not Found` épargne aussi `let x` ; coûts de base des instructions relevés ou abaissés selon l'ère. |
 | Version du jeu | `vMAJEUR.MINEUR.PATCH`, cosmétique : releases livrées, Refactorings depuis la dernière release, bugs patchés dans la partie en cours. Ne recule jamais ; le New Game+ ajoute 11 au MAJEUR. |
 | Langage du code | Réglage esthétique, deux langages par ère, cumulatifs, « Auto » par défaut (langage natif de l'ère). |

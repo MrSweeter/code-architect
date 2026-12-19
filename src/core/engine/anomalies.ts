@@ -18,10 +18,12 @@ import { currentVersion, earnCommits, formatVersion } from './release';
 
 /**
  * Instructions a 404 can disable: installed ones, except those that would stop the game
- * (run(), while(true)) or take back RAM and constants already spent (dna_store, rewrite_const).
+ * (run(), while(true), and let x, the base gain every other factor multiplies) or take back RAM and
+ * constants already spent (dna_store, rewrite_const).
  */
 const NEVER_DISABLED: ReadonlySet<UpgradeId> = new Set<UpgradeId>([
     'manual_run',
+    'var_x',
     'while_loop',
     'dna_store',
     'rewrite_const',

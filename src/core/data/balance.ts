@@ -8,8 +8,16 @@ export const BALANCE = {
     milestoneVarX: 1.5,
     sleepFactor: 0.985,
     multPerLevel: 0.1,
-    /** Income bonus = coefficient x commits^exponent: a linear bonus snowballed into billions of Commits. */
-    commitBonusExponent: 0.65,
+    /**
+     * Income bonus = coefficient x commits^exponent: a linear bonus snowballed into billions of Commits.
+     * 0.56 rather than 0.65 slows the late eras, where Commits count in millions, and barely the first ones.
+     */
+    commitBonusExponent: 0.56,
+    /**
+     * Share of the spent Commits that still counts in the income bonus. At 0, every skill bought cost
+     * more income than it gave past the first hours, so spending a tenth of the Commits beat spending half.
+     */
+    commitBonusSpentShare: 0.5,
     critChancePerLevel: 0.02,
     critMultPerCacheLevel: 0.5,
     quantumChancePerLevel: 0.0002,
@@ -19,8 +27,10 @@ export const BALANCE = {
     cloudWorkerPerLevel: 0.02,
     legacyKeepPerLevel: 0.1,
     ramPerExpansion: 2,
-    commitBoostPerLevel: 0.2,
-    prestigeMoneyDivisor: 400,
+    /** Git Optimization: +5% Commits per level; at +20% its 50 levels cut the late eras' Commit phases to minutes. */
+    commitBoostPerLevel: 0.05,
+    /** Money per Commit scale: 2000 rather than 400 lengthens every Commit phase, so eras end on Commits, not on a long run. */
+    prestigeMoneyDivisor: 2000,
     /** Cube root rather than the square root of the design doc: each era needs 10x the Commits, so 1000x the money. */
     prestigeExponent: 1 / 3,
     bugChancePerRamSlot: 1 / 1000,
@@ -73,8 +83,8 @@ export const BALANCE = {
     simulateGainFactor: 1.4,
     paradoxCommitBonus: 0.01,
     ngPlusCommitFactor: 2,
-    /** The final release, `git tag v10.0.0 && print("Hello, World")`: about 200x the Era 10 threshold money. */
-    singularityCost: 1e25,
+    /** The final release, `git tag v10.0.0 && print("Hello, World")`: 50 000x the v9.0.0 release. */
+    singularityCost: 3e24,
     offlineMaxSeconds: 8 * 3600,
     /** Above this many cycles in one tick, gains use the expected value instead of one roll per cycle. */
     maxRolledCyclesPerTick: 32,
