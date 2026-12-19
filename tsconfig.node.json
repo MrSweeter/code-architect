@@ -3,12 +3,12 @@
         "target": "ES2022",
         "module": "ESNext",
         "moduleResolution": "bundler",
-        "lib": ["ES2022"],
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
         "strict": true,
         "noUncheckedIndexedAccess": true,
         "verbatimModuleSyntax": true,
         "skipLibCheck": true,
         "types": ["node"]
     },
-    "include": ["vite.config.ts", "src/sim/**/*.ts", "src/core/**/*.ts"]
+    "include": ["vite.config.ts", "scripts/**/*.ts", "src/sim/**/*.ts", "src/core/**/*.ts"]
 }

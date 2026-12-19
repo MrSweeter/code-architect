@@ -1,0 +1,439 @@
+/**
+ * Plays the real game UI from a fresh start to the ending with the simulator's `active` bot decisions,
+ * time driven by Playwright's fake clock. Usage: `npm run play:ui -- [--until-era=N] [--out=dir]`.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { chromium, type Page } from 'playwright';
+import { createServer } from 'vite';
+import { UPGRADES } from '../src/core/data/upgrades';
+import { collectingContext } from '../src/core/engine/context';
+import { refactor } from '../src/core/engine/prestige';
+import { createSeededRng } from '../src/core/rng';
+import { deserializeState } from '../src/core/save/save';
+import type { GameState } from '../src/core/types';
+import { REWRITE_IDS, SKILL_IDS, UPGRADE_IDS, type UpgradeId } from '../src/core/types';
+import { PROFILES, savingForGoal, shipGoals, shouldRefactor, spendCommits, spendMoney } from '../src/sim/policy';
+
+const SAVE_KEY = 'architecte-du-code/save';
+const OUT = process.argv.find((a) => a.startsWith('--out='))?.slice(6) ?? '/tmp/ui-play';
+const UNTIL = Number(process.argv.find((a) => a.startsWith('--until-era='))?.slice(12) ?? 99);
+const T0 = 1_800_000_000_000;
+const policy = PROFILES.active;
+mkdirSync(OUT, { recursive: true });
+
+const logLines: string[] = [];
+function log(message: string): void {
+    const line = `[${new Date().toISOString().slice(11, 19)}] ${message}`;
+    logLines.push(line);
+    console.log(line);
+}
+const hms = (s: number) =>
+    `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')} min ${String(Math.floor(s % 60)).padStart(2, '0')} s`;
+
+type Action =
+    | { t: 'buy'; era: number; k: number; id: string }
+    | { t: 'skill'; k: number; id: string }
+    | { t: 'refactor' }
+    | { t: 'rewrite'; k: number }
+    | { t: 'ship' };
+
+/** Replays one bot visit on a clone of the real state to learn which clicks to make. */
+function plan(state: GameState, rng: () => number): Action[] {
+    const ctx = collectingContext(rng);
+    const actions: Action[] = [];
+    const flush = () => {
+        for (const e of ctx.events) {
+            if (e.type === 'purchase') {
+                if ((SKILL_IDS as readonly string[]).includes(e.target)) {
+                    actions.push({ t: 'skill', k: (SKILL_IDS as readonly string[]).indexOf(e.target), id: e.target });
+                } else {
+                    const id = e.target as UpgradeId;
+                    const era = UPGRADES[id].era;
+                    const k = UPGRADE_IDS.filter((u) => u !== 'manual_run' && UPGRADES[u].era === era).indexOf(id);
+                    actions.push({ t: 'buy', era, k, id });
+                }
+            } else if (e.type === 'refactor') {
+                actions.push({ t: 'refactor' });
+            } else if (e.type === 'released' || e.type === 'singularity') {
+                actions.push({ t: 'ship' });
+            } else if (e.type === 'rewrite') {
+                actions.push({ t: 'rewrite', k: REWRITE_IDS.indexOf(e.constant) });
+            }
+        }
+        ctx.events.length = 0;
+    };
+    shipGoals(state, ctx);
+    flush();
+    if (!savingForGoal(state)) {
+        spendMoney(state, ctx);
+        if (shouldRefactor(state, policy)) {
+            refactor(state, ctx);
+            spendCommits(state, ctx, policy);
+            spendMoney(state, ctx);
+        }
+        flush();
+        shipGoals(state, ctx);
+        flush();
+    }
+    return actions;
+}
+
+/** Clicks the actions in the page; returns how many could not be done. */
+async function perform(page: Page, actions: Action[]): Promise<number> {
+    return page.evaluate(async (acts) => {
+        const settle = async () => {
+            for (let i = 0; i < 4; i++) {
+                await Promise.resolve();
+            }
+        };
+        const tabs = [...document.querySelectorAll<HTMLButtonElement>('div.tabs button.tab')];
+        const current = () => tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
+        const go = async (i: number) => {
+            if (current() !== i) {
+                tabs[i]?.click();
+                await settle();
+            }
+        };
+        let failed = 0;
+        for (const a of acts) {
+            if (a.t === 'buy') {
+                await go(0);
+                const ul = document.querySelector<HTMLElement>(`#shop-era-${a.era}`);
+                if (ul?.hidden) {
+                    ul.parentElement?.querySelector<HTMLButtonElement>('button.shop-era-toggle')?.click();
+                    await settle();
+                }
+                const btn = ul?.children[a.k]?.querySelector<HTMLButtonElement>('button.upgrade-button');
+                if (!btn || btn.disabled) {
+                    failed++;
+                } else {
+                    btn.click();
+                }
+            } else if (a.t === 'skill') {
+                await go(1);
+                const btn = document
+                    .querySelectorAll('ul.skill-list > li')
+                    [a.k]?.querySelector<HTMLButtonElement>('button.skill-button');
+                if (!btn || btn.disabled) {
+                    failed++;
+                } else {
+                    btn.click();
+                }
+            } else if (a.t === 'refactor') {
+                await go(1);
+                document.querySelector<HTMLButtonElement>('section.refactor button.btn-primary')?.click();
+                await settle();
+                const ok = document.querySelector<HTMLButtonElement>('section.refactor .button-row button.btn-primary');
+                if (!ok) {
+                    failed++;
+                } else {
+                    ok.click();
+                }
+            } else if (a.t === 'rewrite') {
+                await go(0);
+                const btn = document
+                    .querySelectorAll('section.rewrite-card li.rewrite-row')
+                    [a.k]?.querySelector<HTMLButtonElement>('button');
+                if (!btn || btn.disabled) {
+                    failed++;
+                } else {
+                    btn.click();
+                }
+            }
+            await settle();
+        }
+        return failed;
+    }, actions);
+}
+
+async function main(): Promise<void> {
+    const started = Date.now();
+    const server = await createServer({ server: { port: 5199, strictPort: false }, logLevel: 'error' });
+    await server.listen();
+    const url = `${server.resolvedUrls?.local[0] ?? 'http://localhost:5199/'}?design=classic`;
+    log(`dev server ${url}`);
+    const browser = await chromium.launch({ channel: 'chrome' });
+    const errors: string[] = [];
+    const watch = (page: Page, tag: string) => {
+        page.on('console', (m) => {
+            if (m.type() === 'error') {
+                errors.push(`[${tag}] console: ${m.text()}`);
+            }
+        });
+        page.on('pageerror', (e) => errors.push(`[${tag}] pageerror: ${e.message}`));
+    };
+    const options = { viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' as const, locale: 'en-US' };
+    const shim = 'window.__name = (fn) => fn;';
+    const context = await browser.newContext(options);
+    await context.addInitScript(shim);
+    const page = await context.newPage();
+    watch(page, 'main');
+    await page.clock.install({ time: T0 });
+    await page.goto(url);
+    await page.waitForSelector('button.code-run');
+    await page.clock.pauseAt(T0 + 500);
+
+    const shot = async (name: string) => {
+        const path = `${OUT}/${name}.png`;
+        await page.screenshot({ path });
+        return path;
+    };
+    const readState = async (): Promise<GameState> => {
+        const json = await page.evaluate((key) => {
+            window.dispatchEvent(new Event('pagehide'));
+            return localStorage.getItem(key);
+        }, SAVE_KEY);
+        return deserializeState(json as string, T0);
+    };
+
+    const rng = createSeededRng(7);
+    let gameTime = 0;
+    let clickDebt = 0;
+    let anomaliesPatched = 0;
+    let anomalyAges: Record<string, number[]> = {};
+    let refactors = 0;
+    let releases = 0;
+    let failedClicks = 0;
+    let mismatches = 0;
+    let era = 1;
+    const eraTimes: Record<number, number> = { 1: 0 };
+    const pricing: Record<string, string> = {};
+    let nextLog = 0;
+
+    const openingCapture = async (newEra: number) => {
+        eraTimes[newEra] = gameTime;
+        await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('div.tabs button.tab')[0]?.click());
+        const rows = await page.evaluate((n) => {
+            const ul = document.querySelector(`#shop-era-${n}`);
+            return [...(ul?.children ?? [])].map((li) => ({
+                signature: li.querySelector('.upgrade-signature')?.textContent ?? '',
+                level: li.querySelector('.upgrade-level')?.textContent ?? '',
+                cost: li.querySelector('.upgrade-cost')?.textContent ?? '',
+                status: li.querySelector('.upgrade-status')?.textContent ?? '',
+                cls: li.className,
+            }));
+        }, newEra);
+        const names = UPGRADE_IDS.filter((u) => u !== 'manual_run' && UPGRADES[u].era === newEra);
+        rows.forEach((r, i) => {
+            pricing[`era${newEra}:${names[i]}`] = r.cost || r.status;
+        });
+        log(
+            `ERA ${newEra} opens at ${hms(gameTime)}; rows: ${rows.map((r, i) => `${names[i]}=${r.cost || r.status}`).join(', ')}`,
+        );
+        const path = await shot(`era-${String(newEra).padStart(2, '0')}-opening`);
+        log(`  screenshot ${path}`);
+    };
+
+    let ended = false;
+    while (!ended) {
+        const chunk = gameTime < 600 ? 1 : gameTime < 3600 ? 2 : 5;
+        await page.clock.fastForward(chunk * 1000);
+        gameTime += chunk;
+        clickDebt += policy.clicksPerSecond * chunk;
+        const runs = Math.floor(clickDebt);
+        clickDebt -= runs;
+        await page.evaluate((n) => {
+            const btn = document.querySelector<HTMLButtonElement>('button.code-run');
+            for (let i = 0; i < n; i++) {
+                btn?.click();
+            }
+        }, runs);
+
+        // Live anomalies are not saved, so their age is tracked from the DOM, chunk after chunk.
+        const labels = await page.evaluate(() =>
+            [...document.querySelectorAll('section.console ul.anomalies li > button.anomaly')].map(
+                (b) =>
+                    `${b.querySelector('.anomaly-label')?.textContent}|${b.querySelector('.anomaly-penalty')?.textContent}`,
+            ),
+        );
+        const seen = new Map<string, number>();
+        const ages: Record<string, number[]> = {};
+        const due: number[] = [];
+        labels.forEach((label, i) => {
+            const k = seen.get(label) ?? 0;
+            seen.set(label, k + 1);
+            const n = (anomalyAges[label]?.[k] ?? 0) + 1;
+            ages[label] = [...(ages[label] ?? []), n];
+            if ((n - 1) * chunk >= (policy.patchDelay ?? Number.POSITIVE_INFINITY)) {
+                due.push(i);
+            }
+        });
+        anomalyAges = ages;
+        due.reverse();
+        if (due.length > 0) {
+            const clicked = await page.evaluate(async (indices) => {
+                let n = 0;
+                for (const i of indices) {
+                    const btn = document.querySelectorAll<HTMLButtonElement>(
+                        'section.console ul.anomalies li > button.anomaly',
+                    )[i];
+                    if (btn) {
+                        btn.click();
+                        n++;
+                    }
+                    for (let j = 0; j < 4; j++) {
+                        await Promise.resolve();
+                    }
+                }
+                return n;
+            }, due);
+            anomaliesPatched += clicked;
+            anomalyAges = {};
+        }
+        const state = await readState();
+
+        const clone = deserializeState(JSON.stringify(state), T0);
+        const actions = plan(clone, rng);
+        let batch: Action[] = [];
+        const flushBatch = async () => {
+            if (batch.length > 0) {
+                failedClicks += await perform(page, batch);
+                batch = [];
+            }
+        };
+        for (const action of actions) {
+            if (action.t === 'refactor') {
+                refactors++;
+            }
+            if (action.t !== 'ship') {
+                batch.push(action);
+                continue;
+            }
+            await flushBatch();
+            await page.evaluate(async () => {
+                document.querySelectorAll<HTMLButtonElement>('div.tabs button.tab')[0]?.click();
+                for (let j = 0; j < 4; j++) {
+                    await Promise.resolve();
+                }
+                document.querySelector<HTMLButtonElement>('section.card.goal button.btn-primary')?.click();
+                for (let j = 0; j < 4; j++) {
+                    await Promise.resolve();
+                }
+            });
+            releases++;
+            const after = await readState();
+            const celebrating = await page.locator('div.celebration').count();
+            if (after.singularityAt !== null) {
+                log(`ENDING reached at ${hms(gameTime)} (save play time ${hms(after.singularityAt)})`);
+                const path = await shot('ending-celebration');
+                log(`  screenshot ${path}`);
+                eraTimes[11] = gameTime;
+                ended = true;
+            }
+            if (celebrating) {
+                await page.evaluate(() =>
+                    document.querySelector<HTMLButtonElement>('.celebration-panel > button.btn-primary')?.click(),
+                );
+            }
+            if (after.era !== era) {
+                era = after.era;
+                await openingCapture(era);
+            }
+            if (ended || era >= UNTIL) {
+                ended = true;
+                break;
+            }
+        }
+        if (ended) {
+            break;
+        }
+        await flushBatch();
+
+        if (actions.length > 0) {
+            const real = await readState();
+            const same = (a: GameState, b: GameState) =>
+                JSON.stringify(a.upgrades) === JSON.stringify(b.upgrades) &&
+                JSON.stringify(a.skills) === JSON.stringify(b.skills) &&
+                a.refactorCount === b.refactorCount &&
+                a.era === b.era;
+            if (!same(real, clone)) {
+                mismatches++;
+                if (mismatches <= 5) {
+                    log(`MISMATCH at ${hms(gameTime)} planned ${actions.length} actions; era ${real.era}/${clone.era}`);
+                }
+            }
+        }
+        if (gameTime >= nextLog) {
+            nextLog = gameTime + 900;
+            log(
+                `t=${hms(gameTime)} era ${era} refactors ${refactors} patched ${anomaliesPatched} wall ${((Date.now() - started) / 1000).toFixed(0)}s`,
+            );
+        }
+        if (gameTime > 14 * 3600) {
+            log('ABORT: over 14 h of game time');
+            break;
+        }
+    }
+
+    // Check 3 and offline setup, at the ending (or the stop era).
+    await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('div.tabs button.tab')[1]?.click());
+    await page.waitForSelector('ul.skill-list');
+    const offlineText = await page
+        .locator('ul.skill-list > li')
+        .nth(SKILL_IDS.indexOf('offline_calc'))
+        .locator('.skill-description')
+        .textContent();
+    log(`CHECK3 offline_calc description (en): "${offlineText}"`);
+    log(`  screenshot ${await shot('git-tab-en')}`);
+    const finalState = await readState();
+    log(
+        `offline_calc level ${finalState.skills.offline_calc}, offlineIncomePerSec ${finalState.offlineIncomePerSec}, lastSavedAt ${finalState.lastSavedAt}`,
+    );
+    const expected = finalState.offlineIncomePerSec * 0.25 * 7200;
+    const stored = await context.storageState();
+    await page.close();
+
+    // Check 5: reopen 2 h later.
+    const context2 = await browser.newContext({ ...options, storageState: stored });
+    await context2.addInitScript(shim);
+    const page2 = await context2.newPage();
+    watch(page2, 'offline');
+    await page2.clock.install({ time: finalState.lastSavedAt + 7_200_000 });
+    await page2.goto(url);
+    await page2.waitForSelector('button.code-run');
+    await page2.clock.pauseAt(finalState.lastSavedAt + 7_200_000 + 500);
+    const offlineLog = await page2.locator('li.log-success').allTextContents();
+    log(
+        `CHECK5 offline log lines: ${JSON.stringify(offlineLog)}; expected amount 0.25 x ${finalState.offlineIncomePerSec} x 7200 = ${expected}`,
+    );
+    log(
+        `  screenshot ${await page2.screenshot({ path: `${OUT}/offline-catchup.png` }).then(() => `${OUT}/offline-catchup.png`)}`,
+    );
+
+    // Check 6: French.
+    await page2.locator('div.tabs button.tab').nth(2).click();
+    await page2.locator('label.field select').first().selectOption('fr');
+    await page2.locator('div.tabs button.tab').nth(1).click();
+    await page2.waitForSelector('ul.skill-list');
+    const frText = await page2
+        .locator('ul.skill-list > li')
+        .nth(SKILL_IDS.indexOf('offline_calc'))
+        .locator('.skill-description')
+        .textContent();
+    log(`CHECK6 offline_calc description (fr): "${frText}"`);
+    await page2.screenshot({ path: `${OUT}/git-tab-fr.png` });
+    log(`  screenshot ${OUT}/git-tab-fr.png`);
+
+    const distinct = [...new Set(errors)];
+    log(`CHECK7 console/page errors: ${errors.length} total, ${distinct.length} distinct`);
+    for (const e of distinct) {
+        log(`  ${e}`);
+    }
+    log(
+        `SUMMARY era times: ${Object.entries(eraTimes)
+            .map(([e, t]) => `${e}:${hms(t)}`)
+            .join(' | ')}`,
+    );
+    log(
+        `refactors ${refactors}, ship clicks ${releases}, anomalies patched ${anomaliesPatched}, failed clicks ${failedClicks}, plan mismatches ${mismatches}, wall ${((Date.now() - started) / 1000).toFixed(0)}s`,
+    );
+    log(`pricing: ${JSON.stringify(pricing)}`);
+    writeFileSync(`${OUT}/run.log`, logLines.join('\n'));
+    await browser.close();
+    await server.close();
+}
+
+main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+});
