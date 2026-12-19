@@ -41,6 +41,8 @@ describe('formatDuration', () => {
         [45, '45 s'],
         [125, '2 min 05 s'],
         [3900, '1 h 05 min'],
+        [8 * 3600, '8 h'],
+        [7200 + 59, '2 h'],
     ])('%i s -> %s', (seconds, text) => {
         expect(formatDuration(seconds)).toBe(text);
     });

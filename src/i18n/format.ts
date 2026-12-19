@@ -81,7 +81,8 @@ export function formatDuration(totalSeconds: number): string {
     const rest = seconds % 60;
     const pad = (value: number) => String(value).padStart(2, '0');
     if (hours > 0) {
-        return `${hours} h ${pad(minutes)} min`;
+        // "8 h", not "8 h 00 min": round durations read better in the skill texts and the log.
+        return minutes > 0 ? `${hours} h ${pad(minutes)} min` : `${hours} h`;
     }
     if (minutes > 0) {
         return `${minutes} min ${pad(rest)} s`;
