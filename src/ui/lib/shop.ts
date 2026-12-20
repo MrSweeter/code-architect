@@ -17,6 +17,7 @@ import { CODE_LANGUAGES } from './code/languages';
 import { signatureLine } from './code/render';
 import { skillDescriptionParams, upgradeDescriptionParams } from './descriptions';
 import type { Formatter } from './formatter';
+import { upgradeKey } from './shortcuts';
 
 export type RowStatus = 'ready' | PurchaseFailure;
 
@@ -36,15 +37,21 @@ export interface UpgradeRow {
     notFound: boolean;
 }
 
-/** The instructions of one era in the shop. */
+/** The instructions of one era in the shop, or the unlimited ones pinned above every era. */
 export interface ShopGroup {
-    era: EraId;
+    /** `null` for the pinned group, which belongs to no era. */
+    era: EraId | null;
     rows: UpgradeRow[];
-    /** The era being played, the locked teaser of the next one, or an earlier era. */
-    kind: 'current' | 'next' | 'past';
-    /** Earlier eras fold away so the new instructions stay on top; the player can open them. */
+    /** The unlimited instructions on top, the era being played, the locked teaser of the next one, or an earlier era. */
+    kind: 'always' | 'current' | 'next' | 'past';
+    /** Every instruction of the era is maxed; never true for the pinned group, which has no cap. */
+    completed: boolean;
+    /** Completed earlier eras fold away so the new instructions stay on top; the player can flip any of them. */
     collapsed: boolean;
 }
+
+/** The player's fold choice per era (`true` = open); eras without one follow `completed`. */
+export type EraFolds = Partial<Record<EraId, boolean>>;
 
 export interface SkillRow {
     id: SkillId;
@@ -167,30 +174,47 @@ export function skillRows(state: GameState, fmt: Formatter): SkillRow[] {
 }
 
 /**
- * The shop by era: the era being played first, then the next era's teaser, then earlier eras from the
- * newest, folded unless the player opened them. With 39 instructions a flat list buried the new ones.
+ * The shop by era: the unlimited instructions (`let x`) pinned on top, as they matter in every era and
+ * would keep their era from ever completing; then the era being played, the next era's teaser, and
+ * earlier eras from the newest. An earlier era stays open until completed, so unfinished instructions
+ * are not forgotten; the player's own choice wins. With 39 instructions a flat list buried the new ones.
  */
 export function shopGroups(
     state: GameState,
     fmt: Formatter,
     language: CodeLanguageId,
-    openEras: readonly EraId[] = [],
+    folds: EraFolds = {},
 ): ShopGroup[] {
     const era = currentEra(state);
+    const always: UpgradeRow[] = [];
     const byEra = new Map<EraId, UpgradeRow[]>();
     for (const row of upgradeRows(state, fmt, language)) {
-        byEra.set(row.era, [...(byEra.get(row.era) ?? []), row]);
-    }
-    const groups: ShopGroup[] = [];
-    for (const [groupEra, rows] of byEra) {
-        const kind = groupEra === era ? 'current' : groupEra > era ? 'next' : 'past';
-        groups.push({ era: groupEra, rows, kind, collapsed: kind === 'past' && !openEras.includes(groupEra) });
+        if (UPGRADES[row.id].maxLevel === null) {
+            always.push(row);
+        } else {
+            byEra.set(row.era, [...(byEra.get(row.era) ?? []), row]);
+        }
     }
     const rank = { current: 0, next: 1, past: 2 } as const;
-    return groups.sort((a, b) => rank[a.kind] - rank[b.kind] || b.era - a.era);
+    const eras = [...byEra]
+        .map(([groupEra, rows]) => {
+            const kind = groupEra === era ? 'current' : groupEra > era ? 'next' : 'past';
+            const completed = rows.every((row) => row.status === 'maxed');
+            const collapsed = kind === 'past' && !(folds[groupEra] ?? !completed);
+            return { era: groupEra, rows, kind, completed, collapsed } as const;
+        })
+        .sort((a, b) => rank[a.kind] - rank[b.kind] || b.era - a.era);
+    const pinned: ShopGroup[] =
+        always.length > 0 ? [{ era: null, rows: always, kind: 'always', completed: false, collapsed: false }] : [];
+    return [...pinned, ...eras];
 }
 
-/** Rows the player can see, in screen order: number keys 1-9 buy these. */
-export function visibleRows(groups: readonly ShopGroup[]): UpgradeRow[] {
-    return groups.flatMap((group) => (group.collapsed ? [] : group.rows));
+/**
+ * Rows the number keys 1-4 buy: the current era's instructions, in their order. A key never moves
+ * within an era: maxed rows keep theirs, and earlier eras get none, as folding or maxing them would
+ * shift the numbers. Instructions with a letter of their own (`UPGRADE_KEYS`) take no number.
+ */
+export function shortcutRows(groups: readonly ShopGroup[]): UpgradeRow[] {
+    const current = groups.find((group) => group.kind === 'current');
+    return (current?.rows ?? []).filter((row) => upgradeKey(row.id) === null);
 }

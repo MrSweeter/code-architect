@@ -13,8 +13,8 @@
         row: UpgradeRow;
         fmt: Formatter;
         highlight?: boolean;
-        /** Number key that buys this row, shown where the design wants keyboard hints. */
-        shortcut?: number | null;
+        /** Key that buys this row, shown where the design wants keyboard hints. */
+        shortcut?: string | null;
         onbuy: (id: UpgradeId) => void;
     } = $props();
 
@@ -28,7 +28,7 @@
         type="button"
         class="upgrade-button"
         {disabled}
-        aria-keyshortcuts={shortcut?.toString()}
+        aria-keyshortcuts={shortcut ?? undefined}
         onclick={() => onbuy(row.id)}
     >
         <span class="upgrade-head">

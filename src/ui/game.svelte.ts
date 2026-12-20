@@ -17,7 +17,7 @@ import { type CodeLanguageSetting, isCodeLanguageSetting, resolveLanguage } from
 import { createFormatter, type Formatter } from './lib/formatter';
 import type { Celebration } from './lib/goal';
 import { type LogDraft, type LogEntry, languagesUnlockedLog, logForEvent } from './lib/log';
-import { shopGroups, visibleRows } from './lib/shop';
+import { type EraFolds, type ShopGroup, shopGroups, shortcutRows } from './lib/shop';
 import type { ShortcutAction, ShortcutTab } from './lib/shortcuts';
 import type { SoundCue, SoundPlayer } from './sound';
 import { type KeyValueStore, STORAGE_KEYS } from './storage';
@@ -67,8 +67,8 @@ export class GameController {
     /** Only quantum hits flash and shake the screen; a lucky cycle just shows its floater. */
     flash: 'quantum' | null = $state(null);
     highlight: UpgradeId | null = $state(null);
-    /** Earlier eras the player unfolded in the shop. */
-    openEras: EraId[] = $state([]);
+    /** Eras the player opened or closed in the shop; the others follow their completion. */
+    eraFolds: EraFolds = $state({});
     soundOn = $state(false);
     keyHintsOn = $state(true);
     /** What the player picked in the settings; `auto` follows the era. */
@@ -197,9 +197,14 @@ export class GameController {
     }
 
     toggleEra(era: EraId): void {
-        this.openEras = this.openEras.includes(era)
-            ? this.openEras.filter((id) => id !== era)
-            : [...this.openEras, era];
+        const group = this.#shopGroups().find((candidate) => candidate.era === era);
+        if (group) {
+            this.eraFolds = { ...this.eraFolds, [era]: group.collapsed };
+        }
+    }
+
+    #shopGroups(): ShopGroup[] {
+        return shopGroups(this.state, this.fmt, this.language, this.eraFolds);
     }
 
     pickRewrite(id: RewriteId): void {
@@ -211,7 +216,7 @@ export class GameController {
         if (grandRefactor(this.state, this.#ctx)) {
             this.log = [];
             this.celebration = null;
-            this.openEras = [];
+            this.eraFolds = {};
             this.save();
         }
     }
@@ -227,12 +232,15 @@ export class GameController {
                 this.run(at?.x, at?.y);
                 break;
             case 'buy': {
-                const row = visibleRows(shopGroups(this.state, this.fmt, this.language, this.openEras))[action.index];
+                const row = shortcutRows(this.#shopGroups())[action.index];
                 if (row) {
                     this.buy(row.id);
                 }
                 break;
             }
+            case 'buyUpgrade':
+                this.buy(action.id);
+                break;
             case 'patch': {
                 const oldest = this.state.anomalies[0];
                 if (oldest) {

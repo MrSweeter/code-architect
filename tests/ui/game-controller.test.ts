@@ -60,13 +60,17 @@ describe('GameController', () => {
         expect(storage.getItem(STORAGE_KEYS.locale)).toBeNull();
     });
 
-    it('plays from the keyboard: run, buy the n-th shop row, patch, switch panel', () => {
+    it('plays from the keyboard: run, buy the n-th shop row or a lettered one, patch, switch panel', () => {
         const game = new GameController(options());
         game.shortcut({ type: 'run' });
         expect(game.state.money).toBe(1);
         game.state.money = 30;
-        game.shortcut({ type: 'buy', index: 1 });
+        game.shortcut({ type: 'buy', index: 0 });
         expect(game.state.upgrades.while_loop).toBe(1);
+        game.state.money = 1000;
+        const x = game.state.upgrades.var_x;
+        game.shortcut({ type: 'buyUpgrade', id: 'var_x' });
+        expect(game.state.upgrades.var_x).toBe(x + 1);
         game.state.anomalies.push({
             uid: 7,
             kind: 'mem_leak',
