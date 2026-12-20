@@ -16,6 +16,7 @@
     } from '../../core/formulas';
     import type { GameState } from '../../core/types';
     import type { Formatter } from '../lib/formatter';
+    import { visitorEffect, visitorTip } from '../lib/status';
     import Meter from './primitives/Meter.svelte';
 
     let { state, fmt }: { state: GameState; fmt: Formatter } = $props();
@@ -58,10 +59,11 @@
         >
     </div>
     {#if era >= 3}
-        <div class="stat stat-visitors">
+        <div class="stat stat-visitors" title={visitorTip(fmt)}>
             <span class="stat-label">{fmt.t('status.visitors')}</span>
             <span class="stat-value">{fmt.number(state.visitors)}</span>
             <span class="stat-sub">{fmt.t('status.perSecond', { value: fmt.number(visitorsPerSecond(state)) })}</span>
+            <span class="stat-sub">{visitorEffect(state, fmt)}</span>
         </div>
     {/if}
     {#if era >= 5}

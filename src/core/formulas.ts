@@ -190,9 +190,13 @@ export function milestoneMultiplier(currentLevel: number, factor: number, every:
     return factor ** Math.floor(currentLevel / every);
 }
 
+/** Milestone bonus of `x`: x1.5 every 25 levels (fewer with the rewrite). */
+export function varXBoost(state: GameState): number {
+    return milestoneMultiplier(level(state, 'var_x'), BALANCE.milestoneVarX, rewriteValue(state, 'milestone_every'));
+}
+
 export function baseGain(state: GameState): number {
-    const x = level(state, 'var_x');
-    return x * milestoneMultiplier(x, BALANCE.milestoneVarX, rewriteValue(state, 'milestone_every'));
+    return level(state, 'var_x') * varXBoost(state);
 }
 
 export function gainMultiplier(state: GameState): number {

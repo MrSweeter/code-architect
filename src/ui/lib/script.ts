@@ -13,6 +13,7 @@ import {
     ramUsed,
     sleepMs,
     threadFactor,
+    varXBoost,
 } from '../../core/formulas';
 import { type CodeLanguageId, type GameState, UPGRADE_IDS, type UpgradeId } from '../../core/types';
 import { blank, CALLS, type Construct, call, comment, type Value, variable } from './code/constructs';
@@ -41,6 +42,11 @@ function chance(value: number): number {
 
 function trim(value: number, digits = 2): string {
     return String(Number(value.toFixed(digits)));
+}
+
+/** A product of factors, or the first factor alone. */
+function gainProduct([first, ...rest]: [Value, ...Value[]]): Value {
+    return rest.length > 0 ? { times: [first, ...rest] } : first;
 }
 
 /** Arguments a call takes in the script, from the instruction's level and effect. */
@@ -80,6 +86,10 @@ export function scriptConstructs(state: GameState, fmt: Formatter): Construct[] 
         out.push({ kind: 'import', pkg: 'open_lib', upgrade: 'import_lib' });
     }
     out.push({ kind: 'declaration', name: 'x', value: state.upgrades.var_x, upgrade: 'var_x' });
+    const boost = varXBoost(state);
+    if (boost > 1) {
+        out.push({ kind: 'declaration', name: 'boost', value: Number(trim(boost)), upgrade: 'var_x' });
+    }
     if (has('var_mult')) {
         out.push({
             kind: 'declaration',
@@ -110,7 +120,11 @@ export function scriptConstructs(state: GameState, fmt: Formatter): Construct[] 
         {
             kind: 'declaration',
             name: 'gain',
-            value: has('var_mult') ? { times: [variable('x'), variable('mult')] } : variable('x'),
+            value: gainProduct([
+                variable('x'),
+                ...(boost > 1 ? [variable('boost')] : []),
+                ...(has('var_mult') ? [variable('mult')] : []),
+            ]),
         },
     ];
     if (has('if_crit')) {
