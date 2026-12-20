@@ -120,6 +120,7 @@
 [data-design="desk"][data-era="6"] .area-console,
 [data-design="desk"][data-era="6"] .area-panel {
     padding: 8px;
+    --panel-bg: #0b1222;
     background: #0b1222;
     border: 12px solid #202226;
     border-radius: 10px;

@@ -61,6 +61,45 @@ export function upgradeCost(state: GameState, id: UpgradeId): number {
     return levelCost(def.baseCost, def.costMult, state.upgrades[id]) * (1 - costReduction(state));
 }
 
+/** Price of the next `count` levels of an instruction, bought at once: the sum of each level's cost. */
+export function upgradeBatchCost(state: GameState, id: UpgradeId, count: number): number {
+    if (count <= 1) {
+        return count === 1 ? upgradeCost(state, id) : 0;
+    }
+    const def = UPGRADES[id];
+    const ratio = def.costMult ?? 1;
+    const first = upgradeCost(state, id);
+    return ratio === 1 ? first * count : (first * (ratio ** count - 1)) / (ratio - 1);
+}
+
+/** Levels an instruction can still take: unlimited ones never run out. */
+export function upgradeLevelsLeft(state: GameState, id: UpgradeId): number {
+    const max = UPGRADES[id].maxLevel;
+    return max === null ? Number.POSITIVE_INFINITY : Math.max(0, max - state.upgrades[id]);
+}
+
+/** Most levels of an instruction its currency pays for right now, capped by the levels it has left. */
+export function affordableLevels(state: GameState, id: UpgradeId): number {
+    const def = UPGRADES[id];
+    const funds = state[def.currency];
+    const first = upgradeCost(state, id);
+    const left = upgradeLevelsLeft(state, id);
+    if (left === 0 || funds < first) {
+        return 0;
+    }
+    const ratio = def.costMult ?? 1;
+    const estimate = ratio === 1 ? funds / first : Math.log(1 + (funds * (ratio - 1)) / first) / Math.log(ratio);
+    // The closed form drifts by a level near exact prices; the batch cost has the last word.
+    let count = Math.min(left, Math.max(1, Math.floor(estimate)));
+    while (count > 1 && upgradeBatchCost(state, id, count) > funds) {
+        count -= 1;
+    }
+    while (count < left && upgradeBatchCost(state, id, count + 1) <= funds) {
+        count += 1;
+    }
+    return count;
+}
+
 export function skillCost(state: GameState, id: SkillId): number {
     const def = SKILLS[id];
     return Math.ceil(levelCost(def.baseCost, def.costMult, state.skills[id]));

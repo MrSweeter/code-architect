@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buySkill, buyUpgrade } from '../../src/core/engine/purchase';
+import { buySkill, buyUpgrade, upgradeCount } from '../../src/core/engine/purchase';
+import { upgradeBatchCost } from '../../src/core/formulas';
 import { makeContext, makeState } from '../helpers';
 
 describe('buyUpgrade', () => {
@@ -40,6 +41,45 @@ describe('buyUpgrade', () => {
             ok: false,
             reason: 'funds',
         });
+    });
+
+    it('buys a batch at once: one payment, one event, the final level', () => {
+        const priced = makeState({ upgrades: { var_x: 4 } });
+        const cost = upgradeBatchCost(priced, 'var_x', 10);
+        const state = makeState({ upgrades: { var_x: 4 }, patch: { money: cost + 1 } });
+        const ctx = makeContext();
+        expect(buyUpgrade(state, 'var_x', ctx, false, 10)).toEqual({ ok: true, level: 14 });
+        expect(state.money).toBeCloseTo(1, 6);
+        expect(ctx.events).toEqual([{ type: 'purchase', target: 'var_x', level: 14, auto: false }]);
+    });
+
+    it('refuses a batch it cannot pay in full', () => {
+        const cost = upgradeBatchCost(makeState(), 'var_x', 10);
+        const state = makeState({ patch: { money: cost * 0.99 } });
+        expect(buyUpgrade(state, 'var_x', makeContext(), false, 10)).toEqual({ ok: false, reason: 'funds' });
+        expect(state.upgrades.var_x).toBe(1);
+    });
+
+    it('caps a batch at the levels left', () => {
+        const state = makeState({ upgrades: { sleep_time: 97 }, patch: { money: 1e99 } });
+        expect(upgradeCount(state, 'sleep_time', 10)).toBe(3);
+        expect(upgradeCount(state, 'sleep_time', 'max')).toBe(3);
+        expect(buyUpgrade(state, 'sleep_time', makeContext(), false, 100)).toEqual({ ok: true, level: 100 });
+    });
+
+    it('installs one level at a time, whatever the amount', () => {
+        const state = makeState({ patch: { money: 1e99 } });
+        expect(state.upgrades.sleep_time).toBe(0);
+        expect(upgradeCount(state, 'sleep_time', 10)).toBe(1);
+        expect(upgradeCount(state, 'sleep_time', 'max')).toBe(1);
+    });
+
+    it('counts max as the affordable levels, at least one', () => {
+        const priced = makeState({ upgrades: { var_x: 2 } });
+        const state = makeState({ upgrades: { var_x: 2 }, patch: { money: upgradeBatchCost(priced, 'var_x', 6) } });
+        expect(upgradeCount(state, 'var_x', 'max')).toBe(6);
+        expect(upgradeCount(makeState({ patch: { money: 0 } }), 'var_x', 'max')).toBe(1);
+        expect(upgradeCount(state, 'var_x', 100)).toBe(100);
     });
 
     it('pays qubitGate with Qubits', () => {

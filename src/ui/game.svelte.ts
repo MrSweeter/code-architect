@@ -3,7 +3,7 @@ import { patchAnomaly } from '../core/engine/anomalies';
 import type { EngineContext } from '../core/engine/context';
 import { applyOfflineProgress, recordSessionAverage } from '../core/engine/offline';
 import { refactor } from '../core/engine/prestige';
-import { buySkill, buyUpgrade } from '../core/engine/purchase';
+import { buySkill, buyUpgrade, upgradeCount } from '../core/engine/purchase';
 import { currentVersion, formatVersion, grandRefactor, reachSingularity, shipRelease } from '../core/engine/release';
 import { applyRewrite } from '../core/engine/rewrite';
 import { manualRun, tick } from '../core/engine/tick';
@@ -11,7 +11,18 @@ import { currentEra } from '../core/formulas';
 import { defaultRng } from '../core/rng';
 import { deserializeState, exportSave, importSave, SaveError, serializeState } from '../core/save/save';
 import { createInitialState } from '../core/state';
-import type { CodeLanguageId, EraId, GameEvent, GameState, RewriteId, Rng, SkillId, UpgradeId } from '../core/types';
+import {
+    BUY_AMOUNTS,
+    type BuyAmount,
+    type CodeLanguageId,
+    type EraId,
+    type GameEvent,
+    type GameState,
+    type RewriteId,
+    type Rng,
+    type SkillId,
+    type UpgradeId,
+} from '../core/types';
 import { detectLocale, isLocale, type Locale } from '../i18n';
 import { type CodeLanguageSetting, isCodeLanguageSetting, resolveLanguage } from './lib/code/resolve';
 import { createFormatter, type Formatter } from './lib/formatter';
@@ -71,6 +82,8 @@ export class GameController {
     eraFolds: EraFolds = $state({});
     soundOn = $state(false);
     keyHintsOn = $state(true);
+    /** Levels one click or shortcut buys in the shop. */
+    buyAmount: BuyAmount = $state(1);
     /** What the player picked in the settings; `auto` follows the era. */
     codeLanguage: CodeLanguageSetting = $state('auto');
     /** Screen shown after shipping a release or reaching the Singularity, until the player closes it. */
@@ -105,6 +118,8 @@ export class GameController {
         this.#sound = options.sound;
         this.soundOn = this.#storage.getItem(STORAGE_KEYS.sound) === 'on';
         this.keyHintsOn = this.#storage.getItem(STORAGE_KEYS.keyHints) !== 'off';
+        const storedAmount = this.#storage.getItem(STORAGE_KEYS.buyAmount);
+        this.buyAmount = BUY_AMOUNTS.find((amount) => String(amount) === storedAmount) ?? 1;
         const storedLanguage = this.#storage.getItem(STORAGE_KEYS.codeLanguage);
         this.codeLanguage = isCodeLanguageSetting(storedLanguage) ? storedLanguage : 'auto';
         this.locale = options.locale ?? this.#storedLocale(options.languages ?? []);
@@ -168,7 +183,7 @@ export class GameController {
     }
 
     buy(id: UpgradeId): void {
-        if (buyUpgrade(this.state, id, this.#ctx).ok) {
+        if (buyUpgrade(this.state, id, this.#ctx, false, upgradeCount(this.state, id, this.buyAmount)).ok) {
             this.#pulse(id);
         }
     }
@@ -204,7 +219,7 @@ export class GameController {
     }
 
     #shopGroups(): ShopGroup[] {
-        return shopGroups(this.state, this.fmt, this.language, this.eraFolds);
+        return shopGroups(this.state, this.fmt, this.language, this.eraFolds, this.buyAmount);
     }
 
     pickRewrite(id: RewriteId): void {
@@ -279,6 +294,13 @@ export class GameController {
         }
         if (this.#persist) {
             this.#storage.setItem(STORAGE_KEYS.sound, on ? 'on' : 'off');
+        }
+    }
+
+    setBuyAmount(amount: BuyAmount): void {
+        this.buyAmount = amount;
+        if (this.#persist) {
+            this.#storage.setItem(STORAGE_KEYS.buyAmount, String(amount));
         }
     }
 

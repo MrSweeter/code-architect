@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../../src/core/data/balance';
 import { REWRITES } from '../../src/core/data/rewrites';
 import {
+    affordableLevels,
     anomalyChancePerSecond,
     bonusCommits,
     commitMultiplier,
@@ -18,7 +19,9 @@ import {
     ramMax,
     ramUsed,
     skillCost,
+    upgradeBatchCost,
     upgradeCost,
+    upgradeLevelsLeft,
 } from '../../src/core/formulas';
 import { makeState } from '../helpers';
 
@@ -30,6 +33,45 @@ describe('costs', () => {
 
     it('charges the base cost for one-shot purchases', () => {
         expect(upgradeCost(makeState(), 'while_loop')).toBe(25);
+    });
+
+    it('prices a batch as the sum of its levels, CI discount included', () => {
+        const sumOf = (base: ReturnType<typeof makeState>, id: 'var_x' | 'while_loop', count: number) => {
+            const state = structuredClone(base);
+            let total = 0;
+            for (let step = 0; step < count; step += 1) {
+                total += upgradeCost(state, id);
+                state.upgrades[id] += 1;
+            }
+            return total;
+        };
+        const plain = makeState({ upgrades: { var_x: 7 } });
+        expect(upgradeBatchCost(plain, 'var_x', 10)).toBeCloseTo(sumOf(plain, 'var_x', 10), 6);
+        expect(upgradeBatchCost(plain, 'var_x', 1)).toBe(upgradeCost(plain, 'var_x'));
+        const discounted = makeState({ upgrades: { var_x: 3, ci_pipeline: 4 } });
+        expect(upgradeBatchCost(discounted, 'var_x', 25)).toBeCloseTo(sumOf(discounted, 'var_x', 25), 6);
+        expect(upgradeBatchCost(makeState(), 'while_loop', 1)).toBe(25);
+    });
+
+    it('counts the levels left, unlimited for uncapped instructions', () => {
+        expect(upgradeLevelsLeft(makeState(), 'var_x')).toBe(Number.POSITIVE_INFINITY);
+        expect(upgradeLevelsLeft(makeState({ upgrades: { while_loop: 1 } }), 'while_loop')).toBe(0);
+    });
+
+    it('affords as many levels as the funds pay for, never one more, up to the cap', () => {
+        const base = makeState({ upgrades: { var_x: 5 } });
+        for (const count of [1, 2, 9, 10, 40]) {
+            const exact = upgradeBatchCost(base, 'var_x', count);
+            expect(affordableLevels({ ...base, money: exact }, 'var_x')).toBe(count);
+            expect(affordableLevels({ ...base, money: exact * (1 - 1e-12) }, 'var_x')).toBe(count - 1);
+        }
+        expect(affordableLevels(makeState({ patch: { money: 1e9 } }), 'while_loop')).toBe(1);
+        expect(affordableLevels(makeState({ upgrades: { while_loop: 1 }, patch: { money: 1e9 } }), 'while_loop')).toBe(
+            0,
+        );
+        expect(
+            affordableLevels(makeState({ upgrades: { sleep_time: 95 }, patch: { money: 1e99 } }), 'sleep_time'),
+        ).toBe(5);
     });
 
     it('rounds skill costs up to whole Commits', () => {

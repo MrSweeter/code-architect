@@ -14,6 +14,8 @@ export const STORAGE_KEYS = {
     design: 'code-architect/design',
     /** A UI preference like the locale: `auto` or a language id, never part of the save. */
     codeLanguage: 'code-architect/code-language',
+    /** Levels one click buys in the shop: `1`, `10`, `100` or `max`. */
+    buyAmount: 'code-architect/buy-amount',
 } as const;
 
 export function memoryStore(initial: Record<string, string> = {}): KeyValueStore {
