@@ -35,11 +35,46 @@ export function shortcutFor(input: KeyInput): ShortcutAction | null {
     return tab ? { type: 'tab', tab } : null;
 }
 
-export function describeTarget(target: EventTarget | null): Pick<KeyInput, 'typing' | 'interactive'> {
-    if (!(target instanceof HTMLElement)) {
-        return { typing: false, interactive: false };
+export interface FocusedElement {
+    tagName: string;
+    /** The `type` of an input; ignored for other tags. */
+    type?: string;
+    isContentEditable: boolean;
+}
+
+type TargetKind = Pick<KeyInput, 'typing' | 'interactive'>;
+
+const NOTHING: TargetKind = { typing: false, interactive: false };
+const TOGGLE_INPUTS = ['checkbox', 'radio', 'button', 'submit', 'reset'];
+
+/**
+ * Text fields always own their keys. Other controls only keep Space and Enter
+ * when reached with the keyboard: one focused by a mouse click would otherwise
+ * be pressed again by the next Space meant for run().
+ */
+export function describeElement(element: FocusedElement, focusedByPointer: boolean): TargetKind {
+    const { tagName, isContentEditable } = element;
+    const toggle = tagName === 'INPUT' && TOGGLE_INPUTS.includes((element.type ?? '').toLowerCase());
+    if (isContentEditable || tagName === 'TEXTAREA' || (tagName === 'INPUT' && !toggle)) {
+        return { typing: true, interactive: false };
     }
-    const typing = target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
-    const interactive = ['BUTTON', 'A', 'SUMMARY'].includes(target.tagName);
-    return { typing, interactive };
+    if (focusedByPointer) {
+        return NOTHING;
+    }
+    if (tagName === 'SELECT') {
+        // Letters jump to options.
+        return { typing: true, interactive: false };
+    }
+    return { typing: false, interactive: toggle || ['BUTTON', 'A', 'SUMMARY'].includes(tagName) };
+}
+
+export function describeTarget(target: EventTarget | null, focusedByPointer: boolean): TargetKind {
+    if (!(target instanceof HTMLElement)) {
+        return NOTHING;
+    }
+    const type = target instanceof HTMLInputElement ? target.type : undefined;
+    return describeElement(
+        { tagName: target.tagName, type, isContentEditable: target.isContentEditable },
+        focusedByPointer,
+    );
 }

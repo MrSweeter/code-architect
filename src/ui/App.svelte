@@ -36,7 +36,13 @@
         return { x: lineBox.left - screenBox.left + 40, y: lineBox.top - screenBox.top };
     }
 
+    /** The focused control was clicked rather than reached with Tab: Space and Enter stay game keys. */
+    let focusedByPointer = false;
+
     function onKeydown(event: KeyboardEvent) {
+        if (event.key === 'Tab') {
+            focusedByPointer = false;
+        }
         if (game.celebration) {
             // The celebration screen is modal: its focused button handles Space and Enter.
             if (event.key === 'Escape') {
@@ -48,12 +54,16 @@
             key: event.key,
             repeat: event.repeat,
             modifier: event.ctrlKey || event.metaKey || event.altKey,
-            ...describeTarget(event.target),
+            ...describeTarget(event.target, focusedByPointer),
         });
         if (!action) {
             return;
         }
         event.preventDefault();
+        if (action.type === 'run' && focusedByPointer && event.target instanceof HTMLElement) {
+            // Held-key repeats are not prevented: off the clicked control, they cannot press it on keyup.
+            event.target.blur();
+        }
         game.shortcut(action, action.type === 'run' ? runLinePosition() : undefined);
     }
 
@@ -61,6 +71,6 @@
     onDestroy(() => game.stop());
 </script>
 
-<svelte:window onkeydown={onKeydown} />
+<svelte:window onkeydown={onKeydown} onpointerdown={() => (focusedByPointer = true)} />
 
 <GameScreen {game} {design} ondesign={changeDesign} />
