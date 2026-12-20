@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type KeyInput, shortcutFor } from '../../src/ui/lib/shortcuts';
+import { describeElement, type KeyInput, shortcutFor } from '../../src/ui/lib/shortcuts';
 
 const press = (key: string, extra: Partial<KeyInput> = {}) =>
     shortcutFor({ key, repeat: false, modifier: false, typing: false, interactive: false, ...extra });
@@ -24,5 +24,33 @@ describe('shortcutFor', () => {
 
     it('ignores a held run key so it cannot autoclick', () => {
         expect(press(' ', { repeat: true })).toBeNull();
+    });
+});
+
+describe('describeElement', () => {
+    const button = { tagName: 'BUTTON', isContentEditable: false };
+    const checkbox = { tagName: 'INPUT', type: 'checkbox', isContentEditable: false };
+    const select = { tagName: 'SELECT', isContentEditable: false };
+    const text = { tagName: 'INPUT', type: 'text', isContentEditable: false };
+    const textarea = { tagName: 'TEXTAREA', isContentEditable: false };
+
+    it('gives Space back to the game on a clicked control', () => {
+        for (const element of [button, checkbox, select]) {
+            expect(describeElement(element, true)).toEqual({ typing: false, interactive: false });
+        }
+        expect(press(' ', describeElement(button, true))).toEqual({ type: 'run' });
+    });
+
+    it('lets a control reached with Tab keep its keys', () => {
+        expect(describeElement(button, false)).toEqual({ typing: false, interactive: true });
+        expect(describeElement(checkbox, false)).toEqual({ typing: false, interactive: true });
+        expect(describeElement(select, false)).toEqual({ typing: true, interactive: false });
+    });
+
+    it('always leaves text fields to typing', () => {
+        for (const element of [text, textarea, { tagName: 'DIV', isContentEditable: true }]) {
+            expect(describeElement(element, true).typing).toBe(true);
+            expect(describeElement(element, false).typing).toBe(true);
+        }
     });
 });
