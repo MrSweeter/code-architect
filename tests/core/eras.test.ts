@@ -263,7 +263,7 @@ describe('Era 10, Singularity', () => {
         expect(applyRewrite(state, 'base_delay', ctx)).toBe(false);
         expect(cyclesPerSecond(state)).toBe(4);
         expect(applyRewrite(state, 'crit_base', ctx)).toBe(true);
-        expect(critMultiplier(state)).toBe(15);
+        expect(critMultiplier(state)).toBe(150);
         expect(pendingRewrites(state)).toBe(0);
         expect(ctx.events.at(-1)).toEqual({ type: 'rewrite', constant: 'crit_base', tier: 1 });
         state.runMoneyEarned = BALANCE.prestigeMoneyDivisor;

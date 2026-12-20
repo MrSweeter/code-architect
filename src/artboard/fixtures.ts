@@ -244,7 +244,7 @@ export function fixtureEvents(era: EraId): GameEvent[] {
         { type: 'anomaly-spawned', anomaly: { ...sample, uid: 98, kind: 'syntax_err' } },
         { type: 'anomaly-patched', anomaly: sample, auto: false, version: `v${era - 1}.3.1` },
         { type: 'anomaly-expired', anomaly: { ...sample, uid: 97, kind: 'ddos_attack' } },
-        { type: 'crit', amount: 4200 * 10 ** era },
+        { type: 'crit', amount: 4200 * 10 ** era, manual: true },
         { type: 'offline', seconds: 5400, amount: 3.2e6 * 10 ** era },
         ...(era === LAST_ERA ? [{ type: 'singularity' as const, playSeconds: 39_600 }] : []),
     ];

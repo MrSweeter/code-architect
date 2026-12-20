@@ -18,7 +18,10 @@ import { languageName } from './code/resolve';
 import { anomalyDescriptionParams, anomalyReward } from './descriptions';
 import type { Formatter } from './formatter';
 
-export type LogTone = 'info' | 'success' | 'warn' | 'error' | 'crit';
+/**
+ * `bonus`: a lucky cycle or quantum hit, green like a gain rather than yellow like a warning.
+ */
+export type LogTone = 'info' | 'success' | 'bonus' | 'warn' | 'error' | 'crit';
 
 /** Console line; text is rendered on display so switching language re-translates the history. */
 export interface LogEntry {
@@ -75,9 +78,12 @@ export function languagesUnlockedLog(era: EraId): LogDraft {
 export function logForEvent(event: GameEvent, era: EraId): LogDraft | null {
     switch (event.type) {
         case 'crit':
-            return { tone: 'crit', render: (fmt) => fmt.t('console.crit', { amount: fmt.money(event.amount) }) };
+            return {
+                tone: 'bonus',
+                render: (fmt) => fmt.t(`console.crit.${era}`, { amount: fmt.money(event.amount) }),
+            };
         case 'quantum':
-            return { tone: 'crit', render: (fmt) => fmt.t('console.quantum', { amount: fmt.money(event.amount) }) };
+            return { tone: 'bonus', render: (fmt) => fmt.t('console.quantum', { amount: fmt.money(event.amount) }) };
         case 'purchase':
             return {
                 tone: event.auto ? 'info' : 'success',

@@ -15,11 +15,11 @@ describe('manualRun', () => {
         expect(ctx.events).toContainEqual({ type: 'cycle', amount: 3, manual: true });
     });
 
-    it('rolls criticals', () => {
+    it('rolls lucky cycles', () => {
         const state = makeState({ upgrades: { var_x: 2, if_crit: 50 } });
         const ctx = makeContext(sequenceRng(0, 0.99));
-        expect(manualRun(state, ctx)).toBe(20);
-        expect(ctx.events[0]).toEqual({ type: 'crit', amount: 20 });
+        expect(manualRun(state, ctx)).toBe(200);
+        expect(ctx.events[0]).toEqual({ type: 'crit', amount: 200, manual: true });
     });
 });
 

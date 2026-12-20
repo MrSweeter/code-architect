@@ -169,17 +169,12 @@
     animation: shake 0.25s linear;
 }
 
-.screen-flash-crit::after,
 .screen-flash-quantum::after {
     content: "";
     position: absolute;
     inset: 0;
     pointer-events: none;
     animation: flash 0.25s ease-out forwards;
-}
-
-.screen-flash-crit::after {
-    background: color-mix(in srgb, var(--crit) 18%, transparent);
 }
 
 .screen-flash-quantum::after {
@@ -248,7 +243,6 @@
         animation: none;
     }
 
-    .screen-flash-crit::after,
     .screen-flash-quantum::after {
         display: none;
     }

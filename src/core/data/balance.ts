@@ -18,8 +18,12 @@ export const BALANCE = {
      * more income than it gave past the first hours, so spending a tenth of the Commits beat spending half.
      */
     commitBonusSpentShare: 0.5,
-    critChancePerLevel: 0.02,
-    critMultPerCacheLevel: 0.5,
+    /**
+     * Lucky cycles ("criticals" in the code) roll once per cycle, and the loop runs dozens of cycles a second
+     * from Era 4: rare and big (2 % at most, x100) rather than frequent and small, for about the same average gain.
+     */
+    critChancePerLevel: 0.002,
+    critMultPerCacheLevel: 5,
     quantumChancePerLevel: 0.0002,
     quantumMult: 1000,
     jitPerLevel: 0.25,

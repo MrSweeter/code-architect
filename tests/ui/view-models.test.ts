@@ -52,7 +52,7 @@ describe('buildScript', () => {
         });
         const source = text(buildScript(state, en, 'c'));
         expect(source).toContain(`double mult = ${1 + BALANCE.multPerLevel * 2};`);
-        expect(source).toContain('double crit_chance = 0.1;');
+        expect(source).toContain('double luck = 0.01;');
         expect(source).toContain('if (setjmp(env) == 0) {');
         expect(source).toContain('        for (int i = 0; i < 3; i++) earn();');
         expect(source).toContain('} else { patch(e); }');

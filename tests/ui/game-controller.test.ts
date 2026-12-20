@@ -121,6 +121,50 @@ describe('GameController', () => {
         expect(game.state.singularityAt).not.toBeNull();
     });
 
+    it('shows a lucky click every 2 s at most, without flash or shake', () => {
+        let now = NOW;
+        const game = new GameController({
+            ...options(),
+            rng: sequenceRng(0),
+            now: () => now,
+            state: makeState({ upgrades: { var_x: 1, if_crit: 10 } }),
+        });
+        const critFloaters = () => game.floaters.filter((floater) => floater.tone === 'crit').length;
+        game.run();
+        game.run();
+        expect(game.state.stats.crits).toBe(2);
+        expect(critFloaters()).toBe(1);
+        expect(game.flash).toBeNull();
+        expect(game.shaking).toBe(false);
+        now += 2000;
+        game.run();
+        expect(critFloaters()).toBe(2);
+        expect(game.log.at(-1)?.render(game.fmt, game.language)).toBe('BONUS! +$100');
+    });
+
+    it("keeps the loop's lucky cycles silent", () => {
+        const game = new GameController({
+            ...options(),
+            rng: sequenceRng(0),
+            state: makeState({ upgrades: { var_x: 1, while_loop: 1, if_crit: 10 }, patch: { era: 4 } }),
+        });
+        game.advance(1);
+        expect(game.state.stats.crits).toBeGreaterThan(0);
+        expect(game.floaters.filter((floater) => floater.tone === 'crit')).toHaveLength(0);
+        expect(game.log.filter((entry) => entry.tone === 'bonus')).toHaveLength(0);
+    });
+
+    it('flashes and shakes the screen on a quantum hit', () => {
+        const game = new GameController({
+            ...options(),
+            rng: sequenceRng(0),
+            state: makeState({ upgrades: { var_x: 1, quantum_sup: 1 } }),
+        });
+        game.run();
+        expect(game.flash).toBe('quantum');
+        expect(game.shaking).toBe(true);
+    });
+
     it('logs purchases and a hard reset wipes everything', () => {
         const game = new GameController(options());
         game.state.money = 100;

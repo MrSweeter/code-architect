@@ -20,13 +20,13 @@ export function addMoney(state: GameState, amount: number): void {
     state.session.earned += amount;
 }
 
-/** Gain of one cycle with its own critical and quantum rolls; announces the rolls, earns nothing yet. */
-function rollCycle(state: GameState, ctx: EngineContext): number {
+/** Gain of one cycle with its own lucky-cycle and quantum rolls; announces the rolls, earns nothing yet. */
+function rollCycle(state: GameState, ctx: EngineContext, manual: boolean): number {
     let amount = gainPerCycle(state);
     if (ctx.rng() < critChance(state)) {
         amount *= critMultiplier(state);
         state.stats.crits += 1;
-        ctx.emit({ type: 'crit', amount });
+        ctx.emit({ type: 'crit', amount, manual });
     }
     if (ctx.rng() < quantumChance(state)) {
         amount *= quantumMultiplier(state);
@@ -38,7 +38,7 @@ function rollCycle(state: GameState, ctx: EngineContext): number {
 
 /** Runs one cycle with its own critical and quantum rolls, and returns the amount earned. */
 export function runOneCycle(state: GameState, ctx: EngineContext, manual: boolean): number {
-    const amount = rollCycle(state, ctx);
+    const amount = rollCycle(state, ctx, manual);
     addMoney(state, amount);
     ctx.emit({ type: 'cycle', amount, manual });
     return amount;
@@ -51,7 +51,7 @@ export function runOneCycle(state: GameState, ctx: EngineContext, manual: boolea
 export function runClick(state: GameState, ctx: EngineContext): number {
     const extraCycles = cyclesPerClick(state) - 1;
     const amount =
-        rollCycle(state, ctx) +
+        rollCycle(state, ctx, true) +
         gainPerCycle(state) * expectedRollMultiplier(state) * extraCycles +
         neuralLinkBonus(state);
     addMoney(state, amount);
@@ -78,7 +78,7 @@ export function runCycles(state: GameState, ctx: EngineContext, count: number): 
     addMoney(state, amount);
     const critOdds = 1 - (1 - critChance(state)) ** count;
     if (ctx.rng() < critOdds) {
-        ctx.emit({ type: 'crit', amount: gainPerCycle(state) * critMultiplier(state) });
+        ctx.emit({ type: 'crit', amount: gainPerCycle(state) * critMultiplier(state), manual: false });
     }
     const quantumOdds = 1 - (1 - quantumChance(state)) ** count;
     if (ctx.rng() < quantumOdds) {

@@ -87,8 +87,8 @@ const DETUNED_ERAS: ReadonlySet<EraId> = new Set<EraId>([8, 10]);
 const MIN_GAP: Record<SoundCue, number> = {
     click: 0.03,
     buy: 0.05,
-    crit: 0.2,
-    quantum: 0.4,
+    crit: 2,
+    quantum: 2,
     anomaly: 0.5,
     patch: 0.05,
     era: 1,

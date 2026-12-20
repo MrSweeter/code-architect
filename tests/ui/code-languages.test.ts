@@ -128,7 +128,7 @@ describe('plan samples', () => {
 
     it('C', () => {
         expect(lineOf('c', 'int x')).toBe('int x = 1;');
-        expect(lineOf('c', 'randf()')).toContain('if (randf() < crit_chance) gain *= 10;');
+        expect(lineOf('c', 'randf()')).toContain('if (randf() < luck) gain *= 100;');
         expect(source(buildScript(makeState({ upgrades: { while_loop: 1 } }), en, 'c'))).toContain('while (1) {');
         expect(helloWorld(CODE_LANGUAGES.c, 'en')).toBe('printf("Hello, World\\n");');
         expect(runLine(CODE_LANGUAGES.c, 'en')).toBe('run();');
@@ -154,7 +154,7 @@ describe('plan samples', () => {
         expect(source(buildScript(makeState({ upgrades: { while_loop: 1 } }), en, 'python'))).toContain(
             `    time.sleep(${sleepMs(makeState({ upgrades: { while_loop: 1 } })) / 1000})`,
         );
-        expect(lineOf('python', 'random()')).toBe('if random() < crit_chance: gain *= 10');
+        expect(lineOf('python', 'random()')).toBe('if random() < luck: gain *= 100');
         expect(helloWorld(CODE_LANGUAGES.python, 'en')).toBe('print("Hello, World")');
     });
 
@@ -181,7 +181,7 @@ describe('plan samples', () => {
 
     it('QASM rotates a qubit for a chance', () => {
         const lines = source(buildScript(makeState({ upgrades: { if_crit: 1 }, patch: { era: 4 } }), en, 'qasm'));
-        expect(lines).toContain('    if (measure q) gain *= 10;');
+        expect(lines).toContain('    if (measure q) gain *= 100;');
     });
 
     it('Lisp and Helix', () => {
