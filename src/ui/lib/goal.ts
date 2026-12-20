@@ -18,6 +18,8 @@ export interface GoalCard {
     cost: number;
     progressLabel: string;
     ready: boolean;
+    /** Ready but for a critical anomaly: nothing ships while production is down. */
+    held: boolean;
 }
 
 export function goalCard(state: GameState, fmt: Formatter, language: CodeLanguageId): GoalCard | null {
@@ -40,6 +42,7 @@ export function goalCard(state: GameState, fmt: Formatter, language: CodeLanguag
             command: `git tag ${version} && deploy --prod`,
             ...progress(next.releaseCost),
             ready: blocker === null,
+            held: blocker === 'critical',
         };
     }
     const blocker = singularityBlocker(state);
@@ -53,6 +56,7 @@ export function goalCard(state: GameState, fmt: Formatter, language: CodeLanguag
         command: endingCommand(releaseVersion(LAST_ERA, state.ngPlus), language, fmt.locale),
         ...progress(BALANCE.singularityCost),
         ready: blocker === null,
+        held: blocker === 'critical',
     };
 }
 

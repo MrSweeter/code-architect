@@ -151,6 +151,8 @@
             <dd>{fmt.number(stats.crits)}</dd>
             <dt>{fmt.t('settings.patched')}</dt>
             <dd>{fmt.number(stats.anomaliesPatched)}</dd>
+            <dt>{fmt.t('settings.incidents')}</dt>
+            <dd>{fmt.number(stats.incidents)}</dd>
         </dl>
     </section>
 
@@ -162,7 +164,15 @@
                 <Button variant="ghost" onclick={() => (confirmingReset = false)}>{fmt.t('common.cancel')}</Button>
             </div>
         {:else}
-            <Button variant="danger" onclick={() => (confirmingReset = true)}>{fmt.t('settings.reset')}</Button>
+            <div class="button-row">
+                <Button variant="danger" onclick={() => (confirmingReset = true)}>{fmt.t('settings.reset')}</Button>
+                <Button
+                    variant="danger"
+                    disabled={game.state.critical !== null}
+                    title={fmt.t('settings.incidentHint')}
+                    onclick={() => game.triggerIncident()}>{fmt.t('settings.incident')}</Button
+                >
+            </div>
         {/if}
     </section>
 </div>

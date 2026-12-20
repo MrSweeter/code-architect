@@ -16,6 +16,13 @@ export interface Policy {
     shopEvery: number;
     /** Seconds before an anomaly is patched by hand; `null` never patches. */
     patchDelay: number | null;
+    /**
+     * Seconds before the bot starts the incident fix of a critical anomaly, then one step per second;
+     * `null` fixes it at its next shop visit.
+     */
+    incidentFixDelay: number | null;
+    /** Clicks only while visiting: all the clicks of a visit period come in one burst, idle in between. */
+    clicksAtVisits?: boolean;
     /** Share of the Commits the bot may spend after a Refactoring (0 hoards them all). */
     commitSpendShare: number;
     /** Refactor once the gain reaches this share of the lifetime Commits (1 = doubling). */
@@ -35,6 +42,7 @@ export const PROFILES = {
         clicksPerSecond: 10,
         shopEvery: 1,
         patchDelay: 1,
+        incidentFixDelay: 1,
         commitSpendShare: 0.3,
         refactorRatio: 0.5,
         maxRunSeconds: 10 * 60,
@@ -44,6 +52,7 @@ export const PROFILES = {
         clicksPerSecond: 5,
         shopEvery: 1,
         patchDelay: 2,
+        incidentFixDelay: 2,
         commitSpendShare: 0.5,
         refactorRatio: 1,
         maxRunSeconds: 20 * 60,
@@ -53,6 +62,7 @@ export const PROFILES = {
         clicksPerSecond: 2,
         shopEvery: 30,
         patchDelay: 8,
+        incidentFixDelay: 8,
         commitSpendShare: 0.5,
         refactorRatio: 1,
         maxRunSeconds: 30 * 60,
@@ -62,6 +72,8 @@ export const PROFILES = {
         clicksPerSecond: 1,
         shopEvery: 120,
         patchDelay: null,
+        incidentFixDelay: null,
+        clicksAtVisits: true,
         commitSpendShare: 0.5,
         refactorRatio: 2,
         maxRunSeconds: 60 * 60,
@@ -72,6 +84,7 @@ export const PROFILES = {
         clicksPerSecond: 5,
         shopEvery: 1,
         patchDelay: 2,
+        incidentFixDelay: 2,
         commitSpendShare: 0.25,
         refactorRatio: 1,
         maxRunSeconds: 20 * 60,
@@ -81,6 +94,7 @@ export const PROFILES = {
         clicksPerSecond: 5,
         shopEvery: 1,
         patchDelay: 2,
+        incidentFixDelay: 2,
         commitSpendShare: 0,
         refactorRatio: 1,
         maxRunSeconds: 20 * 60,
@@ -90,6 +104,7 @@ export const PROFILES = {
         clicksPerSecond: 5,
         shopEvery: 1,
         patchDelay: 2,
+        incidentFixDelay: 2,
         commitSpendShare: 1,
         refactorRatio: 1,
         maxRunSeconds: 20 * 60,
@@ -100,6 +115,7 @@ export const PROFILES = {
         clicksPerSecond: 3,
         shopEvery: 5,
         patchDelay: 4,
+        incidentFixDelay: 4,
         commitSpendShare: 0.5,
         refactorRatio: 1,
         maxRunSeconds: 20 * 60,
@@ -111,6 +127,8 @@ export const PROFILES = {
         clicksPerSecond: 0.5,
         shopEvery: 600,
         patchDelay: null,
+        incidentFixDelay: null,
+        clicksAtVisits: true,
         commitSpendShare: 0.5,
         refactorRatio: 2,
         maxRunSeconds: 90 * 60,
@@ -121,6 +139,7 @@ export const PROFILES = {
         clicksPerSecond: 5,
         shopEvery: 1,
         patchDelay: 2,
+        incidentFixDelay: 2,
         commitSpendShare: 0.5,
         refactorRatio: 4,
         maxRunSeconds: 2 * 3600,

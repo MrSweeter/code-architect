@@ -1,6 +1,7 @@
 import { BALANCE } from '../core/data/balance';
 import { patchAnomaly } from '../core/engine/anomalies';
 import type { EngineContext } from '../core/engine/context';
+import { incidentFixStep, spawnCritical } from '../core/engine/criticals';
 import { applyOfflineProgress, recordSessionAverage } from '../core/engine/offline';
 import { refactor } from '../core/engine/prestige';
 import { buySkill, buyUpgrade, upgradeCount } from '../core/engine/purchase';
@@ -196,6 +197,13 @@ export class GameController {
         patchAnomaly(this.state, uid, this.#ctx);
     }
 
+    /** One step of the incident fix of a critical anomaly; the last one brings production back. */
+    fixIncident(): void {
+        if (incidentFixStep(this.state, this.#ctx) && !this.state.critical) {
+            this.save();
+        }
+    }
+
     refactor(): number {
         const gained = refactor(this.state, this.#ctx);
         if (gained > 0) {
@@ -257,6 +265,11 @@ export class GameController {
                 this.buy(action.id);
                 break;
             case 'patch': {
+                // A critical anomaly comes first: nothing else matters while production is down.
+                if (this.state.critical) {
+                    this.fixIncident();
+                    break;
+                }
                 const oldest = this.state.anomalies[0];
                 if (oldest) {
                     this.patch(oldest.uid);
@@ -341,6 +354,13 @@ export class GameController {
         return true;
     }
 
+    /** Starts the era's critical anomaly now, from the settings: a drill of the incident fix. */
+    triggerIncident(): void {
+        if (!this.state.critical) {
+            spawnCritical(this.state, this.#ctx, true);
+        }
+    }
+
     hardReset(): void {
         this.state = createInitialState(this.#now());
         this.log = [];
@@ -383,6 +403,12 @@ export class GameController {
         }
         if (event.type === 'singularity') {
             this.celebration = { kind: 'singularity', version: formatVersion(currentVersion(this.state)) };
+        }
+        if (event.type === 'critical-spawned') {
+            this.shaking = true;
+            setTimeout(() => {
+                this.shaking = false;
+            }, SHAKE_MS);
         }
         if (event.type === 'cycle' && event.manual) {
             this.addFloater(this.fmt.money(event.amount), 'gain');
@@ -477,6 +503,12 @@ function cueFor(event: GameEvent): SoundCue | null {
             return 'singularity';
         case 'rewrite':
             return 'buy';
+        case 'critical-spawned':
+            return 'incident';
+        case 'incident-fix-step':
+            return 'fixStep';
+        case 'critical-fixed':
+            return 'fixed';
         case 'replicated':
         case 'anomaly-expired':
         case 'release-unlocked':

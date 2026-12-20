@@ -65,6 +65,8 @@
     class="screen"
     class:screen-shake={game.shaking}
     class:glitch={paradox}
+    class:incident={game.state.critical !== null}
+    data-incident={game.state.critical?.kind}
     class:screen-flash-quantum={game.flash === 'quantum'}
     data-design={design}
     data-era={era}
@@ -79,18 +81,23 @@
         <section class="area-console">
             <ConsolePanel
                 anomalies={game.state.anomalies}
+                critical={game.state.critical}
                 log={game.log}
                 time={game.state.time}
                 {era}
                 {fmt}
                 language={game.language}
                 onpatch={(uid) => game.patch(uid)}
+                onfix={() => game.fixIncident()}
             />
         </section>
         <aside class="area-panel">
             <Tabs {tabs} active={game.tab} onselect={(tab) => game.setTab(tab)} label={fmt.t('app.title')} />
             <div class="panel-body">
                 {#if game.tab === 'shop'}
+                    {#if game.state.critical}
+                        <p class="incident-notice">{fmt.t('incident.shopNotice')}</p>
+                    {/if}
                     {#if goal}
                         <GoalCard {goal} {fmt} onship={() => game.ship()} />
                     {/if}

@@ -78,6 +78,21 @@ export const ANOMALY_KINDS = [
 ] as const;
 export type AnomalyKind = (typeof ANOMALY_KINDS)[number];
 
+/** One critical anomaly per era, in era order: it stops production until the player fixes it by hand. */
+export const CRITICAL_KINDS = [
+    'segfault',
+    'out_of_memory',
+    'y2k',
+    'kernel_panic',
+    'supply_chain',
+    'region_down',
+    'rogue_model',
+    'decoherence',
+    'autoimmune',
+    'entropy',
+] as const;
+export type CriticalKind = (typeof CRITICAL_KINDS)[number];
+
 export type Currency = 'money' | 'qubits' | 'stars';
 
 /** Game constants that `edit(gameData)` (rewrite_const) can improve, two tiers each. */
@@ -169,6 +184,27 @@ export interface ActiveAnomaly {
     levelDelta?: number;
 }
 
+export interface CriticalDef {
+    kind: CriticalKind;
+    era: EraId;
+    consoleLabel: string;
+    /** Commands of the incident fix, one per click. */
+    steps: readonly string[];
+}
+
+/** The critical anomaly under way: every instruction stops until the incident fix is done. */
+export interface ActiveCritical {
+    kind: CriticalKind;
+    /** Incident number, counted over the whole game (`stats.incidents`). */
+    number: number;
+    /** Run clock when it struck. */
+    spawnedAt: number;
+    /** Fix steps done so far. */
+    step: number;
+    /** Income per second just before it struck, for the estimated loss. */
+    incomeBefore: number;
+}
+
 export type BuffKind = 'overclock' | 'bookmark' | 'training_data';
 
 export interface ActiveBuff {
@@ -182,6 +218,8 @@ export interface GameStats {
     quantumHits: number;
     anomaliesPatched: number;
     playSeconds: number;
+    /** Critical anomalies that struck, fixed or not. */
+    incidents: number;
 }
 
 export interface GameState {
@@ -220,6 +258,12 @@ export interface GameState {
     ngPlus: number;
     anomalies: ActiveAnomaly[];
     nextAnomalyUid: number;
+    /** The critical anomaly under way, if any. Saved: a reload must not skip the fix. */
+    critical: ActiveCritical | null;
+    /** Last era whose guaranteed critical anomaly struck (0: none yet). */
+    criticalEra: EraId | 0;
+    /** Run clock of the player's last action: critical anomalies grow likelier the longer nobody plays. */
+    lastActionAt: number;
     buffs: ActiveBuff[];
     session: { earned: number; seconds: number };
     offlineIncomePerSec: number;
@@ -240,6 +284,17 @@ export type GameEvent =
     | { type: 'anomaly-spawned'; anomaly: ActiveAnomaly }
     | { type: 'anomaly-expired'; anomaly: ActiveAnomaly }
     | { type: 'anomaly-patched'; anomaly: ActiveAnomaly; auto: boolean; version: string }
+    | { type: 'critical-spawned'; critical: ActiveCritical }
+    | { type: 'incident-fix-step'; critical: ActiveCritical }
+    | {
+          type: 'critical-fixed';
+          critical: ActiveCritical;
+          /** Seconds production stayed down. */
+          downtime: number;
+          /** Income the downtime cost, at the rate before the incident. */
+          lost: number;
+          version: string;
+      }
     | { type: 'release-unlocked'; era: EraId; version: string }
     | { type: 'released'; era: EraId; version: string }
     | { type: 'refactor'; commits: number; version: string }

@@ -4,6 +4,7 @@
     import { type DesignId, isDesignId } from './designs';
     import { GameController } from './game.svelte';
     import { describeTarget, shortcutFor } from './lib/shortcuts';
+    import { tabInfo } from './lib/tab';
     import { WebAudioPlayer } from './sound';
     import { browserStore, STORAGE_KEYS } from './storage';
 
@@ -14,9 +15,17 @@
     const game = new GameController({ storage, languages: navigator.languages, sound: new WebAudioPlayer() });
     let design: DesignId = $state(isDesignId(requested) ? requested : 'classic');
 
+    const faviconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    /** Resolved against the page's own favicon URL, so it follows the relative build base. */
+    const faviconBase = faviconLink?.href ?? location.href;
+
     $effect(() => {
         document.documentElement.lang = game.locale;
-        document.title = game.fmt.t('app.title');
+        const tab = tabInfo(game.state, game.fmt);
+        document.title = tab.title;
+        if (faviconLink) {
+            faviconLink.href = new URL(tab.favicon, faviconBase).href;
+        }
     });
 
     function changeDesign(id: DesignId) {

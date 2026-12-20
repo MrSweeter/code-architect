@@ -48,6 +48,7 @@
 
     const games = ERA_IDS.map((era) => fixtureController(era, 'en'));
     const screens = ERA_IDS.map((era) => fixtureController(era, 'en'));
+    const incidentScreens = ERA_IDS.map((era) => fixtureController(era, 'en', true));
     const shownEras = $derived(eraFilter === 'all' ? ERA_IDS : ERA_IDS.filter((era) => era === eraFilter));
 
     const COLOR_TOKENS = [
@@ -353,6 +354,31 @@
                         <div class="frame">
                             {#if screens[era - 1]}
                                 <GameScreen game={screens[era - 1] as (typeof screens)[number]} {design} />
+                            {/if}
+                        </div>
+                    </div>
+                </figure>
+            {/each}
+        </div>
+    </section>
+    {/if}
+
+    {#if shows('critical-incident')}
+    <section class="artboard-section" id="critical-incident">
+        <h2><a href="?only=critical-incident">Critical incident</a></h2>
+        <p class="artboard-note">
+            Each era's critical anomaly, down for 42 s with half of the incident fix done: red theme, stopped
+            script, paused shop, the incident card pinned in the console and the last incident's report in the log.
+            Live: P or the card's button runs the next fix step.
+        </p>
+        <div class="frames">
+            {#each shownEras as era (era)}
+                <figure class="frame-figure">
+                    <figcaption>Era {era} - {incidentScreens[era - 1]?.state.critical?.kind}</figcaption>
+                    <div class="frame-viewport">
+                        <div class="frame">
+                            {#if incidentScreens[era - 1]}
+                                <GameScreen game={incidentScreens[era - 1] as (typeof incidentScreens)[number]} {design} />
                             {/if}
                         </div>
                     </div>

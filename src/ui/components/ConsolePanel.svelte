@@ -1,26 +1,31 @@
 <script lang="ts">
     import { anomalyLabel } from '../../core/data/anomalies';
-    import type { ActiveAnomaly, CodeLanguageId, EraId } from '../../core/types';
+    import type { ActiveAnomaly, ActiveCritical, CodeLanguageId, EraId } from '../../core/types';
     import { anomalyReward } from '../lib/descriptions';
     import type { Formatter } from '../lib/formatter';
     import { anomalyPenalty, type LogEntry } from '../lib/log';
+    import IncidentCard from './IncidentCard.svelte';
 
     let {
         anomalies,
+        critical = null,
         log,
         time,
         era,
         fmt,
         language,
         onpatch,
+        onfix = () => {},
     }: {
         anomalies: ActiveAnomaly[];
+        critical?: ActiveCritical | null;
         log: LogEntry[];
         time: number;
         era: EraId;
         fmt: Formatter;
         language: CodeLanguageId;
         onpatch: (uid: number) => void;
+        onfix?: () => void;
     } = $props();
 
     const recent = $derived([...log].reverse().slice(0, 30));
@@ -28,6 +33,9 @@
 
 <section class="console" aria-label={fmt.t('console.title')}>
     <header class="console-title">{fmt.t('console.title')}</header>
+    {#if critical}
+        <IncidentCard {critical} {time} {fmt} {onfix} />
+    {/if}
     {#if anomalies.length > 0}
         <ul class="anomalies">
             {#each anomalies as anomaly, index (anomaly.uid)}
@@ -36,13 +44,13 @@
                         type="button"
                         class="anomaly anomaly-{anomaly.kind}"
                         title={anomalyReward(fmt, anomaly.kind)}
-                        aria-keyshortcuts={index === 0 ? 'P' : undefined}
+                        aria-keyshortcuts={index === 0 && !critical ? 'P' : undefined}
                         onclick={() => onpatch(anomaly.uid)}
                     >
                         <span class="anomaly-label">{anomalyLabel(anomaly.kind, era)}</span>
                         <span class="anomaly-penalty">{anomalyPenalty(fmt, anomaly, language)}</span>
                         <span class="anomaly-action">
-                            {#if index === 0}<kbd class="key-cap" aria-hidden="true">P</kbd>{/if}
+                            {#if index === 0 && !critical}<kbd class="key-cap" aria-hidden="true">P</kbd>{/if}
                             {fmt.t('console.patch')}
                             {#if anomaly.expiresAt !== null}
                                 ({fmt.duration(anomaly.expiresAt - time)})

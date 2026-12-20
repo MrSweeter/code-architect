@@ -1,6 +1,7 @@
 import { MAX_REWRITE_TIER } from '../data/rewrites';
 import type { GameState, RewriteId } from '../types';
 import type { EngineContext } from './context';
+import { markAction } from './criticals';
 
 /** Levels of edit(gameData) not spent on a constant yet. */
 export function pendingRewrites(state: GameState): number {
@@ -17,6 +18,7 @@ export function applyRewrite(state: GameState, constant: RewriteId, ctx: EngineC
     if (!canRewrite(state, constant)) {
         return false;
     }
+    markAction(state);
     state.rewrites[constant] += 1;
     ctx.emit({ type: 'rewrite', constant, tier: state.rewrites[constant] });
     return true;

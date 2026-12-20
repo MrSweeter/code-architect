@@ -22,7 +22,8 @@ export function applyOfflineProgress(state: GameState, now: number, ctx: EngineC
     const elapsed = Math.max(0, (now - state.lastSavedAt) / 1000);
     state.lastSavedAt = now;
     let amount = 0;
-    if (state.skills.offline_calc > 0 && elapsed >= 1) {
+    // Production stays down through the absence while a critical anomaly waits for its fix.
+    if (state.skills.offline_calc > 0 && elapsed >= 1 && state.critical === null) {
         const seconds = Math.min(elapsed, BALANCE.offlineMaxSeconds);
         amount = state.offlineIncomePerSec * BALANCE.offlineIncomeShare * seconds;
         if (amount > 0) {

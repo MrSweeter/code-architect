@@ -38,7 +38,7 @@
         <GoalCard {goal} {fmt} {onship} />
     {/if}
     {#if state.singularityAt !== null}
-        <GrandRefactorCard {fmt} {ongrand} />
+        <GrandRefactorCard {fmt} {ongrand} held={state.critical !== null} />
     {/if}
     <section class="card skills">
         <h3 class="card-title">{fmt.t('git.title')}</h3>

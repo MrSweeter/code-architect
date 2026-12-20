@@ -1,5 +1,6 @@
 import { anomalyLabel } from '../../core/data/anomalies';
 import { BALANCE } from '../../core/data/balance';
+import { CRITICALS } from '../../core/data/criticals';
 import { ERAS } from '../../core/data/eras';
 import { REWRITES } from '../../core/data/rewrites';
 import {
@@ -20,8 +21,9 @@ import type { Formatter } from './formatter';
 
 /**
  * `bonus`: a lucky cycle or quantum hit, green like a gain rather than yellow like a warning.
+ * `incident`: a critical anomaly opening or its multi-line report once fixed.
  */
-export type LogTone = 'info' | 'success' | 'bonus' | 'warn' | 'error' | 'crit';
+export type LogTone = 'info' | 'success' | 'bonus' | 'warn' | 'error' | 'crit' | 'incident';
 
 /** Console line; text is rendered on display so switching language re-translates the history. */
 export interface LogEntry {
@@ -163,6 +165,33 @@ export function logForEvent(event: GameEvent, era: EraId): LogDraft | null {
             };
         case 'grand-refactor':
             return { tone: 'crit', render: (fmt) => fmt.t('console.grandRefactor', { version: event.version }) };
+        case 'critical-spawned': {
+            const { number, kind } = event.critical;
+            return {
+                tone: 'incident',
+                render: (fmt) => fmt.t('incident.opened', { number, label: CRITICALS[kind].consoleLabel }),
+            };
+        }
+        case 'incident-fix-step': {
+            const command = CRITICALS[event.critical.kind].steps[event.critical.step - 1] ?? '';
+            return { tone: 'info', render: (fmt) => fmt.t('incident.step', { command }) };
+        }
+        case 'critical-fixed': {
+            const { number, kind } = event.critical;
+            const def = CRITICALS[kind];
+            return {
+                tone: 'incident',
+                render: (fmt) =>
+                    fmt.t('incident.report', {
+                        number,
+                        label: def.consoleLabel,
+                        duration: fmt.duration(event.downtime),
+                        steps: def.steps.length,
+                        version: event.version,
+                        amount: fmt.money(event.lost),
+                    }),
+            };
+        }
         case 'cycle':
             return null;
     }

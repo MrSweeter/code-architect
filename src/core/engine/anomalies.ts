@@ -13,6 +13,7 @@ import {
     type UpgradeId,
 } from '../types';
 import type { EngineContext } from './context';
+import { markAction } from './criticals';
 import { grantProductionSeconds } from './economy';
 import { currentVersion, earnCommits, formatVersion } from './release';
 
@@ -166,6 +167,9 @@ export function patchAnomaly(state: GameState, uid: number, ctx: EngineContext, 
     const anomaly = state.anomalies[index];
     if (!anomaly) {
         return false;
+    }
+    if (!auto) {
+        markAction(state);
     }
     state.anomalies.splice(index, 1);
     state.stats.anomaliesPatched += 1;

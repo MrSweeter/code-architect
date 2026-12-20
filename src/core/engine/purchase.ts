@@ -11,6 +11,7 @@ import {
 } from '../formulas';
 import type { BuyAmount, GameState, PurchaseFailure, PurchaseResult, SkillId, UpgradeId } from '../types';
 import type { EngineContext } from './context';
+import { markAction } from './criticals';
 
 /**
  * Levels one click buys at this buy amount: capped by the levels left, and never below one, so a
@@ -61,6 +62,7 @@ export function buyUpgrade(
     if (!auto) {
         // The player's purchases break the GOTO momentum; the AI optimizer's do not.
         state.lastPurchaseAt = state.time;
+        markAction(state);
     }
     const level = state.upgrades[id];
     ctx.emit({ type: 'purchase', target: id, level, auto });
@@ -82,6 +84,7 @@ export function buySkill(state: GameState, id: SkillId, ctx: EngineContext): Pur
     if (blocker) {
         return { ok: false, reason: blocker };
     }
+    markAction(state);
     state.commits -= skillCost(state, id);
     state.skills[id] += 1;
     const level = state.skills[id];

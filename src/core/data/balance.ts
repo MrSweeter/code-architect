@@ -101,6 +101,17 @@ export const BALANCE = {
     offlineIncomeShare: 0.25,
     /** Above this many cycles in one tick, gains use the expected value instead of one roll per cycle. */
     maxRolledCyclesPerTick: 32,
+    // Critical anomalies: one guaranteed per era, else rare, and likelier the longer nobody plays.
+    /** The era's guaranteed critical strikes once the run has earned this share of the next release price. */
+    criticalGuaranteeShare: 0.5,
+    /** Random criticals while someone plays: one every 3 h on average. */
+    criticalBaseRate: 1 / (3 * 3600),
+    /** Seconds without any action before the idle risk starts to climb. */
+    criticalIdleGrace: 120,
+    /** Growth of the rate per idle second past the grace: half the idle players are hit within ~20 min. */
+    criticalIdleRamp: (2 * Math.LN2) / 1200 ** 2,
+    /** Money of one run() click while production is down. */
+    criticalGain: 1,
     /** Ticks longer than this are catch-up ticks: no anomaly spawns. */
     maxAnomalyTickSeconds: 5,
 } as const;

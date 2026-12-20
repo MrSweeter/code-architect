@@ -190,6 +190,7 @@ async function main(): Promise<void> {
     let gameTime = 0;
     let clickDebt = 0;
     let anomaliesPatched = 0;
+    let incidentSteps = 0;
     let anomalyAges: Record<string, number[]> = {};
     let refactors = 0;
     let releases = 0;
@@ -280,6 +281,22 @@ async function main(): Promise<void> {
             anomaliesPatched += clicked;
             anomalyAges = {};
         }
+        // A critical anomaly: the bot runs the whole incident fix from the console card, one click per step.
+        incidentSteps += await page.evaluate(async () => {
+            let n = 0;
+            for (let guard = 0; guard < 20; guard++) {
+                const btn = document.querySelector<HTMLButtonElement>('section.console button.incident-fix');
+                if (!btn) {
+                    break;
+                }
+                btn.click();
+                n++;
+                for (let j = 0; j < 4; j++) {
+                    await Promise.resolve();
+                }
+            }
+            return n;
+        });
         const state = await readState();
 
         const clone = deserializeState(JSON.stringify(state), T0);
@@ -356,7 +373,7 @@ async function main(): Promise<void> {
         if (gameTime >= nextLog) {
             nextLog = gameTime + 900;
             log(
-                `t=${hms(gameTime)} era ${era} refactors ${refactors} patched ${anomaliesPatched} wall ${((Date.now() - started) / 1000).toFixed(0)}s`,
+                `t=${hms(gameTime)} era ${era} refactors ${refactors} patched ${anomaliesPatched} fix steps ${incidentSteps} wall ${((Date.now() - started) / 1000).toFixed(0)}s`,
             );
         }
         if (gameTime > 14 * 3600) {
@@ -425,7 +442,7 @@ async function main(): Promise<void> {
             .join(' | ')}`,
     );
     log(
-        `refactors ${refactors}, ship clicks ${releases}, anomalies patched ${anomaliesPatched}, failed clicks ${failedClicks}, plan mismatches ${mismatches}, wall ${((Date.now() - started) / 1000).toFixed(0)}s`,
+        `refactors ${refactors}, ship clicks ${releases}, anomalies patched ${anomaliesPatched}, incident fix steps ${incidentSteps}, failed clicks ${failedClicks}, plan mismatches ${mismatches}, wall ${((Date.now() - started) / 1000).toFixed(0)}s`,
     );
     log(`pricing: ${JSON.stringify(pricing)}`);
     writeFileSync(`${OUT}/run.log`, logLines.join('\n'));
