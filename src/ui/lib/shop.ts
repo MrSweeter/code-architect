@@ -1,8 +1,9 @@
 import { SKILLS } from '../../core/data/skills';
 import { UPGRADES } from '../../core/data/upgrades';
-import { skillBlocker, upgradeBlocker } from '../../core/engine/purchase';
-import { currentEra, disabledUpgrade, incomePerSecond, skillCost, upgradeCost } from '../../core/formulas';
+import { skillBlocker, upgradeBlocker, upgradeCount } from '../../core/engine/purchase';
+import { currentEra, disabledUpgrade, incomePerSecond, skillCost, upgradeBatchCost } from '../../core/formulas';
 import {
+    type BuyAmount,
     type CodeLanguageId,
     type Currency,
     type EraId,
@@ -29,6 +30,11 @@ export interface UpgradeRow {
     action: 'install' | 'upgrade';
     level: number;
     levelLabel: string;
+    /** Levels one click buys at the chosen buy amount, capped by the levels left. */
+    count: number;
+    /** `x5` next to the action when a click buys more than one level, empty otherwise and on locked rows. */
+    countLabel: string;
+    /** Price of all `count` levels. */
     costLabel: string;
     ramLabel: string;
     status: RowStatus;
@@ -124,8 +130,16 @@ function costLabel(fmt: Formatter, currency: Currency, cost: number): string {
     }
 }
 
-/** Shop rows: every instruction of the reached eras, plus the next era as a locked teaser. */
-export function upgradeRows(state: GameState, fmt: Formatter, language: CodeLanguageId): UpgradeRow[] {
+/**
+ * Shop rows: every instruction of the reached eras, plus the next era as a locked teaser. Each row
+ * prices the levels one click buys at `amount`; a batch it cannot pay in full is `funds`.
+ */
+export function upgradeRows(
+    state: GameState,
+    fmt: Formatter,
+    language: CodeLanguageId,
+    amount: BuyAmount = 1,
+): UpgradeRow[] {
     const era = currentEra(state);
     const rows: UpgradeRow[] = [];
     for (const id of UPGRADE_IDS) {
@@ -134,8 +148,9 @@ export function upgradeRows(state: GameState, fmt: Formatter, language: CodeLang
             continue;
         }
         const level = state.upgrades[id];
-        const cost = upgradeCost(state, id);
-        const status = upgradeBlocker(state, id) ?? 'ready';
+        const count = upgradeCount(state, id, amount);
+        const cost = upgradeBatchCost(state, id, count);
+        const status = upgradeBlocker(state, id, count) ?? 'ready';
         rows.push({
             id,
             era: def.era,
@@ -144,6 +159,8 @@ export function upgradeRows(state: GameState, fmt: Formatter, language: CodeLang
             action: level === 0 ? 'install' : 'upgrade',
             level,
             levelLabel: levelLabel(fmt, level, def.maxLevel),
+            count,
+            countLabel: count > 1 && status !== 'locked' ? fmt.t('shop.count', { count }) : '',
             costLabel: costLabel(fmt, def.currency, cost),
             ramLabel: fmt.t('shop.ramCost', { ram: def.ramCost }),
             status,
@@ -184,11 +201,12 @@ export function shopGroups(
     fmt: Formatter,
     language: CodeLanguageId,
     folds: EraFolds = {},
+    amount: BuyAmount = 1,
 ): ShopGroup[] {
     const era = currentEra(state);
     const always: UpgradeRow[] = [];
     const byEra = new Map<EraId, UpgradeRow[]>();
-    for (const row of upgradeRows(state, fmt, language)) {
+    for (const row of upgradeRows(state, fmt, language, amount)) {
         if (UPGRADES[row.id].maxLevel === null) {
             always.push(row);
         } else {

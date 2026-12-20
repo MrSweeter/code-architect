@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../../src/core/data/balance';
 import { ERAS } from '../../src/core/data/eras';
+import { upgradeBatchCost } from '../../src/core/formulas';
 import { CODE_LANGUAGES } from '../../src/ui/lib/code/languages';
 import { tokenize } from '../../src/ui/lib/code/tokenize';
 import { createFormatter } from '../../src/ui/lib/formatter';
@@ -86,6 +87,31 @@ describe('upgradeRows', () => {
         const row = upgradeRows(makeState({ upgrades: { var_x: 60 } }), fr, 'c').find((item) => item.id === 'var_x');
         expect(row?.costLabel.replace(/[\u202f\u00a0]/g, ' ')).toBe('205 551 $');
         expect(row?.levelLabel).toBe('niv 60');
+    });
+});
+
+describe('upgradeRows buy amount', () => {
+    const row = (state: ReturnType<typeof makeState>, amount: 1 | 10 | 100 | 'max', id = 'var_x') =>
+        upgradeRows(state, en, 'c', amount).find((item) => item.id === id);
+
+    it('prices the whole batch and labels its size', () => {
+        const state = makeState({ patch: { money: 1e6 } });
+        expect(row(state, 1)).toMatchObject({ count: 1, countLabel: '', status: 'ready' });
+        expect(row(state, 10)).toMatchObject({
+            count: 10,
+            countLabel: 'x10',
+            costLabel: en.money(upgradeBatchCost(state, 'var_x', 10)),
+            status: 'ready',
+        });
+    });
+
+    it('caps the batch at the levels left and blocks a batch it cannot pay', () => {
+        const state = makeState({ upgrades: { sleep_time: 95 }, patch: { money: 1 } });
+        expect(row(state, 100, 'sleep_time')).toMatchObject({ count: 5, countLabel: 'x5', status: 'funds' });
+        expect(row(state, 'max')).toMatchObject({ count: 1, countLabel: '', status: 'funds' });
+        expect(row(state, 10, 'goto_loop')).toMatchObject({ countLabel: '', status: 'locked' });
+        const fresh = makeState({ patch: { money: 1e99 } });
+        expect(row(fresh, 100, 'sleep_time')).toMatchObject({ action: 'install', count: 1, countLabel: '' });
     });
 });
 

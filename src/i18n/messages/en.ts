@@ -130,6 +130,9 @@ export const en = {
         eraDone: 'completed',
         showEra: 'Show',
         hideEra: 'Hide',
+        count: 'x{count}',
+        amountLabel: 'Buy amount',
+        amountMax: 'Max',
     },
     script: {
         runHint: 'Click to run',

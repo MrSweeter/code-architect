@@ -138,6 +138,9 @@ export const fr: Messages = {
         eraDone: 'terminée',
         showEra: 'Afficher',
         hideEra: 'Masquer',
+        count: 'x{count}',
+        amountLabel: "Quantité d'achat",
+        amountMax: 'Max',
     },
     script: {
         runHint: 'Cliquer pour lancer',

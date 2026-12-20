@@ -1036,3 +1036,44 @@ select,
 [data-era="10"] .code {
     font-family: var(--font-code);
 }
+
+/* Stays at the top of the scrolling panel, so the amount is in view whatever row is being bought. */
+.buy-amount-bar {
+    position: sticky;
+    /* Over the panel's top padding too, or rows would scroll by in a strip above the bar. */
+    top: calc(-1 * var(--gap));
+    z-index: 3;
+    display: flex;
+    justify-content: flex-end;
+    padding: var(--gap) 0 8px;
+    background: var(--panel-bg, var(--bg));
+}
+
+.buy-amount {
+    display: flex;
+    border: 1px solid var(--border);
+    font-family: var(--font-code);
+    font-size: 0.85em;
+}
+
+.buy-amount-option {
+    padding: 2px 10px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+}
+
+.buy-amount-option + .buy-amount-option {
+    border-left: 1px solid var(--border);
+}
+
+.buy-amount-active {
+    color: var(--fg);
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.upgrade-count {
+    color: var(--accent);
+}

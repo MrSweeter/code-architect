@@ -1,9 +1,10 @@
 <script lang="ts">
-    import type { EraId, RewriteId, UpgradeId } from '../../core/types';
+    import type { BuyAmount as Amount, EraId, RewriteId, UpgradeId } from '../../core/types';
     import type { Formatter } from '../lib/formatter';
     import type { RewriteRow } from '../lib/rewrite';
     import { type ShopGroup, shortcutRows } from '../lib/shop';
     import { upgradeKey } from '../lib/shortcuts';
+    import BuyAmount from './BuyAmount.svelte';
     import RewriteCard from './RewriteCard.svelte';
     import UpgradeRow from './UpgradeRow.svelte';
 
@@ -13,6 +14,8 @@
         highlight = null,
         rewrites = [],
         pendingRewrites = 0,
+        amount = 1,
+        onamount = () => {},
         onbuy,
         ontoggle,
         onrewrite = () => {},
@@ -22,6 +25,9 @@
         highlight?: UpgradeId | null;
         rewrites?: RewriteRow[];
         pendingRewrites?: number;
+        /** Levels one click buys; every row prices that many, capped by its levels left. */
+        amount?: Amount;
+        onamount?: (amount: Amount) => void;
         onbuy: (id: UpgradeId) => void;
         ontoggle: (era: EraId) => void;
         onrewrite?: (id: RewriteId) => void;
@@ -44,6 +50,7 @@
     {#if pendingRewrites > 0}
         <RewriteCard rows={rewrites} pending={pendingRewrites} {fmt} onpick={onrewrite} />
     {/if}
+    <BuyAmount {amount} {fmt} onselect={onamount} />
     {#each groups as group (group.era ?? group.kind)}
         {@const listId = `shop-era-${group.era ?? group.kind}`}
         <div class="shop-group shop-group-{group.kind}">

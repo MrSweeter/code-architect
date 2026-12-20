@@ -108,6 +108,22 @@ describe('GameController', () => {
         expect(new GameController(options(storage)).keyHintsOn).toBe(false);
     });
 
+    it('buys the chosen amount, by click or shortcut, and remembers it', () => {
+        const storage = memoryStore();
+        const game = new GameController({ ...options(storage), state: makeState({ patch: { money: 1e9 } }) });
+        expect(game.buyAmount).toBe(1);
+        game.setBuyAmount(10);
+        game.buy('var_x');
+        expect(game.state.upgrades.var_x).toBe(11);
+        game.shortcut({ type: 'buyUpgrade', id: 'var_x' });
+        expect(game.state.upgrades.var_x).toBe(21);
+        expect(new GameController(options(storage)).buyAmount).toBe(10);
+        game.setBuyAmount('max');
+        expect(new GameController(options(storage)).buyAmount).toBe('max');
+        storage.setItem(STORAGE_KEYS.buyAmount, 'bogus');
+        expect(new GameController(options(storage)).buyAmount).toBe(1);
+    });
+
     it('ships a release: next era, celebration screen and save', () => {
         const storage = memoryStore();
         const game = new GameController({

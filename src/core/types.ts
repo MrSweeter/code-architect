@@ -252,4 +252,7 @@ export type GameEvent =
 export type Rng = () => number;
 
 export type PurchaseFailure = 'locked' | 'maxed' | 'ram' | 'funds';
+/** How many levels one click on an instruction buys; `max` is as many as the player can afford. */
+export type BuyAmount = 1 | 10 | 100 | 'max';
+export const BUY_AMOUNTS: readonly BuyAmount[] = [1, 10, 100, 'max'];
 export type PurchaseResult = { ok: true; level: number } | { ok: false; reason: PurchaseFailure };

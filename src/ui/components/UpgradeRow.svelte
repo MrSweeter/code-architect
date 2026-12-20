@@ -41,7 +41,10 @@
         <span class="upgrade-description">{row.description}</span>
         {#if row.notFound}<span class="upgrade-status upgrade-404">{fmt.t('shop.notFound')}</span>{/if}
         <span class="upgrade-foot">
-            <span class="upgrade-action">{fmt.t(row.action === 'install' ? 'shop.install' : 'shop.upgrade')}</span>
+            <span class="upgrade-action">
+                {fmt.t(row.action === 'install' ? 'shop.install' : 'shop.upgrade')}
+                {#if row.countLabel}{' '}<span class="upgrade-count">{row.countLabel}</span>{/if}
+            </span>
             {#if row.status === 'ready' || row.status === 'funds'}
                 <span class="upgrade-cost">{row.costLabel}</span>
             {:else}
