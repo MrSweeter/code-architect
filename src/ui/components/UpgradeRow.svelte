@@ -24,10 +24,16 @@
 <li class="upgrade upgrade-{row.status}" class:upgrade-new={row.action === 'install'} class:upgrade-pulse={highlight}
     class:upgrade-notfound={row.notFound}
 >
-    <button type="button" class="upgrade-button" {disabled} onclick={() => onbuy(row.id)}>
+    <button
+        type="button"
+        class="upgrade-button"
+        {disabled}
+        aria-keyshortcuts={shortcut?.toString()}
+        onclick={() => onbuy(row.id)}
+    >
         <span class="upgrade-head">
             <span class="upgrade-title">
-                {#if shortcut !== null}<kbd class="upgrade-key">{shortcut}</kbd>{/if}
+                {#if shortcut !== null}<kbd class="key-cap" aria-hidden="true">{shortcut}</kbd>{/if}
                 <code class="upgrade-signature">{row.signature}</code>
             </span>
             <span class="upgrade-level">{row.level > 0 ? row.levelLabel : row.ramLabel}</span>

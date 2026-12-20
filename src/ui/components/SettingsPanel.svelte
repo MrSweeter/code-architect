@@ -104,6 +104,14 @@
             <input type="checkbox" checked={game.soundOn} onchange={(event) => game.setSound(event.currentTarget.checked)} />
             <span>{fmt.t('settings.sound')}</span>
         </label>
+        <label class="field field-inline">
+            <input
+                type="checkbox"
+                checked={game.keyHintsOn}
+                onchange={(event) => game.setKeyHints(event.currentTarget.checked)}
+            />
+            <span>{fmt.t('settings.keyHints')}</span>
+        </label>
         {#if notice}
             <p class="card-hint notice" role="status">{notice}</p>
         {/if}

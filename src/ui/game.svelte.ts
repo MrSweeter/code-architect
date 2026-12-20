@@ -70,6 +70,7 @@ export class GameController {
     /** Earlier eras the player unfolded in the shop. */
     openEras: EraId[] = $state([]);
     soundOn = $state(false);
+    keyHintsOn = $state(true);
     /** What the player picked in the settings; `auto` follows the era. */
     codeLanguage: CodeLanguageSetting = $state('auto');
     /** Screen shown after shipping a release or reaching the Singularity, until the player closes it. */
@@ -103,6 +104,7 @@ export class GameController {
         this.#ctx = { rng: options.rng ?? defaultRng, emit: (event) => this.#onEvent(event) };
         this.#sound = options.sound;
         this.soundOn = this.#storage.getItem(STORAGE_KEYS.sound) === 'on';
+        this.keyHintsOn = this.#storage.getItem(STORAGE_KEYS.keyHints) !== 'off';
         const storedLanguage = this.#storage.getItem(STORAGE_KEYS.codeLanguage);
         this.codeLanguage = isCodeLanguageSetting(storedLanguage) ? storedLanguage : 'auto';
         this.locale = options.locale ?? this.#storedLocale(options.languages ?? []);
@@ -269,6 +271,13 @@ export class GameController {
         }
         if (this.#persist) {
             this.#storage.setItem(STORAGE_KEYS.sound, on ? 'on' : 'off');
+        }
+    }
+
+    setKeyHints(on: boolean): void {
+        this.keyHintsOn = on;
+        if (this.#persist) {
+            this.#storage.setItem(STORAGE_KEYS.keyHints, on ? 'on' : 'off');
         }
     }
 

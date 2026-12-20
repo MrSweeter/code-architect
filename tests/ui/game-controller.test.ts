@@ -96,6 +96,14 @@ describe('GameController', () => {
         expect(new GameController(options(storage)).soundOn).toBe(true);
     });
 
+    it('shows keyboard hints until turned off, and remembers the choice', () => {
+        const storage = memoryStore();
+        const game = new GameController(options(storage));
+        expect(game.keyHintsOn).toBe(true);
+        game.setKeyHints(false);
+        expect(new GameController(options(storage)).keyHintsOn).toBe(false);
+    });
+
     it('ships a release: next era, celebration screen and save', () => {
         const storage = memoryStore();
         const game = new GameController({

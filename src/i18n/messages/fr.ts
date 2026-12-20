@@ -260,6 +260,7 @@ export const fr: Messages = {
         codeLanguage: 'Langage du code',
         codeLanguageAuto: 'Auto ({language})',
         sound: 'Effets sonores',
+        keyHints: 'Afficher les raccourcis clavier',
         save: 'Sauvegarder',
         saved: 'Partie sauvegardée.',
         export: 'Exporter la sauvegarde',

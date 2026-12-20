@@ -9,6 +9,8 @@ export const STORAGE_KEYS = {
     brokenSave: 'code-architect/save-broken',
     locale: 'code-architect/locale',
     sound: 'code-architect/sound',
+    /** Keyboard hints on the screen: shown unless set to `off`. */
+    keyHints: 'code-architect/key-hints',
     design: 'code-architect/design',
     /** A UI preference like the locale: `auto` or a language id, never part of the save. */
     codeLanguage: 'code-architect/code-language',
