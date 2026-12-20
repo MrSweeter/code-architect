@@ -42,13 +42,21 @@
         <p class="card-hint">{fmt.t('refactor.next', { amount: fmt.money(nextCommitAt) })}</p>
     {/if}
     {#if lockedRelease}
-        <p class="card-hint">
-            {fmt.t('refactor.nextEra', {
-                version: releaseVersion(state.era),
-                era: fmt.t(`era.${lockedRelease.id}.short`),
-                commits: fmt.number(lockedRelease.unlockLifetimeCommits),
-            })}
-        </p>
+        {@const params = {
+            version: releaseVersion(state.era, state.ngPlus),
+            era: fmt.t(`era.${lockedRelease.id}.short`),
+        }}
+        {#if gain >= 1 && state.lifetimeCommits + gain >= lockedRelease.unlockLifetimeCommits}
+            <p class="card-hint refactor-unlocks">{fmt.t('refactor.unlocksRelease', params)}</p>
+        {:else}
+            <p class="card-hint">
+                {fmt.t('refactor.nextEra', {
+                    ...params,
+                    commits: fmt.number(lockedRelease.unlockLifetimeCommits),
+                    current: fmt.number(state.lifetimeCommits),
+                })}
+            </p>
+        {/if}
     {/if}
     {#if keepShare > 0}
         <p class="card-hint">{fmt.t('refactor.keep', { share: Math.round(keepShare * 100) })}</p>

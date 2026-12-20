@@ -8,6 +8,7 @@ import { goalCard, goalNeedsAttention } from '../../src/ui/lib/goal';
 import { logForEvent } from '../../src/ui/lib/log';
 import { buildScript } from '../../src/ui/lib/script';
 import { shopGroups, skillRows, upgradeRows, visibleRows } from '../../src/ui/lib/shop';
+import { visitorEffect, visitorTip } from '../../src/ui/lib/status';
 import { makeState } from '../helpers';
 
 const en = createFormatter('en');
@@ -56,6 +57,14 @@ describe('buildScript', () => {
         expect(source).toContain('if (setjmp(env) == 0) {');
         expect(source).toContain('        for (int i = 0; i < 3; i++) earn();');
         expect(source).toContain('} else { patch(e); }');
+    });
+
+    it('shows the x milestone boost only once it multiplies', () => {
+        const before = text(buildScript(makeState({ upgrades: { var_x: 24 } }), en, 'c'));
+        expect(before.some((line) => line.includes('boost'))).toBe(false);
+        const after = text(buildScript(makeState({ upgrades: { var_x: 40, var_mult: 2 } }), en, 'c'));
+        expect(after).toContain(`double boost = ${BALANCE.milestoneVarX};`);
+        expect(after.some((line) => line.includes('x * boost * mult'))).toBe(true);
     });
 
     it('translates the comments', () => {
@@ -214,5 +223,38 @@ describe('upgradeRows notFound', () => {
         const rows = upgradeRows(state, en, 'c');
         expect(rows.find((row) => row.id === 'while_loop')?.notFound).toBe(true);
         expect(rows.filter((row) => row.notFound)).toHaveLength(1);
+    });
+});
+
+describe('visitorEffect', () => {
+    const patch = { visitors: 1000 };
+
+    it('points to counter.cgi while visitors do nothing yet', () => {
+        const state = makeState({ upgrades: { html_page: 3 }, patch });
+        expect(visitorEffect(state, en)).toBe('boost gain via counter.cgi');
+        expect(visitorEffect(state, fr)).toBe('boostent le gain via counter.cgi');
+    });
+
+    it('shows the gain multiplier once the hit counter runs', () => {
+        const state = makeState({ upgrades: { html_page: 3, hit_counter: 2 }, patch });
+        const factor = 1 + BALANCE.hitCounterPerLevel * 2 * 3;
+        expect(visitorEffect(state, en)).toBe(`gain x${en.number(factor)}`);
+    });
+
+    it('shows the automatic clicks once CGI forms run', () => {
+        const state = makeState({ upgrades: { html_page: 100, cgi_form: 1 }, patch });
+        const clicks = BALANCE.cgiClickSharePerLevel * 100;
+        expect(visitorEffect(state, en)).toBe(`+${en.number(clicks)} clicks/s`);
+        expect(visitorEffect(state, fr)).toBe(`+${fr.number(clicks)} clics/s`);
+    });
+
+    it('shows both effects together', () => {
+        const state = makeState({ upgrades: { html_page: 100, hit_counter: 1, cgi_form: 1 }, patch });
+        expect(visitorEffect(state, en)).toMatch(/^gain x.+ · \+.+ clicks\/s$/);
+    });
+
+    it('explains the meter in the tooltip', () => {
+        expect(visitorTip(en)).toContain('counter.cgi');
+        expect(visitorTip(en)).toContain('cgi-bin/form.pl');
     });
 });

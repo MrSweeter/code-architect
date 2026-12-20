@@ -103,6 +103,11 @@ export const fr: Messages = {
         commitBonus: '+{value} % de revenu',
         qubits: 'Qubits',
         visitors: 'Visiteurs',
+        visitorGain: 'gain x{value}',
+        visitorClicks: '+{value} clics/s',
+        visitorHint: 'boostent le gain via {name}',
+        visitorTip:
+            'Les visiteurs augmentent le gain via {counter} et deviennent des clics run() via {form}. Remis à zéro à chaque Refactor.',
         stars: 'Étoiles',
         momentum: 'Élan x{value}',
         era: 'Ère',
@@ -227,7 +232,9 @@ export const fr: Messages = {
             "Réécrivez votre code de zéro : l'argent et les instructions repartent à zéro, les Commits restent.",
         gain: 'Commits au Refactoring',
         next: 'Prochain Commit à {amount} gagnés dans cette partie',
-        nextEra: 'La release {version} ({era}) se débloque à {commits} Commits gagnés au total',
+        nextEra:
+            "La release {version} ({era}) se débloque à {commits} Commits gagnés au total ({current} pour l'instant)",
+        unlocksRelease: 'Ce Refactoring débloque la release {version} ({era})',
         button: 'git tag {version}',
         confirm: 'Refactoriser maintenant pour +{commits} Commits ?',
         keep: "L'Héritage de Code conserve {share} % de vos niveaux.",
