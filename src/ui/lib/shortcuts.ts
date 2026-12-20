@@ -1,7 +1,13 @@
+import type { UpgradeId } from '../../core/types';
+
 export type ShortcutTab = 'shop' | 'git' | 'settings';
 
 export type ShortcutAction =
-    { type: 'run' } | { type: 'buy'; index: number } | { type: 'patch' } | { type: 'tab'; tab: ShortcutTab };
+    | { type: 'run' }
+    | { type: 'buy'; index: number }
+    | { type: 'buyUpgrade'; id: UpgradeId }
+    | { type: 'patch' }
+    | { type: 'tab'; tab: ShortcutTab };
 
 export interface KeyInput {
     key: string;
@@ -15,6 +21,18 @@ export interface KeyInput {
 
 const TAB_KEYS: Record<string, ShortcutTab> = { i: 'shop', g: 'git', s: 'settings' };
 
+/**
+ * Instructions bought all game long keep one letter in every era, outside the 1-4 keys that follow
+ * the current era's instructions.
+ */
+export const UPGRADE_KEYS: Readonly<Record<string, UpgradeId>> = { x: 'var_x' };
+
+/** The letter of an instruction in `UPGRADE_KEYS`, as its key cap shows it. */
+export function upgradeKey(id: UpgradeId): string | null {
+    const entry = Object.entries(UPGRADE_KEYS).find(([, upgrade]) => upgrade === id);
+    return entry ? entry[0].toUpperCase() : null;
+}
+
 /** Maps a key press to a game action; `null` lets the browser handle it. */
 export function shortcutFor(input: KeyInput): ShortcutAction | null {
     if (input.modifier || input.typing) {
@@ -25,11 +43,15 @@ export function shortcutFor(input: KeyInput): ShortcutAction | null {
         // Held keys would turn run() into a free autoclicker.
         return input.interactive || input.repeat ? null : { type: 'run' };
     }
-    if (/^[1-9]$/.test(key)) {
+    if (/^[1-4]$/.test(key)) {
         return { type: 'buy', index: Number(key) - 1 };
     }
     if (key === 'p') {
         return { type: 'patch' };
+    }
+    const upgrade = UPGRADE_KEYS[key];
+    if (upgrade) {
+        return { type: 'buyUpgrade', id: upgrade };
     }
     const tab = TAB_KEYS[key];
     return tab ? { type: 'tab', tab } : null;

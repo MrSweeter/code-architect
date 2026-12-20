@@ -44,7 +44,7 @@
     const fmt = $derived(game.fmt);
     const era = $derived(currentEra(game.state));
     const lines = $derived(buildScript(game.state, fmt, game.language));
-    const groups = $derived(shopGroups(game.state, fmt, game.language, game.openEras));
+    const groups = $derived(shopGroups(game.state, fmt, game.language, game.eraFolds));
     const pending = $derived(pendingRewrites(game.state));
     const paradox = $derived(game.state.anomalies.some((anomaly) => anomaly.kind === 'paradox'));
     const goal = $derived(goalCard(game.state, fmt, game.language));

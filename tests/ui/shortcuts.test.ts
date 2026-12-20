@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeElement, type KeyInput, shortcutFor } from '../../src/ui/lib/shortcuts';
+import { describeElement, type KeyInput, shortcutFor, upgradeKey } from '../../src/ui/lib/shortcuts';
 
 const press = (key: string, extra: Partial<KeyInput> = {}) =>
     shortcutFor({ key, repeat: false, modifier: false, typing: false, interactive: false, ...extra });
@@ -8,11 +8,13 @@ describe('shortcutFor', () => {
     it('maps the game keys', () => {
         expect(press(' ')).toEqual({ type: 'run' });
         expect(press('Enter')).toEqual({ type: 'run' });
-        expect(press('3')).toEqual({ type: 'buy', index: 2 });
+        expect(press('4')).toEqual({ type: 'buy', index: 3 });
+        expect(press('5')).toBeNull();
         expect(press('P')).toEqual({ type: 'patch' });
         expect(press('g')).toEqual({ type: 'tab', tab: 'git' });
+        expect(press('X')).toEqual({ type: 'buyUpgrade', id: 'var_x' });
         expect(press('0')).toBeNull();
-        expect(press('x')).toBeNull();
+        expect(press('z')).toBeNull();
     });
 
     it('leaves typing, modified keys and focused buttons to the browser', () => {
@@ -20,6 +22,11 @@ describe('shortcutFor', () => {
         expect(press('s', { modifier: true })).toBeNull();
         expect(press(' ', { interactive: true })).toBeNull();
         expect(press('1', { interactive: true })).toEqual({ type: 'buy', index: 0 });
+    });
+
+    it('names the letter of an instruction that keeps one in every era', () => {
+        expect(upgradeKey('var_x')).toBe('X');
+        expect(upgradeKey('while_loop')).toBeNull();
     });
 
     it('ignores a held run key so it cannot autoclick', () => {

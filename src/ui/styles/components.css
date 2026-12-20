@@ -827,6 +827,15 @@ select,
     border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
 }
 
+.shop-era-done {
+    margin-left: 0.6em;
+    color: var(--success);
+}
+
+.shop-era-done::before {
+    content: "\2713\00a0";
+}
+
 .shop-era-toggle {
     width: 100%;
     background: none;

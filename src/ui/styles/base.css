@@ -4,6 +4,12 @@
     box-sizing: border-box;
 }
 
+/* A class that sets display (flex, grid) would otherwise beat the user-agent rule and keep it shown. */
+[hidden] {
+    /* biome-ignore lint/complexity/noImportantStyles: the attribute must win over any design's display */
+    display: none !important;
+}
+
 html,
 body {
     margin: 0;
