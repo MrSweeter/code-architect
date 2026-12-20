@@ -299,9 +299,9 @@
     color: var(--tok-operator);
 }
 
-/* Keyboard hints: shown where a design asks for them (era 1). */
+/* Keyboard hints: shown in every era unless the player turns them off; touch screens have no keys. */
 .key-hint,
-.upgrade-key {
+.key-cap {
     display: none;
 }
 
@@ -314,22 +314,26 @@
     font-size: 0.8em;
 }
 
-.upgrade-key {
+.key-cap {
     margin-right: 6px;
     padding: 0 4px;
     border: 1px solid var(--border);
     border-radius: 3px;
     font-family: var(--font-code);
     font-size: 0.8em;
+    font-weight: normal;
+    text-transform: uppercase;
     color: var(--muted);
 }
 
-[data-era="1"] .key-hint {
-    display: block;
-}
+@media (hover: hover) {
+    [data-key-hints="on"] .key-hint {
+        display: block;
+    }
 
-[data-era="1"] .upgrade-key {
-    display: inline;
+    [data-key-hints="on"] .key-cap {
+        display: inline;
+    }
 }
 
 /* Only some designs show it; the clickable run() line is always there. */

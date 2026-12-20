@@ -30,17 +30,19 @@
     <header class="console-title">{fmt.t('console.title')}</header>
     {#if anomalies.length > 0}
         <ul class="anomalies">
-            {#each anomalies as anomaly (anomaly.uid)}
+            {#each anomalies as anomaly, index (anomaly.uid)}
                 <li>
                     <button
                         type="button"
                         class="anomaly anomaly-{anomaly.kind}"
                         title={anomalyReward(fmt, anomaly.kind)}
+                        aria-keyshortcuts={index === 0 ? 'P' : undefined}
                         onclick={() => onpatch(anomaly.uid)}
                     >
                         <span class="anomaly-label">{anomalyLabel(anomaly.kind, era)}</span>
                         <span class="anomaly-penalty">{anomalyPenalty(fmt, anomaly, language)}</span>
                         <span class="anomaly-action">
+                            {#if index === 0}<kbd class="key-cap" aria-hidden="true">P</kbd>{/if}
                             {fmt.t('console.patch')}
                             {#if anomaly.expiresAt !== null}
                                 ({fmt.duration(anomaly.expiresAt - time)})

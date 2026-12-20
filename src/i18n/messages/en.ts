@@ -249,6 +249,7 @@ export const en = {
         codeLanguage: 'Code language',
         codeLanguageAuto: 'Auto ({language})',
         sound: 'Sound effects',
+        keyHints: 'Show keyboard shortcuts',
         save: 'Save now',
         saved: 'Game saved.',
         export: 'Export save',

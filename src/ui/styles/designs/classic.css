@@ -80,6 +80,14 @@
     text-shadow: none;
 }
 
+/* Inverse video must reach the parts that set their own colour, or they vanish into the background. */
+[data-design="classic"][data-era="1"]
+    .upgrade-ready
+    .upgrade-button:hover
+    :is(.key-cap, .upgrade-signature, .upgrade-level, .upgrade-action, .upgrade-cost) {
+    color: inherit;
+}
+
 [data-design="classic"][data-era="1"] .upgrade-ready.upgrade-new .upgrade-button {
     border: none;
 }
@@ -251,6 +259,13 @@
     background: var(--fg);
     color: var(--bg);
     text-shadow: none;
+}
+
+[data-design="classic"][data-era="2"]
+    .upgrade-ready
+    .upgrade-button:hover
+    :is(.key-cap, .upgrade-signature, .upgrade-level, .upgrade-action, .upgrade-cost) {
+    color: inherit;
 }
 
 /* Era 3: personal homepage, grey page and bevelled controls. */

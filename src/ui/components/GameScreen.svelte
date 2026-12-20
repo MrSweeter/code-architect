@@ -48,14 +48,15 @@
     const pending = $derived(pendingRewrites(game.state));
     const paradox = $derived(game.state.anomalies.some((anomaly) => anomaly.kind === 'paradox'));
     const goal = $derived(goalCard(game.state, fmt, game.language));
-    const tabs = $derived<{ id: PanelTab; label: string; badge?: string }[]>([
+    const tabs = $derived<{ id: PanelTab; label: string; badge?: string; key?: string }[]>([
         {
             id: 'shop',
             label: fmt.t('tab.shop'),
+            key: 'I',
             badge: game.tab !== 'shop' && goalNeedsAttention(goal) ? fmt.t('release.badge') : undefined,
         },
-        { id: 'git', label: fmt.t('tab.git') },
-        { id: 'settings', label: fmt.t('tab.settings') },
+        { id: 'git', label: fmt.t('tab.git'), key: 'G' },
+        { id: 'settings', label: fmt.t('tab.settings'), key: 'S' },
     ]);
 </script>
 
@@ -67,6 +68,7 @@
     class:screen-flash-quantum={game.flash === 'quantum'}
     data-design={design}
     data-era={era}
+    data-key-hints={game.keyHintsOn ? 'on' : 'off'}
     lang={game.locale}
 >
     <div class="bezel">
