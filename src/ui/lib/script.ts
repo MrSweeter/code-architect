@@ -34,9 +34,9 @@ export interface ScriptLine {
     disabled?: boolean;
 }
 
-/** A probability with two significant digits when small, so 0.0004 does not print as 0. */
+/** A probability to the tenth of a percent (crits step by 0.5 %), two significant digits when smaller. */
 function chance(value: number): number {
-    return value > 0 && value < 0.01 ? Number(value.toPrecision(2)) : Number(value.toFixed(2));
+    return value > 0 && value < 0.01 ? Number(value.toPrecision(2)) : Number(value.toFixed(3));
 }
 
 function trim(value: number, digits = 2): string {
@@ -91,7 +91,7 @@ export function scriptConstructs(state: GameState, fmt: Formatter): Construct[] 
     if (has('if_crit')) {
         out.push({
             kind: 'declaration',
-            name: 'crit chance',
+            name: 'luck',
             value: chance(critChance(state)),
             upgrade: 'if_crit',
         });
@@ -116,7 +116,7 @@ export function scriptConstructs(state: GameState, fmt: Formatter): Construct[] 
     if (has('if_crit')) {
         body.push({
             kind: 'if',
-            condition: { chance: variable('crit chance') },
+            condition: { chance: variable('luck') },
             effect: { kind: 'assignment', name: 'gain', op: '*=', value: critMultiplier(state) },
             upgrade: 'if_crit',
         });

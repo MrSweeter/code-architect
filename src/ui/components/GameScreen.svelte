@@ -63,7 +63,6 @@
     bind:this={screen}
     class="screen"
     class:screen-shake={game.shaking}
-    class:screen-flash-crit={game.flash === 'crit'}
     class:glitch={paradox}
     class:screen-flash-quantum={game.flash === 'quantum'}
     data-design={design}

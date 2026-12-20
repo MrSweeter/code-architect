@@ -1,6 +1,6 @@
 export type NamingCase = 'snake' | 'camel' | 'pascal' | 'upper' | 'kebab' | 'lower' | 'words';
 
-/** Writes a name given as plain words (`crit chance`) in a language's naming case. */
+/** Writes a name given as plain words (`lucky chance`) in a language's naming case. */
 export function applyCase(words: string, naming: NamingCase): string {
     const parts = words.split(/\s+/).filter(Boolean);
     const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);

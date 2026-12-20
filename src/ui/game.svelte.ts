@@ -54,6 +54,8 @@ const SHAKE_MS = 250;
 const HIGHLIGHT_MS = 700;
 /** At high speed criticals happen every frame; the console shows at most one per second. */
 const CRIT_LOG_EVERY_MS = 1000;
+/** Floater of a lucky cycle or quantum hit: at most one of each every 2 s, or fast play fills the screen. */
+const CELEBRATE_EVERY_MS = 2000;
 
 export class GameController {
     state: GameState = $state(createInitialState());
@@ -62,7 +64,8 @@ export class GameController {
     log: LogEntry[] = $state([]);
     floaters: Floater[] = $state([]);
     shaking = $state(false);
-    flash: FloaterTone | null = $state(null);
+    /** Only quantum hits flash and shake the screen; a lucky cycle just shows its floater. */
+    flash: 'quantum' | null = $state(null);
     highlight: UpgradeId | null = $state(null);
     /** Earlier eras the player unfolded in the shop. */
     openEras: EraId[] = $state([]);
@@ -83,6 +86,10 @@ export class GameController {
     readonly #sound: SoundPlayer | undefined;
     #nextId = 1;
     #lastCritLog = 0;
+    #lastCelebrated: Record<'crit' | 'quantum', number> = {
+        crit: Number.NEGATIVE_INFINITY,
+        quantum: Number.NEGATIVE_INFINITY,
+    };
     #lastClick = { x: 0, y: 0 };
     #frame = 0;
     #lastFrame = 0;
@@ -341,6 +348,10 @@ export class GameController {
         if (event.type === 'cycle' && event.manual) {
             this.addFloater(this.fmt.money(event.amount), 'gain');
         }
+        if (event.type === 'crit' && !event.manual) {
+            // The loop's lucky cycles only pay: shown, they would fire every frame once the loop is fast.
+            return;
+        }
         if (event.type === 'crit' || event.type === 'quantum') {
             this.#celebrate(event.type, event.amount);
             const now = this.#now();
@@ -375,7 +386,15 @@ export class GameController {
     }
 
     #celebrate(tone: 'crit' | 'quantum', amount: number): void {
+        const now = this.#now();
+        if (now - this.#lastCelebrated[tone] < CELEBRATE_EVERY_MS) {
+            return;
+        }
+        this.#lastCelebrated[tone] = now;
         this.addFloater(`+${this.fmt.money(amount)}`, tone);
+        if (tone === 'crit') {
+            return;
+        }
         this.flash = tone;
         this.shaking = true;
         setTimeout(() => {
@@ -403,7 +422,7 @@ function cueFor(event: GameEvent): SoundCue | null {
         case 'purchase':
             return event.auto ? null : 'buy';
         case 'crit':
-            return 'crit';
+            return event.manual ? 'crit' : null;
         case 'quantum':
             return 'quantum';
         case 'anomaly-spawned':
