@@ -173,6 +173,36 @@ export const en = {
         rewrite: 'edit(gameData): {constant} is now {value}',
         grandRefactor: 'Grand Refactoring tagged {version}: back to the terminal, Commits x2 for good',
     },
+    /** A critical anomaly: production is down until the player's incident fix. */
+    incident: {
+        title: 'CRITICAL',
+        /** "Production down" in the words of the critical anomaly under way: status bar banner and browser tab. */
+        down: {
+            segfault: 'CORE DUMPED',
+            out_of_memory: 'MEMORY FULL',
+            y2k: 'STUCK IN 1900',
+            kernel_panic: 'KERNEL PANIC',
+            supply_chain: 'DEPENDENCY COMPROMISED',
+            region_down: 'REGION DOWN',
+            rogue_model: 'MODEL REFUSING',
+            decoherence: 'DECOHERENT',
+            autoimmune: 'CODE REJECTED',
+            entropy: 'HEAT DEATH',
+        },
+        /** The browser tab's title while production is down. */
+        tabTitle: '{down} · {title}',
+        downtime: 'Down for {duration}',
+        blocked: 'Every instruction is blocked: run() pays {amount} per click.',
+        held: 'Refactoring and releases wait for the incident fix.',
+        loss: 'Estimated loss so far: {amount}',
+        fix: 'Incident fix {step}/{steps}',
+        fixHint: 'Only you can fix it: no skill does it for you.',
+        shopNotice: 'Instructions paused until the incident fix.',
+        heldButton: 'Fix the incident first',
+        opened: 'INCIDENT #{number} OPENED · {label}',
+        step: '$ {command}',
+        report: 'INCIDENT #{number} RESOLVED · {label}\nDowntime {duration} · {steps} steps · fixed in {version}\nEstimated loss {amount}',
+    },
     release: {
         title: 'Release {version}',
         description: 'Ship {version} to open the {era} era: new instructions and more RAM. Nothing is reset.',
@@ -265,6 +295,10 @@ export const en = {
         importError: 'This save could not be read.',
         reset: 'Hard reset',
         resetConfirm: 'Erase everything, Commits included?',
+        incident: 'Trigger an incident',
+        incidentHint:
+            "Starts this era's critical anomaly now, to rehearse the incident fix. Production stops until you fix it.",
+        incidents: 'Critical incidents',
         copy: 'Copy',
         copied: 'Copied.',
         stats: 'Statistics',

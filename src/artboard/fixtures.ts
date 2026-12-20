@@ -1,11 +1,14 @@
 import { ANOMALIES } from '../core/data/anomalies';
+import { criticalOfEra } from '../core/data/criticals';
 import { LAST_ERA } from '../core/data/eras';
 import { UPGRADES } from '../core/data/upgrades';
-import { releaseVersion } from '../core/engine/release';
+import { currentVersion, formatVersion, releaseVersion } from '../core/engine/release';
+import { incomePerSecond } from '../core/formulas';
 import { createSeededRng } from '../core/rng';
 import { createInitialState } from '../core/state';
 import type {
     ActiveAnomaly,
+    ActiveCritical,
     AnomalyKind,
     CodeLanguageId,
     EraId,
@@ -250,15 +253,63 @@ export function fixtureEvents(era: EraId): GameEvent[] {
     ];
 }
 
-export function fixtureController(era: EraId, locale: Locale): GameController {
+/**
+ * The era's snapshot during a critical anomaly: down for 42 s, the incident fix part done. The
+ * anomalies are cleared so the incident card shows on its own.
+ */
+export function fixtureIncidentState(era: EraId): GameState {
+    const state = fixtureState(era);
+    const def = criticalOfEra(era);
+    state.anomalies = [];
+    state.critical = {
+        kind: def.kind,
+        number: era + 2,
+        spawnedAt: state.time - 42,
+        step: Math.floor(def.steps.length / 2),
+        incomeBefore: incomePerSecond(state),
+    };
+    state.criticalEra = era;
+    state.stats.incidents = era + 2;
+    return state;
+}
+
+/** The console of an incident: the last one's report, then the current one opening and its steps so far. */
+export function fixtureIncidentEvents(state: GameState): GameEvent[] {
+    const critical = state.critical as ActiveCritical;
+    const previous: ActiveCritical = {
+        ...critical,
+        number: critical.number - 1,
+        step: criticalOfEra(state.era).steps.length,
+    };
+    const steps = Array.from({ length: critical.step }, (_, index) => ({
+        type: 'incident-fix-step' as const,
+        critical: { ...critical, step: index + 1 },
+    }));
+    return [
+        { type: 'critical-spawned', critical: { ...previous, step: 0 } },
+        {
+            type: 'critical-fixed',
+            critical: previous,
+            downtime: 74,
+            lost: critical.incomeBefore * 74,
+            version: formatVersion(currentVersion(state)),
+        },
+        { type: 'purchase', target: 'var_x', level: 15, auto: false },
+        { type: 'critical-spawned', critical: { ...critical, step: 0 } },
+        ...steps,
+    ];
+}
+
+export function fixtureController(era: EraId, locale: Locale, incident = false): GameController {
+    const state = incident ? fixtureIncidentState(era) : fixtureState(era);
     const game = new GameController({
         storage: memoryStore(),
         persist: false,
-        state: fixtureState(era),
+        state,
         locale,
         rng: createSeededRng(era),
     });
-    for (const event of fixtureEvents(era)) {
+    for (const event of incident ? fixtureIncidentEvents(state) : fixtureEvents(era)) {
         const draft = logForEvent(event, era);
         if (draft) {
             game.pushLog(draft);

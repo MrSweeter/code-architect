@@ -81,7 +81,7 @@
             {ending ? fmt.t('ending.keepPlaying') : fmt.t('celebrate.continue')}
         </Button>
         {#if ending && state.singularityAt !== null}
-            <GrandRefactorCard {fmt} {ongrand} />
+            <GrandRefactorCard {fmt} {ongrand} held={state.critical !== null} />
         {/if}
     </div>
 </div>

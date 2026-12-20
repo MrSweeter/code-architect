@@ -1,6 +1,7 @@
 import { UPGRADES } from '../core/data/upgrades';
 import { patchAnomaly } from '../core/engine/anomalies';
 import { collectingContext, type EngineContext } from '../core/engine/context';
+import { incidentFixStep } from '../core/engine/criticals';
 import { applyOfflineProgress, recordSessionAverage } from '../core/engine/offline';
 import { refactor } from '../core/engine/prestige';
 import { releaseBlocker } from '../core/engine/release';
@@ -32,6 +33,9 @@ export interface SimulationReport {
     singularityAt: number | null;
     refactors: { at: number; commits: number; runSeconds: number }[];
     anomaliesPatched: number;
+    /** Critical anomalies that struck, and the seconds of play production stayed down for them. */
+    incidents: number;
+    downtime: number;
     pacing: Partial<Record<EraId, EraPacing>>;
     /** Calendar seconds when the simulation stopped, breaks included. */
     endedAt: number;
@@ -63,6 +67,25 @@ function patchDue(state: GameState, policy: Policy, ctx: ReturnType<typeof colle
     const due = state.anomalies.filter((anomaly) => state.time - anomaly.spawnedAt >= delay);
     for (const anomaly of due) {
         patchAnomaly(state, anomaly.uid, ctx);
+    }
+}
+
+/** One step of the incident fix per second once the bot has noticed; `atVisit` for those who notice on a visit. */
+function fixIncidentDue(state: GameState, policy: Policy, ctx: EngineContext, atVisit: boolean): void {
+    const critical = state.critical;
+    if (!critical) {
+        return;
+    }
+    const delay = policy.incidentFixDelay;
+    if (delay === null) {
+        // Back at the screen: the whole fix, a few seconds the bot spends there anyway.
+        while (atVisit && state.critical) {
+            incidentFixStep(state, ctx);
+        }
+        return;
+    }
+    if (state.time - critical.spawnedAt >= delay) {
+        incidentFixStep(state, ctx);
     }
 }
 
@@ -171,6 +194,8 @@ export function simulate({
         singularityAt: null,
         refactors: [],
         anomaliesPatched: 0,
+        incidents: 0,
+        downtime: 0,
         pacing: {},
         endedAt: 0,
         playedSeconds: 0,
@@ -186,13 +211,22 @@ export function simulate({
     while (played < maxSeconds) {
         clock += step;
         played += step;
-        clickDebt += policy.clicksPerSecond * step;
+        const visiting = clock >= nextShopAt;
+        if (!policy.clicksAtVisits) {
+            clickDebt += policy.clicksPerSecond * step;
+        } else if (visiting) {
+            clickDebt += policy.clicksPerSecond * policy.shopEvery;
+        }
         for (; clickDebt >= 1; clickDebt--) {
             manualRun(state, ctx);
         }
         tick(state, step, ctx);
+        if (state.critical) {
+            report.downtime += step;
+        }
         patchDue(state, policy, ctx);
-        if (clock >= nextShopAt) {
+        fixIncidentDue(state, policy, ctx, visiting);
+        if (visiting) {
             nextShopAt = clock + policy.shopEvery;
             shipGoals(state, ctx);
             if (!savingForGoal(state)) {
@@ -221,6 +255,7 @@ export function simulate({
     }
     pacing.finish(clock);
     report.anomaliesPatched = state.stats.anomaliesPatched;
+    report.incidents = state.stats.incidents;
     report.endedAt = clock;
     report.playedSeconds = played;
     return report;

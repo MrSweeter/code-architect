@@ -1,6 +1,18 @@
 import type { EraId } from '../core/types';
 
-export type SoundCue = 'click' | 'buy' | 'crit' | 'quantum' | 'anomaly' | 'patch' | 'era' | 'refactor' | 'singularity';
+export type SoundCue =
+    | 'click'
+    | 'buy'
+    | 'crit'
+    | 'quantum'
+    | 'anomaly'
+    | 'patch'
+    | 'incident'
+    | 'fixStep'
+    | 'fixed'
+    | 'era'
+    | 'refactor'
+    | 'singularity';
 
 export interface SoundPlayer {
     play(cue: SoundCue, era: EraId): void;
@@ -38,6 +50,19 @@ const CUES: Record<SoundCue, Note[]> = {
     patch: [
         { frequency: 440, duration: 0.05 },
         { frequency: 660, duration: 0.08, delay: 0.05 },
+    ],
+    /** A falling alarm, twice: production just stopped. */
+    incident: [
+        { frequency: 330, duration: 0.18 },
+        { frequency: 165, duration: 0.3, delay: 0.18 },
+        { frequency: 330, duration: 0.18, delay: 0.6 },
+        { frequency: 165, duration: 0.4, delay: 0.78 },
+    ],
+    fixStep: [{ frequency: 523, duration: 0.05 }],
+    fixed: [
+        { frequency: 392, duration: 0.07 },
+        { frequency: 523, duration: 0.07, delay: 0.07 },
+        { frequency: 784, duration: 0.2, delay: 0.14 },
     ],
     era: [
         { frequency: 392, duration: 0.1 },
@@ -91,6 +116,9 @@ const MIN_GAP: Record<SoundCue, number> = {
     quantum: 2,
     anomaly: 0.5,
     patch: 0.05,
+    incident: 2,
+    fixStep: 0.03,
+    fixed: 1,
     era: 1,
     refactor: 1,
     singularity: 2,

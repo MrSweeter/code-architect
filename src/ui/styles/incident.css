@@ -1,0 +1,273 @@
+/*
+ * Critical anomaly: production is down. The whole screen turns to the era's danger colour, every
+ * instruction greys out except run(), and the console pins the incident card. Each design adds its own touch.
+ * `[data-design][data-era]` beats the era palettes, which set the same variables.
+ */
+
+[data-design][data-era].incident {
+    --accent: var(--danger);
+    --tok-keyword: var(--danger);
+    --border: color-mix(in srgb, var(--danger) 55%, transparent);
+}
+
+.incident .bezel {
+    animation: incident-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes incident-pulse {
+    0%,
+    100% {
+        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--danger) 60%, transparent);
+    }
+    50% {
+        box-shadow:
+            inset 0 0 0 2px var(--danger),
+            inset 0 0 48px color-mix(in srgb, var(--danger) 35%, transparent);
+    }
+}
+
+/* Status bar: the red banner, and the figures that stopped. */
+
+.stat-incident {
+    padding: 4px 10px;
+    border-radius: var(--radius);
+    background: var(--danger);
+    color: var(--bg);
+}
+
+.stat-incident .stat-label {
+    color: inherit;
+    font-weight: 700;
+}
+
+.incident .stat-money .stat-sub,
+.incident .stat-speed .stat-value {
+    color: var(--danger);
+}
+
+/* Script: every line stops, run() is the one still alive. */
+
+.incident .code-line {
+    position: relative;
+    opacity: 0.4;
+    filter: grayscale(1);
+}
+
+.incident .code-line::after {
+    content: "✖";
+    position: absolute;
+    right: 8px;
+    color: var(--danger);
+    filter: none;
+}
+
+.incident .code-line:has(.code-run) {
+    opacity: 1;
+    filter: none;
+}
+
+.incident .code-line:has(.code-run)::after {
+    content: none;
+}
+
+/* Shop and Git: paused rows, held buttons. */
+
+.incident-notice {
+    margin: 0 0 var(--gap);
+    padding: 8px 12px;
+    border: 1px solid var(--danger);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--danger) 14%, transparent);
+    color: var(--danger);
+    font-weight: 700;
+}
+
+.incident .upgrade {
+    background-image: linear-gradient(color-mix(in srgb, var(--danger) 8%, transparent), transparent);
+}
+
+.incident .upgrade-description {
+    text-decoration: line-through;
+    text-decoration-color: color-mix(in srgb, var(--danger) 70%, transparent);
+}
+
+.incident-held {
+    color: var(--danger);
+    font-weight: 700;
+}
+
+/* Console: the incident card, pinned above the anomalies and the log. */
+
+.incident-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 70%;
+    margin: 8px 12px 0;
+    padding: 8px 10px;
+    border: 2px solid var(--danger);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+    overflow-y: auto;
+}
+
+.incident-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+}
+
+.incident-badge {
+    padding: 0 6px;
+    border-radius: 3px;
+    background: var(--danger);
+    color: var(--bg);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    animation: blink 1.2s steps(2) infinite;
+}
+
+.incident-label {
+    color: var(--danger);
+    font-weight: 700;
+}
+
+.incident-downtime {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+}
+
+.incident-info {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+}
+
+.incident-info li::before {
+    content: "! ";
+    color: var(--danger);
+}
+
+.incident-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.incident-step {
+    color: var(--muted);
+}
+
+.incident-step-mark {
+    display: inline-block;
+    width: 1.2em;
+}
+
+.incident-step-done {
+    color: var(--success);
+}
+
+.incident-step-current {
+    color: var(--fg);
+    font-weight: 700;
+}
+
+.incident-step-current .incident-step-mark {
+    color: var(--danger);
+}
+
+.incident-fix {
+    align-self: flex-start;
+    padding: 4px 12px;
+    border: 1px solid var(--danger);
+    border-radius: var(--radius);
+    background: var(--danger);
+    color: var(--bg);
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.incident-fix:hover {
+    filter: brightness(1.15);
+}
+
+.incident-hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9em;
+}
+
+/* Console log: the incident opening and its report stand out, the report on several lines. */
+
+.log-incident {
+    margin: 4px 0;
+    padding: 2px 6px;
+    border-left: 3px solid var(--danger);
+    color: var(--danger);
+    font-weight: 700;
+    white-space: pre-line;
+}
+
+/* A - Classic IDE: a broken build turns the whole status bar red. */
+
+[data-design="classic"].incident .status-bar {
+    background: var(--danger);
+    color: var(--bg);
+}
+
+[data-design="classic"].incident .status-bar .stat-label,
+[data-design="classic"].incident .status-bar .stat-sub,
+[data-design="classic"].incident .status-bar .stat-value,
+[data-design="classic"].incident .status-bar .brand-era {
+    color: inherit;
+}
+
+[data-design="classic"].incident .stat-incident {
+    background: var(--bg);
+    color: var(--danger);
+}
+
+/* B - Ops Dashboard: every tile on alert. */
+
+[data-design="dashboard"].incident .stat {
+    border-color: var(--danger);
+}
+
+[data-design="dashboard"].incident .stat-incident {
+    background: var(--danger);
+}
+
+[data-design="dashboard"].incident .meter {
+    filter: hue-rotate(-90deg) saturate(1.5);
+}
+
+/* D - Retro Desk: the CRT phosphor bleeds red and the machine says it halted. */
+
+/* Not `--fg`: a variable built from itself is a cycle, and the text would vanish. */
+[data-design="desk"].incident .bezel {
+    color: color-mix(in srgb, var(--danger) 55%, var(--fg));
+}
+
+[data-design="desk"].incident .console-title::after {
+    content: " · SYSTEM HALTED";
+    color: var(--danger);
+    animation: blink 1s steps(2) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .incident .bezel,
+    .incident-badge,
+    [data-design="desk"].incident .console-title::after {
+        animation: none;
+    }
+
+    .incident .bezel {
+        box-shadow: inset 0 0 0 2px var(--danger);
+    }
+}

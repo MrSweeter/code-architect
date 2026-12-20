@@ -58,17 +58,20 @@
             </p>
         {/if}
     {/if}
+    {#if state.critical}
+        <p class="card-hint incident-held">{fmt.t('incident.held')}</p>
+    {/if}
     {#if keepShare > 0}
         <p class="card-hint">{fmt.t('refactor.keep', { share: Math.round(keepShare * 100) })}</p>
     {/if}
-    {#if confirming}
+    {#if confirming && !state.critical}
         <p class="refactor-confirm">{fmt.t('refactor.confirm', { commits: fmt.number(gain) })}</p>
         <div class="button-row">
             <Button variant="primary" onclick={confirm}>{fmt.t('common.confirm')}</Button>
             <Button variant="ghost" onclick={() => (confirming = false)}>{fmt.t('common.cancel')}</Button>
         </div>
     {:else}
-        <Button variant="primary" disabled={gain < 1} onclick={() => (confirming = true)}>
+        <Button variant="primary" disabled={gain < 1 || state.critical !== null} onclick={() => (confirming = true)}>
             <code>{fmt.t('refactor.button', { version: nextMinorVersion(state) })}</code>
         </Button>
     {/if}

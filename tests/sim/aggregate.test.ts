@@ -22,6 +22,8 @@ function report(patch: Partial<SimulationReport>): SimulationReport {
         singularityAt: null,
         refactors: [],
         anomaliesPatched: 0,
+        incidents: 0,
+        downtime: 0,
         pacing: { 1: pacing() },
         endedAt: 1000,
         playedSeconds: 1000,

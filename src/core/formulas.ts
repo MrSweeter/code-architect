@@ -30,11 +30,19 @@ export function disabledUpgrade(state: GameState): UpgradeId | null {
     return state.anomalies.find((anomaly) => anomaly.kind === 'not_found')?.target ?? null;
 }
 
+/** True while a critical anomaly stops production, until the player's incident fix. */
+export function hasCritical(state: GameState): boolean {
+    return state.critical !== null;
+}
+
 /**
- * Level an instruction works at: 0 while a 404 disables it. Costs and RAM use the bought level
- * (`state.upgrades`); every effect goes through this.
+ * Level an instruction works at: 0 while a 404 disables it, and 0 for all of them during a critical
+ * anomaly. Costs and RAM use the bought level (`state.upgrades`); every effect goes through this.
  */
 export function level(state: GameState, id: UpgradeId): number {
+    if (hasCritical(state)) {
+        return 0;
+    }
     return disabledUpgrade(state) === id ? 0 : state.upgrades[id];
 }
 
@@ -311,8 +319,14 @@ export function simulationFactor(state: GameState): number {
     return BALANCE.simulateGainFactor ** level(state, 'simulate');
 }
 
-/** Gain of one cycle before the random critical and quantum rolls; nothing during a paradox. */
+/**
+ * Gain of one cycle before the random critical and quantum rolls: nothing during a paradox, the bare
+ * minimum during a critical anomaly (no multiplier counts, Commits included).
+ */
 export function gainPerCycle(state: GameState): number {
+    if (hasCritical(state)) {
+        return BALANCE.criticalGain;
+    }
     if (hasAnomaly(state, 'paradox')) {
         return 0;
     }
@@ -405,7 +419,7 @@ export function legacyKeepShare(state: GameState): number {
 
 /** Anomaly rate: grows with the RAM in use and the imports, capped at one every 15 s (or rewritten cap). */
 export function anomalyChancePerSecond(state: GameState): number {
-    if (currentEra(state) < 2 || state.upgrades.while_loop === 0) {
+    if (currentEra(state) < 2 || state.upgrades.while_loop === 0 || hasCritical(state)) {
         return 0;
     }
     const reduction = Math.max(0, 1 - BALANCE.tryCatchReductionPerLevel * level(state, 'try_catch'));

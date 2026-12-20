@@ -12,6 +12,9 @@
     <p class="card-text">{goal.description}</p>
     <Meter value={goal.money} max={goal.cost} label={goal.title} />
     <p class="card-hint">{goal.progressLabel}</p>
+    {#if goal.held}
+        <p class="card-hint incident-held">{fmt.t('incident.held')}</p>
+    {/if}
     <Button variant="primary" disabled={!goal.ready} onclick={onship}>
         <code>{goal.command}</code>
     </Button>

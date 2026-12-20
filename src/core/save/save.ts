@@ -1,6 +1,16 @@
+import { CRITICALS } from '../data/criticals';
 import { MAX_REWRITE_TIER } from '../data/rewrites';
 import { createInitialState, SAVE_VERSION } from '../state';
-import { ERA_IDS, type EraId, type GameState, REWRITE_IDS, SKILL_IDS, UPGRADE_IDS } from '../types';
+import {
+    type ActiveCritical,
+    CRITICAL_KINDS,
+    ERA_IDS,
+    type EraId,
+    type GameState,
+    REWRITE_IDS,
+    SKILL_IDS,
+    UPGRADE_IDS,
+} from '../types';
 
 export class SaveError extends Error {
     override name = 'SaveError';
@@ -70,6 +80,7 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState {
         'aiTimer',
         'replicateTimer',
         'lastPurchaseAt',
+        'lastActionAt',
         'paradoxesPatched',
         'ngPlus',
         'nextAnomalyUid',
@@ -102,8 +113,31 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState {
     state.singularityAt = singularityAt >= 0 ? singularityAt : null;
     const session = (data.session ?? {}) as Record<string, unknown>;
     state.session = { earned: finiteOr(session.earned, 0), seconds: finiteOr(session.seconds, 0) };
+    const criticalEra = finiteOr(data.criticalEra, 0);
+    state.criticalEra = (ERA_IDS as readonly number[]).includes(criticalEra) ? (criticalEra as EraId) : 0;
+    state.critical = normalizeCritical(data.critical, state.time);
     // Live anomalies and buffs are short-lived and tied to the run clock: they are not restored.
+    // A critical anomaly is: reloading the page must not skip its incident fix.
     return state;
+}
+
+function normalizeCritical(raw: unknown, time: number): ActiveCritical | null {
+    if (typeof raw !== 'object' || raw === null) {
+        return null;
+    }
+    const data = raw as Record<string, unknown>;
+    const kind = CRITICAL_KINDS.find((candidate) => candidate === data.kind);
+    if (!kind) {
+        return null;
+    }
+    const lastStep = CRITICALS[kind].steps.length - 1;
+    return {
+        kind,
+        number: Math.max(1, Math.floor(finiteOr(data.number, 1))),
+        spawnedAt: Math.min(time, Math.max(0, finiteOr(data.spawnedAt, time))),
+        step: Math.min(lastStep, Math.max(0, Math.floor(finiteOr(data.step, 0)))),
+        incomeBefore: Math.max(0, finiteOr(data.incomeBefore, 0)),
+    };
 }
 
 export function serializeState(state: GameState): string {

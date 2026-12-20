@@ -34,6 +34,12 @@
         <span class="brand-title">{fmt.t('app.title')}</span>
         <span class="brand-era">{fmt.t('status.era')} {era} - {fmt.t(`era.${era}.name`)} · <code class="brand-version">{version}</code></span>
     </div>
+    {#if state.critical}
+        <div class="stat stat-incident" aria-live="assertive">
+            <span class="stat-label">{fmt.t(`incident.down.${state.critical.kind}`)}</span>
+            <span class="stat-value">{fmt.duration(Math.max(0, state.time - state.critical.spawnedAt))}</span>
+        </div>
+    {/if}
     <div class="stat stat-money">
         <span class="stat-label">{fmt.t('status.money')}</span>
         <span class="stat-value">{fmt.money(state.money)}</span>

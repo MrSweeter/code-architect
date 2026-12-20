@@ -5,8 +5,9 @@ import { type GameState, UPGRADE_IDS } from '../types';
 import type { EngineContext } from './context';
 import { currentVersion, earnCommits, formatVersion } from './release';
 
+/** A Refactoring would wipe a critical anomaly: it waits for the incident fix. */
 export function canRefactor(state: GameState): boolean {
-    return prestigeGain(state) >= 1;
+    return state.critical === null && prestigeGain(state) >= 1;
 }
 
 /** Levels kept by Heritage de Code: never below the starting level of an instruction. */
@@ -22,10 +23,10 @@ export function keptUpgradeLevels(state: GameState): GameState['upgrades'] {
 
 /** The Refactoring: converts the run into Commits and resets the script. Returns the Commits gained. */
 export function refactor(state: GameState, ctx: EngineContext): number {
-    const gain = prestigeGain(state);
-    if (gain < 1) {
+    if (!canRefactor(state)) {
         return 0;
     }
+    const gain = prestigeGain(state);
     state.upgrades = keptUpgradeLevels(state);
     state.refactorCount += 1;
     state.eraRefactors += 1;
@@ -40,6 +41,7 @@ export function refactor(state: GameState, ctx: EngineContext): number {
     state.aiTimer = 0;
     state.replicateTimer = 0;
     state.lastPurchaseAt = 0;
+    state.lastActionAt = 0;
     state.rewrites = initialRewrites();
     // The causal loop pays on this Refactoring (prestigeGain above), then starts again.
     state.paradoxesPatched = 0;

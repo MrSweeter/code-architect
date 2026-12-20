@@ -58,7 +58,8 @@ export function nextRelease(state: GameState): EraDef | null {
     return state.era < LAST_ERA ? ERAS[(state.era + 1) as EraDef['id']] : null;
 }
 
-export type ReleaseBlocker = 'last' | 'commits' | 'funds';
+/** `critical`: ready, but nothing ships while production is down (checked last). */
+export type ReleaseBlocker = 'last' | 'critical' | 'commits' | 'funds';
 
 export function releaseBlocker(state: GameState): ReleaseBlocker | null {
     const next = nextRelease(state);
@@ -68,7 +69,10 @@ export function releaseBlocker(state: GameState): ReleaseBlocker | null {
     if (state.lifetimeCommits < next.unlockLifetimeCommits) {
         return 'commits';
     }
-    return state.money < next.releaseCost ? 'funds' : null;
+    if (state.money < next.releaseCost) {
+        return 'funds';
+    }
+    return state.critical ? 'critical' : null;
 }
 
 /** Ships the next release: the only way to change era. Nothing is reset. */
@@ -78,6 +82,7 @@ export function shipRelease(state: GameState, ctx: EngineContext): boolean {
         return false;
     }
     const version = releaseVersion(state.era, state.ngPlus);
+    state.lastActionAt = state.time;
     state.money -= next.releaseCost;
     state.era = next.id;
     state.eraRefactors = 0;
@@ -86,7 +91,7 @@ export function shipRelease(state: GameState, ctx: EngineContext): boolean {
     return true;
 }
 
-export type SingularityBlocker = 'era' | 'done' | 'funds';
+export type SingularityBlocker = 'era' | 'done' | 'critical' | 'funds';
 
 export function singularityBlocker(state: GameState): SingularityBlocker | null {
     if (state.singularityAt !== null) {
@@ -95,7 +100,10 @@ export function singularityBlocker(state: GameState): SingularityBlocker | null 
     if (state.era < LAST_ERA) {
         return 'era';
     }
-    return state.money < BALANCE.singularityCost ? 'funds' : null;
+    if (state.money < BALANCE.singularityCost) {
+        return 'funds';
+    }
+    return state.critical ? 'critical' : null;
 }
 
 /** The final release, `git tag v10.0.0 && print("Hello, World")`: the ending. Nothing is reset, free play goes on. */
@@ -103,6 +111,7 @@ export function reachSingularity(state: GameState, ctx: EngineContext): boolean 
     if (singularityBlocker(state) !== null) {
         return false;
     }
+    state.lastActionAt = state.time;
     state.money -= BALANCE.singularityCost;
     state.singularityAt = state.stats.playSeconds;
     state.eraRefactors = 0;
@@ -116,7 +125,7 @@ export function reachSingularity(state: GameState, ctx: EngineContext): boolean 
  * Era 1, Commits included, with Commits x2 per cycle for good. Play statistics are kept.
  */
 export function grandRefactor(state: GameState, ctx: EngineContext): boolean {
-    if (state.singularityAt === null) {
+    if (state.singularityAt === null || state.critical) {
         return false;
     }
     const fresh = createInitialState(state.lastSavedAt);

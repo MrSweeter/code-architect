@@ -10,6 +10,7 @@ import type { GameState } from '../types';
 import { maybeSpawnAnomaly, updateAnomalies } from './anomalies';
 import { runAiOptimizer, runReplication } from './automation';
 import type { EngineContext } from './context';
+import { markAction, maybeSpawnCritical } from './criticals';
 import { runClick, runCycles } from './economy';
 
 /** Longest slice simulated at once, so buffs and anomalies expire close to their real time. */
@@ -36,11 +37,13 @@ function step(state: GameState, dt: number, ctx: EngineContext, allowAnomalies: 
     if (allowAnomalies) {
         maybeSpawnAnomaly(state, dt, ctx);
     }
+    maybeSpawnCritical(state, dt, ctx);
 }
 
 /**
  * Advances the game by `dt` seconds. Long ticks (a hidden tab coming back) are split in slices
- * and do not spawn anomalies: the player could not have patched them.
+ * and do not spawn anomalies: the player could not have patched them. Critical anomalies still
+ * strike there: nobody playing is exactly what they stop.
  */
 export function tick(state: GameState, dt: number, ctx: EngineContext): void {
     if (!(dt > 0)) {
@@ -58,5 +61,6 @@ export function tick(state: GameState, dt: number, ctx: EngineContext): void {
 /** A click on run(): one cycle, plus the GOSUB cycles and the neural link. */
 export function manualRun(state: GameState, ctx: EngineContext): number {
     state.stats.manualRuns += 1;
+    markAction(state);
     return runClick(state, ctx);
 }
