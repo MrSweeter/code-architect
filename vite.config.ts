@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import type { Plugin } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
 const DEBUG_PANEL = 'virtual:debug-panel';
@@ -43,8 +44,43 @@ const ARTBOARDS = {
 /** The game release, written into exported save files (`src/ui/release.d.ts`). */
 const RELEASE: string = JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8')).version;
 
+/**
+ * Installable and playable offline (plan/MOBILE.md). A new version waits for the next cold start (`prompt`), so it
+ * never reloads in the middle of a game: Settings offers a reload meanwhile.
+ */
+const pwa = VitePWA({
+    registerType: 'prompt',
+    // Registered by src/ui/pwa.svelte.ts, which tells Settings when an update waits.
+    injectRegister: false,
+    manifest: {
+        id: './',
+        name: 'The Code Architect',
+        short_name: 'Code Architect',
+        description: 'An incremental game where your upgrades are lines of code.',
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        background_color: '#000000',
+        theme_color: '#000000',
+        icons: [
+            { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+            { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+            { src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml' },
+        ],
+    },
+    workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // The artboards are a developer tool, not worth a player's storage: their pages, and the chunk and styles of
+        // src/artboard/main.ts (the game's entry is named `game`). `build:game` leaves them out anyway.
+        globIgnores: ['artboards/**', 'assets/main-*'],
+        navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/artboards/],
+    },
+});
+
 export default defineConfig(({ mode }) => ({
-    plugins: [svelte(), debugPanel()],
+    plugins: [svelte(), debugPanel(), pwa],
     define: { __APP_RELEASE__: JSON.stringify(RELEASE) },
     base: './',
     build: {

@@ -10,10 +10,13 @@
         game,
         design,
         ondesign,
+        onupdate,
     }: {
         game: GameController;
         design: DesignId;
         ondesign: (id: DesignId) => void;
+        /** Reloads into the new version of the installed game; absent until one waits. */
+        onupdate?: (() => void) | undefined;
     } = $props();
 
     const fmt = $derived(game.fmt);
@@ -58,6 +61,14 @@
 </script>
 
 <div class="settings">
+    {#if onupdate}
+        <section class="card">
+            <p class="card-hint">{fmt.t('settings.updateReady')}</p>
+            <div class="button-row">
+                <Button variant="primary" onclick={onupdate}>{fmt.t('settings.update')}</Button>
+            </div>
+        </section>
+    {/if}
     <section class="card">
         <h3 class="card-title">{fmt.t('settings.title')}</h3>
         <label class="field">

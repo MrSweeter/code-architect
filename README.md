@@ -70,6 +70,7 @@ src/
   i18n/          English (reference) and French catalogs, typed keys, locale-aware number formats.
   ui/
     game.svelte.ts   GameController: Svelte 5 runes state, game loop, autosave, console log, juice.
+    pwa.svelte.ts    Service worker registration, and the "Reload to update" offer of Settings.
     storage.ts       localStorage keys, with an in-memory fallback when storage is blocked.
     sound.ts         Sound cues, synthesized with Web Audio (no audio files).
     lib/             Pure view models (shop rows, generated script, console lines): tested without a DOM.
@@ -82,8 +83,10 @@ src/
   sim/           Balance simulator: bots playing the real engine.
 tests/           Vitest suites mirroring src/, plus docs/: links, era tables and the instruction tree.
 artboards/       HTML entry points of the artboards.
-scripts/         ui-playthrough.ts: the Playwright run behind `play:ui` and `play:smoke`.
-public/          Favicons: the normal one, and the one the tab shows during a critical incident.
+scripts/         ui-playthrough.ts: the Playwright run behind `play:ui` and `play:smoke`. make-icons.ts: the PWA
+                 icons, rendered from the favicon.
+public/          Favicons: the normal one, and the one the tab shows during a critical incident. icons/: the
+                 PWA icons (generated, committed).
 docs/            Reference docs: eras, story, code languages, the French design doc. See Docs.
 plan/            Plans for work not built yet.
 ```
@@ -121,6 +124,17 @@ in `src/ui/styles/designs/<id>.css`. What each one changes, and how to add one, 
   every instruction state, console, refactoring, Git panel, settings, juice and the full screens of the ten
   eras, and each era's script in its two languages. `?era=2` keeps one era, `?only=<section-id>` one section.
 - Play a design: `/?design=<id>`, or pick it in the settings tab (remembered in localStorage).
+
+### Phones and the PWA
+
+At 860 px or less the game is a phone app shell: the script or a panel, a console ticker, a run bar and a bottom
+nav (see [DESIGN.md](DESIGN.md#small-screens)). Touch screens get "Tap" wording and no keyboard hints.
+
+The build is a PWA ([vite-plugin-pwa](https://vite-pwa-org.netlify.app/)): installable, and playable offline once
+loaded. A service worker needs HTTPS or `localhost`, so the dev server on the network (`npm run host`) runs without
+it: try it with `npm run build:game && npx vite preview`, or on GitHub Pages. The dev server registers none. A new
+version waits for the next cold start, so it never reloads during play; Settings offers "Reload to update"
+meanwhile. Run `npx tsx scripts/make-icons.ts` after a change of `public/favicon.svg`.
 
 ### Saves
 
@@ -245,4 +259,4 @@ feedback. Both forms ask for the save file, which also tells the release the pla
 - [docs/](docs/): [eras/](docs/eras/README.md) (the timeline, then one file per era), [lore.md](docs/lore.md)
   (the story), [code-languages.md](docs/code-languages.md) (the code-language setting) and
   [design-doc.fr.md](docs/design-doc.fr.md) (the original design doc, in French: historical, its numbers are old).
-- [plan/](plan/): work not built yet, such as [MOBILE.md](plan/MOBILE.md) (mobile-ready UI and PWA).
+- [plan/](plan/): plans, such as [MOBILE.md](plan/MOBILE.md) (the phone app shell, touch support and the PWA).
