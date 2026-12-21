@@ -1,6 +1,6 @@
 import type { Locale } from '../../../i18n';
 import { commentOpen } from './render';
-import type { CodeLanguage } from './types';
+import type { TokenProfile } from './types';
 
 export type TokenKind = 'keyword' | 'function' | 'variable' | 'number' | 'string' | 'comment' | 'operator' | 'plain';
 
@@ -14,7 +14,7 @@ const escapePattern = (text: string): string => text.replace(/[.*+?^${}()|[\]\\/
 const patterns = new Map<string, RegExp>();
 
 /** One regex per language and locale: comment marker first, then strings, numbers, words, the rest. */
-function patternFor(language: CodeLanguage, locale: Locale): RegExp {
+function patternFor(language: TokenProfile, locale: Locale): RegExp {
     const key = `${language.id}/${locale}`;
     const cached = patterns.get(key);
     if (cached) {
@@ -35,7 +35,7 @@ function patternFor(language: CodeLanguage, locale: Locale): RegExp {
 }
 
 /** Small tokenizer: enough to colour the generated script in a given language, not a parser. */
-export function tokenize(source: string, language: CodeLanguage, locale: Locale): Token[] {
+export function tokenize(source: string, language: TokenProfile, locale: Locale): Token[] {
     const tokens: Token[] = [];
     let previous = '';
     for (const match of source.matchAll(patternFor(language, locale))) {

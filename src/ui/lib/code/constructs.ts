@@ -5,8 +5,9 @@ import type { UpgradeId } from '../../../core/types';
  * renders in its own syntax (see plan/CODE_LANGUAGES.md, "Rendering model").
  */
 
-/** A value: a number, a literal kept as written (`[niv]`), a variable, a product of values, or a call's result. */
-export type Value = number | string | { name: string } | { times: Value[] } | { call: string; args: Value[] };
+/** A value: a number, a literal kept as written (`[niv]`), a variable, a product or a sum, or a call's result. */
+export type Value =
+    number | string | { name: string } | { times: Value[] } | { plus: Value[] } | { call: string; args: Value[] };
 
 /** A test an `if` makes: a random roll against a probability, or a call that answers yes or no. */
 export type Condition = { chance: Value } | { test: string; args: Value[] };
@@ -27,7 +28,8 @@ export type Construct = Common &
         | { kind: 'declaration'; name: string; value: Value }
         | { kind: 'assignment'; name: string; op: '=' | '*=' | '+='; value: Value }
         | { kind: 'call'; name: string; args: Value[] }
-        | { kind: 'function'; name: string; body: Construct[] }
+        | { kind: 'function'; name: string; body: Construct[]; params?: string[]; returns?: boolean }
+        | { kind: 'return'; value: Value }
         | { kind: 'loop'; body: Construct[]; variant?: 'goto' }
         | { kind: 'counted'; times: number; body: Construct[] }
         | { kind: 'sleep'; ms: number | string }
@@ -42,6 +44,8 @@ export type ConstructOf<K extends ConstructKind> = Extract<Construct, { kind: K 
 
 export const variable = (name: string): Value => ({ name });
 export const result = (call: string, args: Value[] = []): Value => ({ call, args });
+export const times = (...parts: Value[]): Value => ({ times: parts });
+export const plus = (...parts: Value[]): Value => ({ plus: parts });
 
 export const comment = (text: string): Construct => ({ kind: 'comment', text });
 export const blank = (): Construct => ({ kind: 'blank' });

@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { tick } from 'svelte';
     import type { CodeLanguageId, UpgradeId } from '../../core/types';
     import { CODE_LANGUAGES } from '../lib/code/languages';
     import { runLine } from '../lib/code/render';
+    import { FILE_ROLES, type FileRole } from '../lib/code/types';
     import type { Formatter } from '../lib/formatter';
     import type { ScriptLine } from '../lib/script';
 
@@ -10,16 +12,69 @@
         fmt,
         language,
         highlight = null,
+        file,
+        onfile,
         onrun,
     }: {
         lines: ScriptLine[];
         fmt: Formatter;
         language: CodeLanguageId;
         highlight?: UpgradeId | null;
+        file: FileRole;
+        onfile: (role: FileRole) => void;
         onrun: (x: number, y: number) => void;
     } = $props();
 
     const def = $derived(CODE_LANGUAGES[language]);
+    const shows = (line: ScriptLine, id: UpgradeId) => line.upgrade === id || line.folds?.includes(id) === true;
+
+    /** A purchase the open file has no line for changed the main script: its tab keeps a dot until opened. */
+    let unseen = $state(false);
+    $effect(() => {
+        if (highlight && file !== 'main' && !lines.some((line) => shows(line, highlight))) {
+            unseen = true;
+        }
+    });
+
+    /**
+     * The bought lines can sit below the fold of a long library: bring it into the pane. A line already
+     * visible stays put, so the main file never jumps.
+     */
+    let code: HTMLOListElement | undefined = $state();
+    $effect(() => {
+        if (!highlight || !code) {
+            return;
+        }
+        const pane = code;
+        tick().then(() => {
+            const pulsing = pane.querySelectorAll('.code-line-pulse');
+            const first = pulsing[0];
+            const last = pulsing[pulsing.length - 1];
+            if (!first || !last) {
+                return;
+            }
+            // Measured by hand: scrollIntoView would also scroll the page when the editor is half off-screen.
+            const top = first.getBoundingClientRect().top;
+            const bottom = last.getBoundingClientRect().bottom;
+            const paneBox = pane.getBoundingClientRect();
+            // A block taller than the pane keeps its first line in sight.
+            const offset =
+                top < paneBox.top
+                    ? top - paneBox.top
+                    : Math.min(top - paneBox.top, Math.max(0, bottom - paneBox.bottom));
+            if (offset !== 0) {
+                const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                pane.scrollBy({ top: offset, behavior: reduced ? 'auto' : 'smooth' });
+            }
+        });
+    });
+
+    function open(role: FileRole) {
+        if (role === 'main') {
+            unseen = false;
+        }
+        onfile(role);
+    }
 
     function run(event: MouseEvent) {
         // Keyboard activation reports (0, 0): aim the floating number at the button instead.
@@ -30,18 +85,29 @@
     }
 </script>
 
-<div class="editor">
-    <div class="editor-tabs" aria-hidden="true">
-        {#each def.files as file, index (file)}
-            <span class="editor-tab" class:editor-tab-active={index === 0}>{file}</span>
+<div class="editor" data-file={file}>
+    <div class="editor-tabs" role="tablist" aria-label={fmt.t('script.files')}>
+        {#each FILE_ROLES as role (role)}
+            <button
+                type="button"
+                role="tab"
+                class="editor-tab"
+                class:editor-tab-active={role === file}
+                aria-selected={role === file}
+                onclick={() => open(role)}
+                >{def.files[role]}{#if role === 'main' && unseen}<span
+                        class="tab-badge"
+                        role="img"
+                        aria-label={fmt.t('script.unseen')}
+                    ></span>{/if}</button
+            >
         {/each}
     </div>
-    <ol class="code" class:code-numbered={def.lineNumbers}>
+    <ol class="code" class:code-numbered={def.lineNumbers} bind:this={code}>
         {#each lines as line, index (index)}
             <li
                 class="code-line"
-                class:code-line-pulse={highlight !== null &&
-                    (line.upgrade === highlight || line.folds?.includes(highlight))}
+                class:code-line-pulse={highlight !== null && shows(line, highlight)}
                 class:code-line-disabled={line.disabled}
                 style:--indent={line.indent}
             >

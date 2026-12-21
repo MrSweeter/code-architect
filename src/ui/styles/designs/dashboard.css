@@ -45,7 +45,8 @@
     font-size: 0.8em;
 }
 
-[data-design="dashboard"] .editor-tabs {
+/* A terminal has no files: the tabs appear with the 8-bit era. */
+[data-design="dashboard"][data-era="1"] .editor-tabs {
     display: none;
 }
 

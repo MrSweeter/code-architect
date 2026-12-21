@@ -46,7 +46,8 @@ export interface BraceOptions {
     semi: string;
     decl: (name: string, value: string, construct: ConstructOf<'declaration'>) => string;
     assign?: (name: string, op: string, value: string) => string;
-    func: (name: string) => string;
+    /** Head of a function; `params` are already written as variables, `returns` when it answers a number. */
+    func: (name: string, params: string[], returns: boolean) => string;
     loop: string;
     gotoLoop?: string;
     counted: (times: number) => string;
@@ -88,7 +89,17 @@ export function braceRenderer(o: BraceOptions): Renderer {
             return [line(`${o.assign ? o.assign(name, c.op, value) : `${name} ${c.op} ${value}`}${o.semi}`)];
         },
         call: (c, x) => [line(call(c, x))],
-        function: (c, x) => block(`${o.func(x.name(c.name))} {`, x.render(c.body), '}'),
+        function: (c, x) =>
+            block(
+                `${o.func(
+                    x.name(c.name),
+                    (c.params ?? []).map((param) => x.variable(param)),
+                    Boolean(c.returns),
+                )} {`,
+                x.render(c.body),
+                '}',
+            ),
+        return: (c, x) => [line(`return ${x.value(c.value)}${o.semi}`)],
         loop: (c, x) => {
             const sleep = c.body.find((item) => item.kind === 'sleep');
             if (o.hoistSleep && sleep?.kind === 'sleep') {

@@ -196,12 +196,27 @@
     border-bottom: 1px solid var(--border);
     font-family: var(--font-code);
     font-size: 0.85em;
+    overflow-x: auto;
 }
 
 .editor-tab {
     padding: 6px 14px;
     color: var(--muted);
+    background: transparent;
+    border: 0;
     border-right: 1px solid var(--border);
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.editor-tab:hover:not(:disabled) {
+    color: var(--fg);
+}
+
+.editor-tab:disabled {
+    cursor: default;
+    opacity: 0.5;
 }
 
 .editor-tab-active {
@@ -336,9 +351,28 @@
     }
 }
 
-/* Only some designs show it; the clickable run() line is always there. */
+/* Only some designs show it; the clickable run() line is always there, but only in the main file. */
 .run-button {
     display: none;
+}
+
+.editor:not([data-file="main"]) .run-button {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    margin: 0 12px 12px;
+    padding: 6px 12px;
+    color: var(--fg);
+    background: var(--surface-2);
+    border: 1px dashed var(--accent);
+    border-radius: var(--radius);
+    font-family: var(--font-code);
+    cursor: pointer;
+}
+
+.editor:not([data-file="main"]) .run-button-hint {
+    color: var(--muted);
+    font-size: 0.85em;
 }
 
 /* Console */

@@ -3,13 +3,15 @@ import { ERAS } from '../../src/core/data/eras';
 import { sleepMs } from '../../src/core/formulas';
 import { CODE_LANGUAGE_IDS, type CodeLanguageId, ERA_IDS, UPGRADE_IDS } from '../../src/core/types';
 import { GameController } from '../../src/ui/game.svelte';
+import { FORMATS } from '../../src/ui/lib/code/formats';
 import { CODE_LANGUAGES } from '../../src/ui/lib/code/languages';
 import { helloWorld, runLine, signatureLine } from '../../src/ui/lib/code/render';
 import { languageGroups, nativeLanguage, resolveLanguage } from '../../src/ui/lib/code/resolve';
+import { buildFile } from '../../src/ui/lib/files';
 import { createFormatter } from '../../src/ui/lib/formatter';
 import { endingCommand } from '../../src/ui/lib/goal';
 import { languagesUnlockedLog } from '../../src/ui/lib/log';
-import { buildScript } from '../../src/ui/lib/script';
+import { buildScript, SLOTS } from '../../src/ui/lib/script';
 import { memoryStore, STORAGE_KEYS } from '../../src/ui/storage';
 import { makeState } from '../helpers';
 
@@ -358,5 +360,129 @@ describe('instructions written where they act', () => {
         expect(text.some((line) => line.trim() === 'jackpot = grover(2)')).toBe(true);
         expect(text.some((line) => line.trim().endsWith('gain *= jackpot'))).toBe(true);
         expect(text.some((line) => line.includes('1000'))).toBe(false);
+    });
+});
+
+describe('library file', () => {
+    const library = (state: ReturnType<typeof makeState>, id: CodeLanguageId) => buildFile(state, en, id, 'library');
+
+    it.each(CODE_LANGUAGE_IDS)('%s defines every call of the main script, folded or inline', (id) => {
+        const state = everything();
+        const main = buildScript(state, en, id);
+        const defined = library(state, id);
+        for (const line of main.filter((item) => item.folds)) {
+            expect(
+                defined.some((item) => item.folds?.join() === line.folds?.join()),
+                `${id}: ${line.folds}`,
+            ).toBe(true);
+        }
+        for (const upgrade of new Set(main.map((line) => line.upgrade))) {
+            if (upgrade && SLOTS[upgrade]) {
+                expect(
+                    defined.some((item) => item.upgrade === upgrade),
+                    `${id}: ${upgrade}`,
+                ).toBe(true);
+            }
+        }
+    });
+
+    it('writes each formula with its constants and the live multiplier', () => {
+        const state = makeState({ upgrades: { cloud_workers: 12 }, patch: { era: 6, lifetimeCommits: 1e4 } });
+        const text = source(library(state, 'python'));
+        expect(text).toContain('def spawn_workers(level):');
+        expect(text).toContain('    return 1 + 0.02 * level # x1.24');
+    });
+
+    it('writes the live multiplier with the decimals of the language', () => {
+        const state = makeState({ upgrades: { cloud_workers: 12 }, patch: { era: 6, lifetimeCommits: 1e4 } });
+        const text = source(buildFile(state, fr, 'prompt', 'library'));
+        expect(text.some((line) => line.includes('x1,24'))).toBe(true);
+        expect(text.some((line) => line.includes('x1.24'))).toBe(false);
+    });
+
+    it('keeps a sum together where a language expands *= into name * value', () => {
+        const state = makeState({ upgrades: { data_read: 3 }, patch: { era: 2, lifetimeCommits: 10 } });
+        expect(
+            source(library(state, 'basic')).some((line) => line.includes('LET SPEED = SPEED * (1 + 0.05 * LEVEL)')),
+        ).toBe(true);
+        expect(
+            source(library(state, 'fortran')).some((line) => line.includes('SPEED = SPEED * (1 + 0.05 * LEVEL)')),
+        ).toBe(true);
+    });
+
+    it('says so while nothing is defined yet', () => {
+        const text = source(library(makeState(), 'c'));
+        expect(text.some((line) => line.includes('Nothing here yet'))).toBe(true);
+    });
+});
+
+describe('manifest file', () => {
+    const state = () => {
+        const game = makeState({ skills: { jit_compiler: 3 }, patch: { era: 6, lifetimeCommits: 1e4 } });
+        game.rewrites.crit_base = 2;
+        return game;
+    };
+    const manifest = (id: CodeLanguageId, game = state()) => source(buildFile(game, en, id, 'manifest'));
+
+    it.each(CODE_LANGUAGE_IDS)('%s writes its manifest file with the skills and the gameData constants', (id) => {
+        expect(FORMATS[CODE_LANGUAGES[id].files.manifest], CODE_LANGUAGES[id].files.manifest).toBeDefined();
+        const text = manifest(id).join('\n');
+        expect(text).toMatch(/jit.?compiler/i);
+        expect(text).toMatch(/crit.?base\D{0,12}200/i);
+    });
+
+    it.each(['qasm', 'synapse', 'typescript'] as const)('%s writes JSON that parses', (id) => {
+        const parsed = JSON.parse(manifest(id).join('\n'));
+        expect(parsed.skills.jit_compiler).toBe(3);
+        expect(parsed.gameData.crit_base).toBe(200);
+    });
+
+    it('opens the file with what its format needs first', () => {
+        expect(manifest('java')[0]).toBe('<?xml version="1.0"?>');
+        expect(manifest('fortran')[0]?.startsWith('//ARCHITCT JOB')).toBe(true);
+    });
+
+    it('says so while no skill is bought', () => {
+        expect(manifest('python', makeState()).some((line) => line.includes('none yet'))).toBe(true);
+    });
+});
+
+describe('live data file', () => {
+    const data = (id: CodeLanguageId, game: ReturnType<typeof makeState>) => source(buildFile(game, en, id, 'data'));
+    const busy = () => {
+        const game = makeState({ upgrades: { while_loop: 1, html_page: 2 }, patch: { era: 3, time: 100 } });
+        game.visitors = 40;
+        game.anomalies.push({
+            uid: 1,
+            kind: 'not_found',
+            spawnedAt: 90,
+            expiresAt: 130,
+            autoPatchAt: null,
+            lockedSlots: 0,
+        });
+        game.buffs.push({ kind: 'bookmark', expiresAt: 110 });
+        return game;
+    };
+
+    it.each(CODE_LANGUAGE_IDS)('%s writes its data file with the run and the alerts', (id) => {
+        expect(FORMATS[CODE_LANGUAGES[id].files.data], CODE_LANGUAGES[id].files.data).toBeDefined();
+        const text = data(id, busy()).join('\n');
+        expect(text).toContain('00:01:40');
+        expect(text).toMatch(/not.?found/i);
+        expect(text).toContain('30s');
+        expect(text).toMatch(/bookmark/i);
+    });
+
+    it.each(['rust', 'qsharp', 'typescript'] as const)('%s writes JSON that parses', (id) => {
+        const parsed = JSON.parse(data(id, busy()).join('\n'));
+        expect(parsed.resources.visitors).toBe(40);
+        expect(parsed.alerts.bookmark).toBe('10s');
+    });
+
+    it('shows a resource only once its instruction is installed, and says when all is clear', () => {
+        const text = data('python', makeState({ patch: { era: 3 } }));
+        expect(text.some((line) => line.includes('visitors'))).toBe(false);
+        expect(text.some((line) => line.includes('stars'))).toBe(false);
+        expect(text.some((line) => line.includes('all clear'))).toBe(true);
     });
 });

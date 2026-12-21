@@ -22,6 +22,7 @@ import { blank, CALLS, type Construct, call, comment, result, type Value, variab
 import { CODE_LANGUAGES } from './code/languages';
 import { renderConstructs, runLine, trailingComment } from './code/render';
 import { type Token, tokenize as tokenizeSource } from './code/tokenize';
+import type { Line, TokenProfile } from './code/types';
 import type { Formatter } from './formatter';
 
 export type { Token, TokenKind } from './code/tokenize';
@@ -44,7 +45,7 @@ function chance(value: number): number {
     return value > 0 && value < 0.01 ? Number(value.toPrecision(2)) : Number(value.toFixed(3));
 }
 
-function trim(value: number, digits = 2): string {
+export function trim(value: number, digits = 2): string {
     return String(Number(value.toFixed(digits)));
 }
 
@@ -58,9 +59,9 @@ function gainProduct([first, ...rest]: [Value, ...Value[]]): Value {
  * loop that speeds it up, or a job started before the loop. The other instructions are the script's own
  * structure (`x`, `mult`, the `if` rolls, `earn()`, the loop) and are written where they belong.
  */
-type Slot = 'gain' | 'speed' | 'background';
+export type Slot = 'gain' | 'speed' | 'background';
 
-const SLOTS: Partial<Record<UpgradeId, Slot>> = {
+export const SLOTS: Partial<Record<UpgradeId, Slot>> = {
     goto_loop: 'gain',
     peek_poke: 'gain',
     hit_counter: 'gain',
@@ -117,7 +118,7 @@ function scriptArgs(state: GameState, id: UpgradeId, shopArgs: Value[]): Value[]
 }
 
 /** The instruction as a call of the script: its name and arguments with the current level. */
-function scriptCall(state: GameState, id: UpgradeId): { name: string; args: Value[] } {
+export function scriptCall(state: GameState, id: UpgradeId): { name: string; args: Value[] } {
     const def = CALLS[id];
     return { name: SCRIPT_NAMES[id] ?? def?.name ?? id, args: scriptArgs(state, id, def?.args ?? []) };
 }
@@ -144,7 +145,7 @@ const ERA_MODULES: Partial<Record<EraId, string>> = {
 
 const FOLD_SUFFIX: Record<Slot, string> = { gain: 'boost', speed: 'speed', background: 'jobs' };
 
-interface SlotCall {
+export interface SlotCall {
     name: string;
     args: Value[];
     upgrade?: UpgradeId;
@@ -155,7 +156,7 @@ interface SlotCall {
  * The calls of a slot: the current era's instructions one by one, with their level, and each past era
  * folded into one call (`web_jobs()`), so the script stays short in the late eras.
  */
-function slotCalls(state: GameState, slot: Slot): SlotCall[] {
+export function slotCalls(state: GameState, slot: Slot): SlotCall[] {
     const era = currentEra(state);
     const out: SlotCall[] = [];
     const folded = new Map<EraId, UpgradeId[]>();
@@ -335,7 +336,6 @@ export function scriptConstructs(state: GameState, fmt: Formatter): Construct[] 
  */
 export function buildScript(state: GameState, fmt: Formatter, language: CodeLanguageId): ScriptLine[] {
     const def = CODE_LANGUAGES[language];
-    const disabled = disabledUpgrade(state);
     const lines = renderConstructs(scriptConstructs(state, fmt), def, fmt.locale);
     lines.push(
         { text: '', indent: 0 },
@@ -346,8 +346,14 @@ export function buildScript(state: GameState, fmt: Formatter, language: CodeLang
             runnable: true,
         },
     );
-    return (def.finalize ? def.finalize(lines) : lines).map((item) => {
-        const out: ScriptLine = { tokens: tokenizeSource(item.text, def, fmt.locale), indent: item.indent };
+    return toScriptLines(state, fmt, def, def.finalize ? def.finalize(lines, 'main') : lines);
+}
+
+/** Rendered lines of a file, coloured as code or as a file format, and greyed where a 404 strikes. */
+export function toScriptLines(state: GameState, fmt: Formatter, profile: TokenProfile, lines: Line[]): ScriptLine[] {
+    const disabled = disabledUpgrade(state);
+    return lines.map((item) => {
+        const out: ScriptLine = { tokens: tokenizeSource(item.text, profile, fmt.locale), indent: item.indent };
         if (item.upgrade) {
             out.upgrade = item.upgrade;
         }

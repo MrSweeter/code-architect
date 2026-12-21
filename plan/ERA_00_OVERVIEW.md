@@ -135,7 +135,7 @@ The doc's principle stays: base RAM is always lower than what is needed. The pla
 ### Code languages
 The player picks the language the code is shown in, in the settings. Each era brings two languages of its period, and the first one is its native language. Full spec: [CODE_LANGUAGES](CODE_LANGUAGES.md).
 - **Cosmetic only:** the language does not change any number.
-- **Where it applies:** script, editor tabs, run button, shop signatures, console purchase lines and the `Hello, World` line of the final release.
+- **Where it applies:** script and its four editor files (main, library, manifest, live data), run button, shop signatures, console purchase lines and the `Hello, World` line of the final release.
 - **Availability:** cumulative (every era reached so far). The default, "Auto", follows the native language of the current era.
 - Anomaly labels and each era's look stay with the era.
 
