@@ -58,6 +58,19 @@ export function tick(state: GameState, dt: number, ctx: EngineContext): void {
     }
 }
 
+/**
+ * Advances `dt` seconds as if someone watched them go by: in slices short enough for anomalies to spawn,
+ * where one long `tick()` would skip them. Used by the debug speed and time warp.
+ */
+export function tickLive(state: GameState, dt: number, ctx: EngineContext): void {
+    let remaining = dt;
+    while (remaining > 0) {
+        const slice = Math.min(remaining, MAX_SLICE_SECONDS);
+        tick(state, slice, ctx);
+        remaining -= slice;
+    }
+}
+
 /** A click on run(): one cycle, plus the GOSUB cycles and the neural link. */
 export function manualRun(state: GameState, ctx: EngineContext): number {
     state.stats.manualRuns += 1;

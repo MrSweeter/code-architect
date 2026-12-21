@@ -204,4 +204,31 @@ describe('GameController', () => {
         expect(game.state.upgrades.while_loop).toBe(0);
         expect(game.log).toHaveLength(0);
     });
+
+    it('keeps the save from before the first cheat and restores it', () => {
+        const storage = memoryStore();
+        const game = new GameController(options(storage));
+        game.run();
+        game.cheat((state) => {
+            state.money = 1e6;
+        });
+        game.cheat((state) => {
+            state.money = 2e6;
+        });
+        expect(game.hasPrecheat).toBe(true);
+        game.restorePrecheat();
+        expect(game.state.money).toBe(1);
+        expect(game.hasPrecheat).toBe(false);
+        expect(storage.getItem(STORAGE_KEYS.precheatSave)).toBeNull();
+        expect(new GameController(options(storage)).state.money).toBe(1);
+    });
+
+    it('opens the debug panel over the tabs and goes back to the tab it replaced', () => {
+        const game = new GameController(options());
+        game.setTab('git');
+        game.shortcut({ type: 'tab', tab: 'debug' });
+        expect(game.tab).toBe('debug');
+        game.toggleDebug();
+        expect(game.tab).toBe('git');
+    });
 });

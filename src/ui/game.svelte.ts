@@ -7,7 +7,7 @@ import { refactor } from '../core/engine/prestige';
 import { buySkill, buyUpgrade, upgradeCount } from '../core/engine/purchase';
 import { currentVersion, formatVersion, grandRefactor, reachSingularity, shipRelease } from '../core/engine/release';
 import { applyRewrite } from '../core/engine/rewrite';
-import { manualRun, tick } from '../core/engine/tick';
+import { manualRun, tick, tickLive } from '../core/engine/tick';
 import { currentEra } from '../core/formulas';
 import { defaultRng } from '../core/rng';
 import { deserializeState, exportSave, importSave, SaveError, serializeState } from '../core/save/save';
@@ -25,6 +25,7 @@ import {
     type UpgradeId,
 } from '../core/types';
 import { detectLocale, isLocale, type Locale } from '../i18n';
+import { DEBUG_ENABLED } from './debug/flag';
 import { type CodeLanguageSetting, isCodeLanguageSetting, resolveLanguage } from './lib/code/resolve';
 import { createFormatter, type Formatter } from './lib/formatter';
 import type { Celebration } from './lib/goal';
@@ -89,6 +90,10 @@ export class GameController {
     codeLanguage: CodeLanguageSetting = $state('auto');
     /** Screen shown after shipping a release or reaching the Singularity, until the player closes it. */
     celebration: Celebration | null = $state(null);
+    /** Debug builds: game seconds per real second. Never saved. */
+    speed = $state(1);
+    /** Debug builds: a pre-cheat save is kept and can be restored. */
+    hasPrecheat = $state(false);
 
     fmt: Formatter = $derived(createFormatter(this.locale));
     /** The language the code is shown in: a pinned one only once its era is reached. */
@@ -100,6 +105,7 @@ export class GameController {
     readonly #ctx: EngineContext;
     readonly #sound: SoundPlayer | undefined;
     #nextId = 1;
+    #tabBeforeDebug: PanelTab = 'shop';
     #lastCritLog = 0;
     #lastCelebrated: Record<'crit' | 'quantum', number> = {
         crit: Number.NEGATIVE_INFINITY,
@@ -124,6 +130,7 @@ export class GameController {
         const storedLanguage = this.#storage.getItem(STORAGE_KEYS.codeLanguage);
         this.codeLanguage = isCodeLanguageSetting(storedLanguage) ? storedLanguage : 'auto';
         this.locale = options.locale ?? this.#storedLocale(options.languages ?? []);
+        this.hasPrecheat = DEBUG_ENABLED && this.#storage.getItem(STORAGE_KEYS.precheatSave) !== null;
         if (options.state) {
             this.state = options.state;
         } else {
@@ -170,7 +177,13 @@ export class GameController {
 
     /** Advances the game; a hidden tab coming back is caught up, bounded like offline progress. */
     advance(seconds: number): void {
-        tick(this.state, Math.min(seconds, BALANCE.offlineMaxSeconds), this.#ctx);
+        const elapsed = Math.min(seconds, BALANCE.offlineMaxSeconds);
+        if (DEBUG_ENABLED && this.speed !== 1) {
+            // A sped-up frame is longer than a tick slice: live slices keep anomalies spawning.
+            tickLive(this.state, elapsed * this.speed, this.#ctx);
+            return;
+        }
+        tick(this.state, elapsed, this.#ctx);
     }
 
     //#endregion
@@ -277,6 +290,10 @@ export class GameController {
                 break;
             }
             case 'tab':
+                if (action.tab === 'debug') {
+                    this.toggleDebug();
+                    break;
+                }
                 this.setTab(action.tab);
                 break;
         }
@@ -388,6 +405,92 @@ export class GameController {
     #storedLocale(languages: readonly string[]): Locale {
         const stored = this.#storage.getItem(STORAGE_KEYS.locale);
         return isLocale(stored) ? stored : detectLocale(languages);
+    }
+
+    //#endregion
+    //#region Debug builds
+
+    /** Applies a cheat with the game's own context, so the log, sounds and celebrations follow. */
+    cheat(change: (state: GameState, ctx: EngineContext) => void): void {
+        if (!DEBUG_ENABLED) {
+            return;
+        }
+        this.#keepPrecheat();
+        change(this.state, this.#ctx);
+        this.save();
+    }
+
+    /** Swaps in a state built elsewhere (an era reached by the simulator). */
+    cheatTo(state: GameState): void {
+        if (!DEBUG_ENABLED) {
+            return;
+        }
+        this.#keepPrecheat();
+        this.#replaceState(state);
+        this.save();
+    }
+
+    /** Opens the debug panel in place of the panel tabs, or goes back to the tab it replaced. */
+    toggleDebug(): void {
+        if (!DEBUG_ENABLED) {
+            return;
+        }
+        if (this.tab === 'debug') {
+            this.tab = this.#tabBeforeDebug;
+            return;
+        }
+        this.#tabBeforeDebug = this.tab;
+        this.tab = 'debug';
+    }
+
+    setSpeed(speed: number): void {
+        if (!DEBUG_ENABLED) {
+            return;
+        }
+        if (speed !== 1) {
+            this.#keepPrecheat();
+        }
+        this.speed = speed;
+    }
+
+    /** Brings back the save from before the first cheat; the next cheat keeps a new one. */
+    restorePrecheat(): void {
+        const raw = this.#storage.getItem(STORAGE_KEYS.precheatSave);
+        if (!DEBUG_ENABLED || raw === null) {
+            return;
+        }
+        this.#storage.removeItem(STORAGE_KEYS.precheatSave);
+        this.hasPrecheat = false;
+        this.speed = 1;
+        try {
+            // No offline catch-up: the time spent cheating was not time away.
+            this.#replaceState(deserializeState(raw, this.#now()));
+        } catch (error) {
+            console.warn('[code-architect] Pre-cheat save could not be read, kept aside.', error);
+            this.#storage.setItem(STORAGE_KEYS.brokenSave, raw);
+            return;
+        }
+        this.save();
+    }
+
+    /** The first cheat keeps the save it is about to change, until it is restored. */
+    #keepPrecheat(): void {
+        if (!this.#persist || this.hasPrecheat) {
+            return;
+        }
+        this.save();
+        const raw = this.#storage.getItem(STORAGE_KEYS.save);
+        if (raw !== null) {
+            this.#storage.setItem(STORAGE_KEYS.precheatSave, raw);
+            this.hasPrecheat = true;
+        }
+    }
+
+    #replaceState(state: GameState): void {
+        this.state = state;
+        this.log = [];
+        this.eraFolds = {};
+        this.celebration = null;
     }
 
     //#endregion

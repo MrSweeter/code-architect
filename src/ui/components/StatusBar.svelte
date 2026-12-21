@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { Snippet } from 'svelte';
     import { ERAS } from '../../core/data/eras';
     import { currentVersion, formatVersion } from '../../core/engine/release';
     import {
@@ -19,7 +20,16 @@
     import { visitorEffect, visitorTip } from '../lib/status';
     import Meter from './primitives/Meter.svelte';
 
-    let { state, fmt }: { state: GameState; fmt: Formatter } = $props();
+    let {
+        state,
+        fmt,
+        titleAction,
+    }: {
+        state: GameState;
+        fmt: Formatter;
+        /** Inline after the game title: the debug toggle of debug builds. */
+        titleAction?: Snippet;
+    } = $props();
 
     const era = $derived(currentEra(state));
     const used = $derived(ramUsed(state));
@@ -31,7 +41,7 @@
 
 <div class="status-bar">
     <div class="brand">
-        <span class="brand-title">{fmt.t('app.title')}</span>
+        <span class="brand-title">{fmt.t('app.title')}{@render titleAction?.()}</span>
         <span class="brand-era">{fmt.t('status.era')} {era} - {fmt.t(`era.${era}.name`)} · <code class="brand-version">{version}</code></span>
     </div>
     {#if state.critical}

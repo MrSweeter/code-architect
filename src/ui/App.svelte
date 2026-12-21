@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onDestroy, onMount } from 'svelte';
     import GameScreen from './components/GameScreen.svelte';
+    import { DEBUG_ENABLED } from './debug/flag';
     import { type DesignId, isDesignId } from './designs';
     import { GameController } from './game.svelte';
     import { describeTarget, shortcutFor } from './lib/shortcuts';
@@ -82,4 +83,4 @@
 
 <svelte:window onkeydown={onKeydown} onpointerdown={() => (focusedByPointer = true)} />
 
-<GameScreen {game} {design} ondesign={changeDesign} />
+<GameScreen {game} {design} ondesign={changeDesign} debug={DEBUG_ENABLED} />

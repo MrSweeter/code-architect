@@ -17,6 +17,7 @@ Your decisions: **app shell with a bottom nav** on phones; **tuned for Classic**
 **State.** Add a UI-local `view: 'script' | 'panel'` in [GameScreen.svelte](../src/ui/components/GameScreen.svelte). Put it on the screen as `data-view`. The bottom nav has four items:
 - Script sets `view = 'script'`.
 - Shop, Git and Settings set `view = 'panel'` and call `game.setTab(...)`.
+- Debug builds (`DEBUG_ENABLED`, see the README) keep their debug toggle, next to the game title, out of the nav; it sets `view = 'panel'` when it opens.
 
 This reuses the existing `PanelTab`/`game.tab`, the tab labels (`tab.script` = "main.js" already exists in i18n) and the shop "release" badge. Keyboard tab shortcuts (`game.shortcut` 'tab') also switch to `'panel'`.
 

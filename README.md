@@ -23,6 +23,7 @@ The design lives in
 | `npm run check` | Type checks: `svelte-check` for the app, `tsc` for the simulator and config. |
 | `npm run lint` / `npm run format` | Biome: 4 spaces, single quotes, 120 columns. |
 | `npm run build` | Static build in `dist/` (game and artboards), relative paths, any static host. |
+| `npm run build:cheats` | Same build with the debug panel, in `dist-cheats/`: never deploy it. |
 | `npm run sim -- [profile\|all] [hours] [--runs=<n>] [--eras] [--walls] [--spend=<share>] [--details]` | Balance simulator, see below. |
 | `npm run play:ui -- [--until-era=<n>] [--out=<dir>]` | Plays the real game in Chrome like the active bot, see below. |
 
@@ -41,6 +42,7 @@ src/
   ui/
     game.svelte.ts   GameController: Svelte 5 runes state, game loop, autosave, console log, juice.
     lib/             Pure view models (shop rows, generated script, console lines): tested without a DOM.
+    debug/           Debug panel, its toggle and the cheats: dev server and `build:cheats` only, see below.
     components/      Presentational Svelte components: props in, callbacks out.
     styles/          Structure (base, components, effects) and one CSS layer per design proposal.
   artboard/      Artboard pages: every design element in every era, with fixture states.
@@ -56,8 +58,25 @@ Rules of thumb:
 - **Balance is data.** Tune numbers in `src/core/data/` (`BALANCE`, `UPGRADES`, `SKILLS`, `ERAS`), then
   run the simulator.
 - **Text is never hard-coded in components.** Add the key to `src/i18n/messages/en.ts`, then to `fr.ts`:
-  TypeScript refuses a catalog with a missing key, and a test checks the placeholders match.
+  TypeScript refuses a catalog with a missing key, and a test checks the placeholders match. The debug
+  panel is the one exception: developer-only, in English, kept out of the shipped catalogs.
 - **Randomness is injected** (`Rng`), so tests and the simulator are reproducible with a seed.
+
+## Debug panel
+
+On `npm run dev` and in `npm run build:cheats`, a bug icon next to the game title (key `D`) opens a panel
+that helps test every era from a fresh install. It stays out of the tab bar, which has no room for a 4th tab. `src/ui/debug/flag.ts` is a compile-time constant and the `debug-panel` plugin of `vite.config.ts`
+resolves the panel and its button to `null`: `npm run build` ships none of it.
+
+- **go_to(era):** the seeded `active` bot plays the real engine until it enters the era (era 10 in about a
+  second), so the state is one a real player has on arrival. Same seed, same state. `ending` stops after the
+  Singularity. Era 1 is a fresh install.
+- **time:** speed x1/x10/x100, warp +1 min/+10 min/+1 h. Both tick in live slices: anomalies and criticals
+  still happen.
+- **anomalies:** spawn any kind the state allows; trigger the era's critical (not a drill).
+- **goals:** top up Commits and money for the next release or the Singularity; Grand Refactor now.
+- **screens:** preview the release and Singularity celebrations.
+- The first cheat copies the save to `code-architect/save-precheat`; **restore pre-cheat save** brings it back.
 
 ## Designs and artboards
 
