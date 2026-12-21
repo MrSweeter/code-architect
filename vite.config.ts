@@ -31,22 +31,29 @@ function debugPanel(): Plugin {
     };
 }
 
-export default defineConfig({
+/** Artboard pages, built next to the game except in `--mode game` (the deployed site). */
+const ARTBOARDS = {
+    artboards: 'artboards/index.html',
+    'artboard-classic': 'artboards/classic.html',
+    'artboard-dashboard': 'artboards/dashboard.html',
+    'artboard-desk': 'artboards/desk.html',
+};
+
+export default defineConfig(({ mode }) => ({
     plugins: [svelte(), debugPanel()],
     base: './',
     build: {
         rollupOptions: {
-            input: {
-                game: resolve(import.meta.dirname, 'index.html'),
-                artboards: resolve(import.meta.dirname, 'artboards/index.html'),
-                'artboard-classic': resolve(import.meta.dirname, 'artboards/classic.html'),
-                'artboard-dashboard': resolve(import.meta.dirname, 'artboards/dashboard.html'),
-                'artboard-desk': resolve(import.meta.dirname, 'artboards/desk.html'),
-            },
+            input: Object.fromEntries(
+                Object.entries({ game: 'index.html', ...(mode === 'game' ? {} : ARTBOARDS) }).map(([name, file]) => [
+                    name,
+                    resolve(import.meta.dirname, file),
+                ]),
+            ),
         },
     },
     test: {
         include: ['tests/**/*.test.ts'],
         environment: 'node',
     },
-});
+}));
