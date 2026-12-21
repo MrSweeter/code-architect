@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { onDestroy, onMount } from 'svelte';
+    import { onDestroy, onMount, tick } from 'svelte';
+    import { currentEra } from '../core/formulas';
     import GameScreen from './components/GameScreen.svelte';
     import { DEBUG_ENABLED } from './debug/flag';
     import { type DesignId, isDesignId } from './designs';
@@ -20,6 +21,15 @@
     /** Resolved against the page's own favicon URL, so it follows the relative build base. */
     const faviconBase = faviconLink?.href ?? location.href;
 
+    /** Followed on change: a tablet can gain a mouse, a laptop can be a touch screen. */
+    const coarse = matchMedia('(pointer: coarse)');
+    game.touch = coarse.matches;
+    $effect(() => {
+        const update = () => (game.touch = coarse.matches);
+        coarse.addEventListener('change', update);
+        return () => coarse.removeEventListener('change', update);
+    });
+
     $effect(() => {
         document.documentElement.lang = game.locale;
         const tab = tabInfo(game.state, game.fmt);
@@ -27,6 +37,19 @@
         if (faviconLink) {
             faviconLink.href = new URL(tab.favicon, faviconBase).href;
         }
+    });
+
+    /** The browser bar and the phone's status bar take the colour of the design and era (and of an incident). */
+    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    $effect(() => {
+        void [design, currentEra(game.state), game.state.critical === null];
+        tick().then(() => {
+            const screen = document.querySelector<HTMLElement>('.screen');
+            const bg = screen ? getComputedStyle(screen).getPropertyValue('--bg').trim() : '';
+            // A see-through --bg (Desk's monitors stand on the desk) has no colour of its own to give.
+            const opaque = bg !== '' && bg !== 'transparent' && !/^rgba?\(.*\/\s*0(\.\d+)?\)$/.test(bg);
+            themeColor?.setAttribute('content', opaque ? bg : '#000000');
+        });
     });
 
     function changeDesign(id: DesignId) {

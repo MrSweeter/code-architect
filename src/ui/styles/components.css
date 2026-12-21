@@ -10,8 +10,11 @@
     color: var(--fg);
 }
 
-.btn:hover:not(:disabled) {
-    border-color: var(--accent);
+/* Touch screens keep :hover after a tap: only a real pointer gets it. */
+@media (hover: hover) {
+    .btn:hover:not(:disabled) {
+        border-color: var(--accent);
+    }
 }
 
 .btn:disabled {
@@ -103,6 +106,7 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding-top: var(--gap);
 }
 
@@ -210,8 +214,10 @@
     cursor: pointer;
 }
 
-.editor-tab:hover:not(:disabled) {
-    color: var(--fg);
+@media (hover: hover) {
+    .editor-tab:hover:not(:disabled) {
+        color: var(--fg);
+    }
 }
 
 .editor-tab:disabled {
@@ -230,6 +236,7 @@
     padding: 12px 0;
     list-style: none;
     overflow: auto;
+    overscroll-behavior: contain;
     font-family: var(--font-code);
     font-size: 0.95em;
     counter-reset: line;
@@ -275,10 +282,15 @@
     background: transparent;
     font-family: inherit;
     white-space: pre;
+    /* Spamming it must not select the code. */
+    -webkit-user-select: none;
+    user-select: none;
 }
 
-.code-run:hover {
-    background: var(--surface-2);
+@media (hover: hover) {
+    .code-run:hover {
+        background: var(--surface-2);
+    }
 }
 
 .code-run:active {
@@ -351,9 +363,18 @@
     }
 }
 
+/* No keys to hint at, so no setting for them either. */
+@media not (hover: hover) {
+    .setting-key-hints {
+        display: none;
+    }
+}
+
 /* Only some designs show it; the clickable run() line is always there, but only in the main file. */
 .run-button {
     display: none;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 .editor:not([data-file="main"]) .run-button {
@@ -568,9 +589,11 @@
     text-align: left;
 }
 
-.upgrade-ready .upgrade-button:hover {
-    border-color: var(--accent);
-    background: var(--surface-2);
+@media (hover: hover) {
+    .upgrade-ready .upgrade-button:hover {
+        border-color: var(--accent);
+        background: var(--surface-2);
+    }
 }
 
 .upgrade-ready.upgrade-new .upgrade-button {
@@ -752,8 +775,10 @@
     text-align: left;
 }
 
-.skill-ready .skill-button:hover {
-    border-color: var(--accent);
+@media (hover: hover) {
+    .skill-ready .skill-button:hover {
+        border-color: var(--accent);
+    }
 }
 
 .skill-owned .skill-button {
