@@ -102,6 +102,8 @@ export const BALANCE = {
     /** Above this many cycles in one tick, gains use the expected value instead of one roll per cycle. */
     maxRolledCyclesPerTick: 32,
     // Critical anomalies: one guaranteed per era, else rare, and likelier the longer nobody plays.
+    /** First era where criticals strike: Era 1 is for learning the game, not for losing production. */
+    criticalFirstEra: 2,
     /** The era's guaranteed critical strikes once the run has earned this share of the next release price. */
     criticalGuaranteeShare: 0.5,
     /** Random criticals while someone plays: one every 3 h on average. */

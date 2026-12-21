@@ -15,9 +15,14 @@ export function idleSeconds(state: GameState): number {
     return Math.max(0, state.time - state.lastActionAt);
 }
 
+/** True in the eras where critical anomalies strike on their own: never in Era 1. */
+export function criticalsActive(state: GameState): boolean {
+    return currentEra(state) >= BALANCE.criticalFirstEra;
+}
+
 /** Rate of random critical anomalies, per second: rare while someone plays, climbing once nobody does. */
 export function criticalRatePerSecond(state: GameState): number {
-    if (state.critical || state.upgrades.while_loop === 0) {
+    if (state.critical || state.upgrades.while_loop === 0 || !criticalsActive(state)) {
         return 0;
     }
     const idle = Math.max(0, idleSeconds(state) - BALANCE.criticalIdleGrace);
@@ -34,6 +39,7 @@ export function guaranteedCriticalMoney(state: GameState): number {
 export function guaranteedCriticalDue(state: GameState): boolean {
     return (
         state.critical === null &&
+        criticalsActive(state) &&
         state.criticalEra < currentEra(state) &&
         state.runMoneyEarned >= guaranteedCriticalMoney(state)
     );
