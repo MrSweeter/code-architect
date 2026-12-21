@@ -6,6 +6,7 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
+        "host": "vite --host",
         "build": "vite build",
         "build:cheats": "vite build --mode cheats --outDir dist-cheats",
         "preview": "vite preview",
