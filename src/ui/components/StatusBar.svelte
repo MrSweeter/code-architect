@@ -41,7 +41,7 @@
 
 <div class="status-bar">
     <div class="brand">
-        <span class="brand-title">{fmt.t('app.title')}{@render titleAction?.()}</span>
+        <span class="brand-title"><span class="brand-name">{fmt.t('app.title')}</span>{@render titleAction?.()}</span>
         <span class="brand-era">{fmt.t('status.era')} {era} - {fmt.t(`era.${era}.name`)} · <code class="brand-version">{version}</code></span>
     </div>
     {#if state.critical}

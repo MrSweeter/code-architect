@@ -146,13 +146,3 @@ button:not(:disabled) {
     flex-direction: column;
     min-height: 0;
 }
-
-@media (max-width: 860px) {
-    .bezel {
-        height: auto;
-        min-height: var(--viewport-h);
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto auto auto auto;
-        grid-template-areas: "status" "editor" "panel" "console";
-    }
-}

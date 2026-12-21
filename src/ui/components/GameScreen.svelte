@@ -5,12 +5,16 @@
     import { DEBUG_ENABLED } from '../debug/flag';
     import type { DesignId } from '../designs';
     import type { GameController, PanelTab } from '../game.svelte';
+    import { CODE_LANGUAGES } from '../lib/code/languages';
+    import { runLine } from '../lib/code/render';
     import type { FileRole } from '../lib/code/types';
     import { buildFile } from '../lib/files';
-    import { goalCard } from '../lib/goal';
+    import { goalCard, goalNeedsAttention } from '../lib/goal';
     import { hintText } from '../lib/hints';
+    import { type NavItemId, navActive, type PhoneView } from '../lib/nav';
     import { rewriteRows } from '../lib/rewrite';
     import { shopGroups } from '../lib/shop';
+    import BottomNav from './BottomNav.svelte';
     import CelebrationScreen from './CelebrationScreen.svelte';
     import ConsolePanel from './ConsolePanel.svelte';
     import FloatingLayer from './FloatingLayer.svelte';
@@ -50,6 +54,41 @@
         game.run((clientX - box.left) / scale, (clientY - box.top) / scale);
     }
 
+    /** The run bar of phones. Keyboard activation reports (0, 0): aim the floating number at the bar instead. */
+    function runFromBar(event: MouseEvent) {
+        const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+        const fromPointer = event.clientX !== 0 || event.clientY !== 0;
+        run(fromPointer ? event.clientX : box.left + box.width / 2, fromPointer ? event.clientY : box.top);
+    }
+
+    /**
+     * Phones show the script or the panel, never both (plan/MOBILE.md). UI state only, not saved. Above 860 px
+     * the CSS ignores it and shows both.
+     */
+    let view: PhoneView = $state('script');
+    /**
+     * A tab changed from outside the nav (the debug toggle, a keyboard shortcut) brings the panel into view. The
+     * first run only records the tab: opening the game shows the script.
+     */
+    let seenTab: PanelTab | undefined;
+    /** The phone console: a two-line ticker, or a sheet over the view. An incident holds it open until fixed. */
+    let consoleOpen = $state(false);
+    const sheet = $derived(consoleOpen || game.state.critical !== null);
+
+    /** A tap on the ticker opens it, except on its own buttons (patch, dismiss the hint). */
+    function tapConsole(event: MouseEvent) {
+        if (!sheet && !(event.target instanceof Element && event.target.closest('button'))) {
+            consoleOpen = true;
+        }
+    }
+    $effect(() => {
+        const tab = game.tab;
+        if (seenTab !== undefined && tab !== seenTab) {
+            view = 'panel';
+        }
+        seenTab = tab;
+    });
+
     const fmt = $derived(game.fmt);
     const era = $derived(currentEra(game.state));
     /** The editor file open: UI state only, not saved. The terminal of Era 1 shows the script alone. */
@@ -60,11 +99,37 @@
     const pending = $derived(pendingRewrites(game.state));
     const paradox = $derived(game.state.anomalies.some((anomaly) => anomaly.kind === 'paradox'));
     const goal = $derived(goalCard(game.state, fmt, game.language));
-    const tabs = $derived<{ id: PanelTab; label: string; badge?: string; key?: string }[]>([
+    const tabs = $derived<{ id: PanelTab; label: string; key?: string }[]>([
         { id: 'shop', label: fmt.t('tab.shop'), key: 'I' },
         { id: 'git', label: fmt.t('tab.git'), key: 'G' },
         { id: 'settings', label: fmt.t('tab.settings'), key: 'S' },
     ]);
+    const def = $derived(CODE_LANGUAGES[game.language]);
+    const navItems = $derived<{ id: NavItemId; label: string; badge?: string }[]>([
+        { id: 'script', label: def.files.main },
+        {
+            id: 'shop',
+            label: fmt.t('tab.shop'),
+            // The goal card sits above the panel tabs: only the script view hides it.
+            badge: view === 'script' && goalNeedsAttention(goal) ? fmt.t('release.badge') : undefined,
+        },
+        { id: 'git', label: fmt.t('tab.git') },
+        { id: 'settings', label: fmt.t('tab.settings') },
+    ]);
+
+    function navigate(id: NavItemId) {
+        if (id === 'script') {
+            // Close the debug panel on the way out, or the next tap on its toggle would close it instead.
+            if (game.tab === 'debug') {
+                game.toggleDebug();
+                seenTab = game.tab;
+            }
+            view = 'script';
+            return;
+        }
+        view = 'panel';
+        game.setTab(id);
+    }
 </script>
 
 {#snippet debugToggle()}
@@ -84,6 +149,8 @@
     data-design={design}
     data-era={era}
     data-key-hints={game.keyHintsOn ? 'on' : 'off'}
+    data-view={view}
+    data-console={sheet ? 'open' : 'ticker'}
     lang={game.locale}
 >
     <div class="bezel">
@@ -101,7 +168,17 @@
                 onrun={run}
             />
         </main>
-        <section class="area-console">
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions: the toggle button is the keyboard way in -->
+        <section class="area-console" onclick={tapConsole}>
+            {#if !game.state.critical}
+                <button
+                    type="button"
+                    class="console-toggle"
+                    aria-expanded={sheet}
+                    aria-label={fmt.t(sheet ? 'console.collapse' : 'console.expand')}
+                    onclick={() => (consoleOpen = !consoleOpen)}
+                ></button>
+            {/if}
             <ConsolePanel
                 anomalies={game.state.anomalies}
                 critical={game.state.critical}
@@ -159,6 +236,12 @@
                 {/if}
             </div>
         </aside>
+        <div class="area-run">
+            <button type="button" class="run-bar" onclick={runFromBar}>{runLine(def, fmt.locale)}</button>
+        </div>
+        <div class="area-nav">
+            <BottomNav items={navItems} active={navActive(view, game.tab)} onselect={navigate} label={fmt.t('app.title')} />
+        </div>
     </div>
     <FloatingLayer floaters={game.floaters} />
     {#if game.celebration}

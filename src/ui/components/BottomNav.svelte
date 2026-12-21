@@ -1,0 +1,32 @@
+<script lang="ts" generics="T extends string">
+    let {
+        items,
+        active,
+        onselect,
+        label,
+    }: {
+        /** `badge` is the accessible text of a dot drawing attention to the item. */
+        items: { id: T; label: string; badge?: string }[];
+        /** The item shown; `null` when the view open has no item (the debug panel). */
+        active: T | null;
+        onselect: (id: T) => void;
+        label: string;
+    } = $props();
+</script>
+
+<!-- Phones only: it replaces the panel tabs and switches between the script and the panels. -->
+<nav class="bottom-nav" aria-label={label}>
+    <div class="bottom-nav-items" role="tablist" aria-label={label}>
+        {#each items as item (item.id)}
+            <button
+                type="button"
+                role="tab"
+                class="bottom-nav-item"
+                class:bottom-nav-item-active={item.id === active}
+                aria-selected={item.id === active}
+                onclick={() => onselect(item.id)}
+                >{item.label}{#if item.badge}<span class="tab-badge" role="img" aria-label={item.badge}></span>{/if}</button
+            >
+        {/each}
+    </div>
+</nav>

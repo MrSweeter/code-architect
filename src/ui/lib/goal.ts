@@ -83,6 +83,14 @@ export function goalCard(state: GameState, fmt: Formatter, language: CodeLanguag
     };
 }
 
+/**
+ * Whether the phone nav badges the shop: a release waits from its unlock, the Singularity only once affordable, or
+ * the badge would never leave the last era. A locked release needs Commits, not attention.
+ */
+export function goalNeedsAttention(goal: GoalCard | null): boolean {
+    return goal !== null && (goal.kind === 'release' || goal.ready);
+}
+
 /** The final release: the game's last line of code, in the code language shown. */
 export function endingCommand(version: string, language: CodeLanguageId, locale: Locale): string {
     return `git tag ${version} && ${helloWorld(CODE_LANGUAGES[language], locale)}`;
