@@ -72,20 +72,27 @@
     content: "> ";
 }
 
-[data-design="classic"][data-era="1"] .btn:hover:not(:disabled),
-[data-design="classic"][data-era="1"] .tab-active,
-[data-design="classic"][data-era="1"] .upgrade-ready .upgrade-button:hover {
+[data-design="classic"][data-era="1"] .tab-active {
     background: var(--fg);
     color: var(--bg);
     text-shadow: none;
 }
 
-/* Inverse video must reach the parts that set their own colour, or they vanish into the background. */
-[data-design="classic"][data-era="1"]
-    .upgrade-ready
-    .upgrade-button:hover
-    :is(.key-cap, .upgrade-signature, .upgrade-level, .upgrade-action, .upgrade-cost) {
-    color: inherit;
+@media (hover: hover) {
+    [data-design="classic"][data-era="1"] .btn:hover:not(:disabled),
+    [data-design="classic"][data-era="1"] .upgrade-ready .upgrade-button:hover {
+        background: var(--fg);
+        color: var(--bg);
+        text-shadow: none;
+    }
+
+    /* Inverse video must reach the parts that set their own colour, or they vanish into the background. */
+    [data-design="classic"][data-era="1"]
+        .upgrade-ready
+        .upgrade-button:hover
+        :is(.key-cap, .upgrade-signature, .upgrade-level, .upgrade-action, .upgrade-cost) {
+        color: inherit;
+    }
 }
 
 [data-design="classic"][data-era="1"] .upgrade-ready.upgrade-new .upgrade-button {
@@ -253,19 +260,26 @@
     background: transparent;
 }
 
-[data-design="classic"][data-era="2"] .btn:hover:not(:disabled),
-[data-design="classic"][data-era="2"] .tab-active,
-[data-design="classic"][data-era="2"] .upgrade-ready .upgrade-button:hover {
+[data-design="classic"][data-era="2"] .tab-active {
     background: var(--fg);
     color: var(--bg);
     text-shadow: none;
 }
 
-[data-design="classic"][data-era="2"]
-    .upgrade-ready
-    .upgrade-button:hover
-    :is(.key-cap, .upgrade-signature, .upgrade-level, .upgrade-action, .upgrade-cost) {
-    color: inherit;
+@media (hover: hover) {
+    [data-design="classic"][data-era="2"] .btn:hover:not(:disabled),
+    [data-design="classic"][data-era="2"] .upgrade-ready .upgrade-button:hover {
+        background: var(--fg);
+        color: var(--bg);
+        text-shadow: none;
+    }
+
+    [data-design="classic"][data-era="2"]
+        .upgrade-ready
+        .upgrade-button:hover
+        :is(.key-cap, .upgrade-signature, .upgrade-level, .upgrade-action, .upgrade-cost) {
+        color: inherit;
+    }
 }
 
 /* Era 3: personal homepage, grey page and bevelled controls. */

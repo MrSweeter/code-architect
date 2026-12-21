@@ -148,6 +148,7 @@ export const fr: Messages = {
     },
     script: {
         runHint: 'Cliquer pour lancer',
+        runHintTouch: 'Toucher pour lancer',
         keys: 'Touches : Espace lancer | X let x | L boucle | 1-4 acheter | P patcher | I G S panneaux',
         speedComment: 'SCRIPT PRINCIPAL - {speed} cycles/s | RAM : {ram}',
         qubitsComment: '+{count} qubits/s',
@@ -174,6 +175,7 @@ export const fr: Messages = {
         title: 'Console',
         empty: 'Aucune sortie.',
         patch: 'Cliquer pour patcher',
+        patchTouch: 'Toucher pour patcher',
         expand: 'Ouvrir la console',
         collapse: 'Fermer la console',
         autoPatched: '[GC] {label} patché automatiquement ({version})',
@@ -379,6 +381,10 @@ export const fr: Messages = {
         start: 'cliquez sur run(), ou appuyez sur Espace, pour exécuter le script',
         anomaly:
             'un bug ralentit le script : cliquez dessus dans la console, ou appuyez sur P, pour le patcher contre une récompense',
+        touch: {
+            start: 'touchez run() pour exécuter le script',
+            anomaly: 'un bug ralentit le script : touchez-le dans la console pour le patcher contre une récompense',
+        },
         release_ready: "la release est prête : livrez-la pour ouvrir l'ère suivante",
         release_commits:
             "la prochaine release demande encore {missing} Commits : Refactorisez pour les gagner, l'argent seul ne suffit pas",

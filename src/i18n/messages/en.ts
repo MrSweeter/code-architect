@@ -140,6 +140,8 @@ export const en = {
     },
     script: {
         runHint: 'Click to run',
+        /** On a touch screen, in place of `runHint`. */
+        runHintTouch: 'Tap to run',
         keys: 'Keys: Space run | X let x | L loop | 1-4 buy | P patch | I G S panels',
         speedComment: 'MAIN SCRIPT - {speed} cycles/s | RAM: {ram}',
         qubitsComment: '+{count} qubits/s',
@@ -166,6 +168,7 @@ export const en = {
         title: 'Console',
         empty: 'No output.',
         patch: 'Click to patch',
+        patchTouch: 'Tap to patch',
         /** The phone console, a two-line ticker that opens as a sheet. */
         expand: 'Open the console',
         collapse: 'Close the console',
@@ -359,6 +362,11 @@ export const en = {
         incident: 'the script is down: follow the fix steps in the incident card',
         start: 'click run(), or press Space, to execute the script',
         anomaly: 'a bug is slowing the script: click it in the console, or press P, to patch it for a reward',
+        /** On a touch screen, in place of the hints that name a mouse or a key. */
+        touch: {
+            start: 'tap run() to execute the script',
+            anomaly: 'a bug is slowing the script: tap it in the console to patch it for a reward',
+        },
         release_ready: 'the release is ready: ship it to open the next era',
         release_commits:
             "the next release needs {missing} more Commits: Refactor to earn them, money alone won't ship it",

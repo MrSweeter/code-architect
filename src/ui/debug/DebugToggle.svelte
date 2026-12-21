@@ -47,9 +47,14 @@
         opacity: 0.6;
     }
 
-    .debug-toggle:hover,
     .open {
         opacity: 1;
+    }
+
+    @media (hover: hover) {
+        .debug-toggle:hover {
+            opacity: 1;
+        }
     }
 
     .open {
