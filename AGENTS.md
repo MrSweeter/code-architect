@@ -1,0 +1,76 @@
+# AGENTS.md
+
+Instructions for coding agents working on **The Code Architect**: an incremental browser game (Svelte 5, TypeScript,
+Vite) where the upgrades are lines of code, across ten eras of computing. No backend: a static site with saves in
+localStorage.
+
+Read more only as the task needs:
+
+- [README.md](README.md): commands, architecture, debug panel, simulator, CI and releases.
+- [DESIGN.md](DESIGN.md): the game rules and pacing targets (part 1), the visual system (part 2). Read it before
+  changing a rule, a number, a component or a style.
+- [plan/](plan/): era plans, lore, code languages, mobile. The design doc
+  ([Session_Complete_-_Idees_et_Conception_de_Jeu_Incremental.md](Session_Complete_-_Idees_et_Conception_de_Jeu_Incremental.md))
+  is the French original.
+
+## Commands
+
+Node 24 (`.nvmrc`). Run from the repo root.
+
+| Command | When |
+| :--- | :--- |
+| `npm test` | Vitest, ~4 s. Always. |
+| `npm run check` | `svelte-check` + `tsc`. Always. |
+| `npm run lint` / `npm run format` | Biome. Always (`format` fixes). |
+| `npm run play:smoke` | Plays Eras 1-3 in the system Chrome, ~6 s. Any UI change. |
+| `npm run sim -- all 20 --runs=8 --eras` | Ten bots × 8 seeds on the real engine, ~90 s. Any rule or number change. |
+| `npm run dev` | Game at `http://localhost:5173/`, artboards at `/artboards/`, with the debug panel. |
+
+`npm run test:watch` and `npm run dev` never exit: don't run them in a blocking shell.
+
+## Hard rules
+
+- **`src/core` never imports the UI, the DOM or i18n.** It runs in the browser, in tests and in Node (the simulator).
+- **Balance is data.** Numbers live in `src/core/data/` (`BALANCE`, `UPGRADES`, `SKILLS`, `ERAS`, ...). Derived values
+  are pure functions in `src/core/formulas.ts`. State changes live in `src/core/engine/` and report through
+  `ctx.emit(event)`.
+- **Randomness is injected:** core code takes an `Rng` (`src/core/rng.ts`, the only place that wraps `Math.random`), so
+  tests and the simulator replay with a seed.
+- **No hard-coded player text.** Add the key to `src/i18n/messages/en.ts`, then `fr.ts`, with the same `{placeholder}`
+  names. Only the debug panel (`src/ui/debug/`) may hard-code English.
+- **A change of the state format** bumps `SAVE_VERSION` (`src/core/state.ts`) and adds a migration in
+  `src/core/save/save.ts`, with a test in `tests/core/save.test.ts`.
+- **Debug code stays out of the shipped build.** It sits behind `DEBUG_ENABLED` (`src/ui/debug/flag.ts`) and the
+  `virtual:debug-panel` module resolved in `vite.config.ts`. Never import `src/ui/debug/*` from shipped code directly.
+- **Keep the `data-upgrade`, `data-skill` and `data-rewrite` attributes** on shop buttons:
+  `scripts/ui-playthrough.ts` clicks by them.
+- **Components are presentational:** props in, callbacks out. Game state and the loop live in the `GameController`
+  (`src/ui/game.svelte.ts`); view models in `src/ui/lib/` are pure and tested without a DOM.
+- **Style through tokens.** A design is a CSS layer on `[data-design]`, an era a token set on
+  `[data-design][data-era]`. See DESIGN.md part 2.
+
+## Definition of done
+
+| Change | Before calling it done |
+| :--- | :--- |
+| Any | `npm run lint`, `npm run check` and `npm test` pass. |
+| Rule or number (`src/core`) | A test in `tests/core` covers it. `sim -- all 20 --runs=8 --eras` before and after, compared with the targets in DESIGN.md. |
+| Player text | Keys in `en.ts` and `fr.ts`. |
+| State format | `SAVE_VERSION` bumped, migration and test added. |
+| UI | `npm run play:smoke` passes. Checked in the three designs (Classic, Dashboard, Desk), the eras it touches, and below 860 px. |
+
+The CI runs lint, check, tests and the game build on every PR, plus a simulator report on PRs that touch `src/core/`
+or `src/sim/`.
+
+## Conventions
+
+- **Code style** is Biome's (`biome.json`): 4 spaces (2 in YAML), single quotes, semicolons, trailing commas,
+  120 columns, no `forEach`. Markdown is not checked.
+- **Docs** are terse English, wrapped at 120 columns. Keep the README in step when a command, a path or a pacing
+  figure changes.
+- **Commits:** `[TAG] scope: what it does`, imperative, with a body that starts with why. Tags: `[ADD]` feature,
+  `[IMP]` improvement, `[FIX]` bug fix, `[REF]` refactoring, `[REM]` removal, `[REL]` release. `[REL]` commits come
+  only from `npm version`, which also tags.
+- **Do not commit, push or tag unless asked.** The default branch is `master`.
+- **Tests:** one regression risk per test, at the cheapest layer: core rules in `tests/core`, view models in
+  `tests/ui`. Seed every random path.

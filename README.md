@@ -243,6 +243,12 @@ feedback. Both forms ask for the `ADC1:` save export.
 
 ## Docs
 
+- [DESIGN.md](DESIGN.md): the game rules and pacing targets, then the visual system (tokens, designs, effects).
+- [AGENTS.md](AGENTS.md): rules for coding agents (hard rules, definition of done, conventions). Claude Code loads it
+  through [CLAUDE.md](CLAUDE.md), and GitHub Copilot through
+  [.github/copilot-instructions.md](.github/copilot-instructions.md).
+- [.claude/](.claude/): shared Claude Code setup. `settings.json` pre-allows the project commands and runs Biome on each
+  edited file (`hooks/biome-format.sh`). `skills/` holds `balance`, `add-text` and `ui-change`.
 - [Session_Complete_-_Idees_et_Conception_de_Jeu_Incremental.md](Session_Complete_-_Idees_et_Conception_de_Jeu_Incremental.md):
   the design doc (French).
 - [plan/](plan/): plans and design notes. [ERA_00_OVERVIEW.md](plan/ERA_00_OVERVIEW.md) and one file per era,

@@ -1,0 +1,15 @@
+# Copilot instructions
+
+The project's rules for agents are in [AGENTS.md](../AGENTS.md). The game rules, pacing targets and visual system are
+in [DESIGN.md](../DESIGN.md). Follow both.
+
+When reviewing a pull request, check first:
+
+- `src/core/` imports nothing from `src/ui/`, `src/i18n/` or the DOM, and takes randomness from an injected `Rng`.
+- Numbers changed in `src/core/data/`, not in formulas or engine code. A pacing change comes with the simulator report.
+- Player text has its key in both `src/i18n/messages/en.ts` and `fr.ts`, with the same placeholders.
+- A change of the saved state bumps `SAVE_VERSION` and adds a migration and its test.
+- UI changes use tokens, keep the `data-upgrade` / `data-skill` / `data-rewrite` attributes, and were checked in the
+  three designs (Classic, Dashboard, Desk).
+- Nothing from `src/ui/debug/` reaches the shipped build except through `virtual:debug-panel`.
+- The PR title follows `[TAG] scope: what it does`.
