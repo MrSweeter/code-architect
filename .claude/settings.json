@@ -1,0 +1,37 @@
+{
+    "$schema": "https://json.schemastore.org/claude-code-settings.json",
+    "permissions": {
+        "allow": [
+            "Bash(npm test *)",
+            "Bash(npm run check)",
+            "Bash(npm run lint)",
+            "Bash(npm run format)",
+            "Bash(npm run build)",
+            "Bash(npm run build:game)",
+            "Bash(npm run build:cheats)",
+            "Bash(npm run sim *)",
+            "Bash(npm run play:smoke *)",
+            "Bash(npx biome *)",
+            "Bash(npx vitest *)",
+            "Bash(git status *)",
+            "Bash(git diff *)",
+            "Bash(git log *)",
+            "Bash(git show *)"
+        ]
+    },
+    "hooks": {
+        "PostToolUse": [
+            {
+                "matcher": "Edit|Write",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/biome-format.sh",
+                        "timeout": 30,
+                        "statusMessage": "Biome: formatting the edited file"
+                    }
+                ]
+            }
+        ]
+    }
+}
