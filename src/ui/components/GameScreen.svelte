@@ -31,12 +31,15 @@
         design,
         ondesign = () => {},
         debug = false,
+        onupdate,
     }: {
         game: GameController;
         design: DesignId;
         ondesign?: (id: DesignId) => void;
         /** The debug panel and its toggle; artboards leave them out. */
         debug?: boolean;
+        /** Reloads into a new version of the installed game, once one waits. */
+        onupdate?: (() => void) | undefined;
     } = $props();
 
     const showDebug = $derived(DEBUG_ENABLED && debug);
@@ -232,7 +235,7 @@
                 {:else if DebugPanel && showDebug && game.tab === 'debug'}
                     <DebugPanel {game} />
                 {:else}
-                    <SettingsPanel {game} {design} {ondesign} />
+                    <SettingsPanel {game} {design} {ondesign} {onupdate} />
                 {/if}
             </div>
         </aside>

@@ -7,8 +7,11 @@
     import { GameController } from './game.svelte';
     import { describeTarget, shortcutFor } from './lib/shortcuts';
     import { tabInfo } from './lib/tab';
+    import type { PwaState } from './pwa.svelte';
     import { WebAudioPlayer } from './sound';
     import { browserStore, STORAGE_KEYS } from './storage';
+
+    let { pwa }: { pwa?: PwaState } = $props();
 
     const storage = browserStore();
     const params = new URLSearchParams(location.search);
@@ -106,4 +109,4 @@
 
 <svelte:window onkeydown={onKeydown} onpointerdown={() => (focusedByPointer = true)} />
 
-<GameScreen {game} {design} ondesign={changeDesign} debug={DEBUG_ENABLED} />
+<GameScreen {game} {design} ondesign={changeDesign} debug={DEBUG_ENABLED} onupdate={pwa?.update ?? undefined} />

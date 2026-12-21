@@ -410,6 +410,9 @@ export const en = {
     },
     settings: {
         title: 'Settings',
+        /** The installed game (PWA) has a new version waiting for the next start. */
+        updateReady: 'A new version is ready.',
+        update: 'Reload to update',
         language: 'Language',
         design: 'Theme',
         codeLanguage: 'Code language',
