@@ -12,6 +12,7 @@ describe('shortcutFor', () => {
         expect(press('5')).toBeNull();
         expect(press('P')).toEqual({ type: 'patch' });
         expect(press('g')).toEqual({ type: 'tab', tab: 'git' });
+        expect(press('d')).toEqual({ type: 'tab', tab: 'debug' });
         expect(press('X')).toEqual({ type: 'buyUpgrade', id: 'var_x' });
         expect(press('0')).toBeNull();
         expect(press('z')).toBeNull();

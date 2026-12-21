@@ -7,6 +7,7 @@
     "scripts": {
         "dev": "vite",
         "build": "vite build",
+        "build:cheats": "vite build --mode cheats --outDir dist-cheats",
         "preview": "vite preview",
         "check": "svelte-check --tsconfig ./tsconfig.json && tsc -p tsconfig.node.json --noEmit",
         "lint": "biome check .",

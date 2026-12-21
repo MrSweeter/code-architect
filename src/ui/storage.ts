@@ -7,6 +7,8 @@ export interface KeyValueStore {
 export const STORAGE_KEYS = {
     save: 'code-architect/save',
     brokenSave: 'code-architect/save-broken',
+    /** Debug builds only: the save as it was before the first cheat, until restored. */
+    precheatSave: 'code-architect/save-precheat',
     locale: 'code-architect/locale',
     sound: 'code-architect/sound',
     /** Keyboard hints on the screen: shown unless set to `off`. */

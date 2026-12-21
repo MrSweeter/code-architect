@@ -1,6 +1,8 @@
 import type { UpgradeId } from '../../core/types';
+import { DEBUG_ENABLED } from '../debug/flag';
 
-export type ShortcutTab = 'shop' | 'git' | 'settings';
+/** `debug` only exists in debug builds (`DEBUG_ENABLED`): the panel of the debug toggle next to the game title, not a tab. */
+export type ShortcutTab = 'shop' | 'git' | 'settings' | 'debug';
 
 export type ShortcutAction =
     | { type: 'run' }
@@ -19,7 +21,12 @@ export interface KeyInput {
     interactive: boolean;
 }
 
-const TAB_KEYS: Record<string, ShortcutTab> = { i: 'shop', g: 'git', s: 'settings' };
+const TAB_KEYS: Record<string, ShortcutTab> = {
+    i: 'shop',
+    g: 'git',
+    s: 'settings',
+    ...(DEBUG_ENABLED ? { d: 'debug' as const } : {}),
+};
 
 /**
  * Instructions bought all game long keep one letter in every era, outside the 1-4 keys that follow

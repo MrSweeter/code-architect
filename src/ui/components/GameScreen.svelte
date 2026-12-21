@@ -1,6 +1,8 @@
 <script lang="ts">
+    import DebugPanel, { DebugToggle } from 'virtual:debug-panel';
     import { pendingRewrites } from '../../core/engine/rewrite';
     import { currentEra } from '../../core/formulas';
+    import { DEBUG_ENABLED } from '../debug/flag';
     import type { DesignId } from '../designs';
     import type { GameController, PanelTab } from '../game.svelte';
     import type { FileRole } from '../lib/code/types';
@@ -23,11 +25,16 @@
         game,
         design,
         ondesign = () => {},
+        debug = false,
     }: {
         game: GameController;
         design: DesignId;
         ondesign?: (id: DesignId) => void;
+        /** The debug panel and its toggle; artboards leave them out. */
+        debug?: boolean;
     } = $props();
+
+    const showDebug = $derived(DEBUG_ENABLED && debug);
 
     let screen: HTMLDivElement | undefined = $state();
 
@@ -64,6 +71,12 @@
     ]);
 </script>
 
+{#snippet debugToggle()}
+    {#if DebugToggle}
+        <DebugToggle {game} />
+    {/if}
+{/snippet}
+
 <div
     bind:this={screen}
     class="screen"
@@ -78,7 +91,9 @@
     lang={game.locale}
 >
     <div class="bezel">
-        <header class="area-status"><StatusBar state={game.state} {fmt} /></header>
+        <header class="area-status">
+            <StatusBar state={game.state} {fmt} titleAction={DebugToggle && showDebug ? debugToggle : undefined} />
+        </header>
         <main class="area-editor">
             <ScriptEditor
                 {lines}
@@ -135,6 +150,8 @@
                         onrefactor={() => game.refactor()}
                         onbuyskill={(id) => game.buySkill(id)}
                     />
+                {:else if DebugPanel && showDebug && game.tab === 'debug'}
+                    <DebugPanel {game} />
                 {:else}
                     <SettingsPanel {game} {design} {ondesign} />
                 {/if}

@@ -1,0 +1,66 @@
+import { BALANCE } from '../../core/data/balance';
+import type { EngineContext } from '../../core/engine/context';
+import { earnCommits, grandRefactor, nextRelease } from '../../core/engine/release';
+import { tickLive } from '../../core/engine/tick';
+import { createInitialState } from '../../core/state';
+import type { EraId, GameState } from '../../core/types';
+import { PROFILES } from '../../sim/policy';
+import { simulate } from '../../sim/simulate';
+
+/** Longer than the `active` bot needs for the ending (about 10 h), whatever the seed. */
+const SIM_MAX_SECONDS = 20 * 3600;
+
+/**
+ * The state of a real player entering `era`: the seeded `active` bot plays the engine from a fresh
+ * install until the release that opens it ships. Era 1 is the fresh install itself.
+ */
+export function arriveInEra(era: EraId, seed: number, now: number): GameState {
+    if (era === 1) {
+        return createInitialState(now);
+    }
+    return played(simulate({ policy: PROFILES.active, maxSeconds: SIM_MAX_SECONDS, seed, stopAtEra: era }), now);
+}
+
+/** The state right after the Singularity, the Grand Refactoring on offer. */
+export function arriveAtEnding(seed: number, now: number): GameState {
+    return played(simulate({ policy: PROFILES.active, maxSeconds: SIM_MAX_SECONDS, seed, stopAtEnding: true }), now);
+}
+
+function played({ final }: { final: GameState }, now: number): GameState {
+    // The sim's clock starts at 0: left as is, the next load would pay decades of offline progress.
+    final.lastSavedAt = now;
+    return final;
+}
+
+/** Skips ahead in live slices: anomalies spawn and criticals strike as they would with nobody playing. */
+export function warp(state: GameState, seconds: number, ctx: EngineContext): void {
+    tickLive(state, seconds, ctx);
+}
+
+/**
+ * Tops up what the goal of the moment lacks: Commits and money of the next release, or the money of
+ * the Singularity. Money is set directly, not earned, so it does not set off the guaranteed critical.
+ */
+export function makeShippable(state: GameState, ctx: EngineContext): void {
+    const next = nextRelease(state);
+    if (next) {
+        const missing = next.unlockLifetimeCommits - state.lifetimeCommits;
+        if (missing > 0) {
+            earnCommits(state, missing, ctx);
+        }
+        state.money = Math.max(state.money, next.releaseCost);
+        return;
+    }
+    if (state.singularityAt === null) {
+        state.money = Math.max(state.money, BALANCE.singularityCost);
+    }
+}
+
+/** New Game+ from anywhere: counts the ending as reached if it was not. Refused during an incident, like the real one. */
+export function grandRefactorNow(state: GameState, ctx: EngineContext): boolean {
+    if (state.critical) {
+        return false;
+    }
+    state.singularityAt ??= state.stats.playSeconds;
+    return grandRefactor(state, ctx);
+}
