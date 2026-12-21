@@ -40,7 +40,8 @@
         {#each lines as line, index (index)}
             <li
                 class="code-line"
-                class:code-line-pulse={line.upgrade !== undefined && line.upgrade === highlight}
+                class:code-line-pulse={highlight !== null &&
+                    (line.upgrade === highlight || line.folds?.includes(highlight))}
                 class:code-line-disabled={line.disabled}
                 style:--indent={line.indent}
             >

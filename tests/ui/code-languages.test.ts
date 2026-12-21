@@ -101,9 +101,9 @@ describe('buildScript in every language', () => {
         }
     });
 
-    it.each(CODE_LANGUAGE_IDS)('%s shows all 39 instructions in a full script', (id) => {
+    it.each(CODE_LANGUAGE_IDS)('%s shows all 39 instructions in a full script, on their line or folded', (id) => {
         const lines = buildScript(everything(), en, id);
-        const tagged = new Set(lines.map((line) => line.upgrade));
+        const tagged = new Set(lines.flatMap((line) => [line.upgrade, ...(line.folds ?? [])]));
         for (const upgrade of UPGRADE_IDS) {
             expect(tagged.has(upgrade), `${id}: ${upgrade}`).toBe(true);
         }
@@ -300,5 +300,63 @@ describe('small chances', () => {
         const state = makeState({ upgrades: { quantum_sup: 2 }, patch: { era: 8, lifetimeCommits: 75_000 } });
         const lines = source(buildScript(state, en, 'c'));
         expect(lines.some((line) => line.includes('superposition(0.0004)'))).toBe(true);
+    });
+});
+
+describe('instructions written where they act', () => {
+    const state = makeState({
+        upgrades: {
+            while_loop: 1,
+            cloud_workers: 12,
+            data_read: 7,
+            html_page: 20,
+            marquee: 3,
+            qubit_gate: 1,
+            entangle: 8,
+        },
+        patch: { era: 8, lifetimeCommits: 75_000 },
+    });
+    const built = buildScript(state, en, 'python');
+    const lines = source(built);
+    const indexOf = (text: string) => lines.findIndex((line) => line.trim().startsWith(text));
+
+    it('multiplies the gain inside earn(), runs speed-ups in the loop and starts jobs before it', () => {
+        const earn = indexOf('def earn():');
+        const loop = indexOf('while True:');
+        expect(indexOf('gain *= qubit_gate(1)')).toBeGreaterThan(earn);
+        expect(indexOf('gain *= qubit_gate(1)')).toBeLessThan(loop);
+        expect(indexOf('entangle(8)')).toBeLessThan(loop);
+        expect(lines[indexOf('entangle(8)')]?.startsWith(' ')).toBe(false);
+    });
+
+    it('folds each past era into one call per slot, which stands for its instructions', () => {
+        const earn = indexOf('def earn():');
+        const loop = indexOf('while True:');
+        expect(indexOf('gain *= cloud_boost()')).toBeGreaterThan(earn);
+        expect(indexOf('micro_speed()')).toBeGreaterThan(loop);
+        expect(indexOf('web_jobs()')).toBeLessThan(loop);
+        expect(built[indexOf('web_jobs()')]?.folds).toEqual(['html_page', 'marquee']);
+        expect(lines.some((line) => line.includes('html_page'))).toBe(false);
+    });
+
+    it('greys a folded call when a 404 disables one of its instructions', () => {
+        const broken = makeState({
+            upgrades: { while_loop: 1, html_page: 20, marquee: 3 },
+            patch: { era: 8, lifetimeCommits: 75_000 },
+        });
+        broken.anomalies.push({ uid: 1, kind: 'not_found', target: 'marquee', spawnedAt: 0, expiresAt: null } as never);
+        const jobs = buildScript(broken, en, 'python').find((line) => line.folds?.includes('marquee'));
+        expect(jobs?.disabled).toBe(true);
+    });
+
+    it('pays the quantum jackpot Grover raised, not a fixed 1000', () => {
+        const quantum = makeState({
+            upgrades: { while_loop: 1, quantum_sup: 1, grover: 2 },
+            patch: { era: 8, lifetimeCommits: 75_000 },
+        });
+        const text = source(buildScript(quantum, en, 'python'));
+        expect(text.some((line) => line.trim() === 'jackpot = grover(2)')).toBe(true);
+        expect(text.some((line) => line.trim().endsWith('gain *= jackpot'))).toBe(true);
+        expect(text.some((line) => line.includes('1000'))).toBe(false);
     });
 });

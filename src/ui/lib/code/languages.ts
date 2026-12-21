@@ -386,6 +386,7 @@ const basic: CodeLanguage = {
     lineNumbers: true,
     run: 'RUN',
     keywords: words('REM LET GOSUB GOTO FOR TO NEXT IF THEN RETURN PRINT POKE READ DATA ON ERROR CALL LOAD DEF FN RUN'),
+    callValue: (name, args) => `FN ${name}(${args.join(', ')})`,
     render: {
         comment: (t, x) => [line(x.comment(t.text))],
         blank: () => [line('')],
@@ -420,14 +421,23 @@ const basic: CodeLanguage = {
         // Classic layout: the main program first, ending on END, and the subroutines after it, so that
         // no subroutine body is reached by falling through and every GOSUB lands on its first line.
         const main = lines.filter((item) => item.text !== '');
-        const start = main.findIndex((item) => item.label === 'earn');
-        let listing = main;
-        if (start >= 0) {
-            const end = main.findIndex((item, index) => index > start && item.text === 'RETURN');
-            const run = main.filter((item) => item.runnable);
-            const rest = main.filter((item, index) => !item.runnable && (index < start || index > end));
-            listing = [...rest, line('END'), ...main.slice(start, end + 1), ...run];
+        const subroutines: Line[] = [];
+        const program: Line[] = [];
+        let inSub = false;
+        for (const item of main) {
+            if (item.label && item.text.startsWith('REM SUB')) {
+                inSub = true;
+            }
+            if (!item.runnable) {
+                (inSub ? subroutines : program).push(item);
+            }
+            if (inSub && item.text === 'RETURN') {
+                inSub = false;
+            }
         }
+        const listing = subroutines.length
+            ? [...program, line('END'), ...subroutines, ...main.filter((item) => item.runnable)]
+            : main;
         const numbers = new Map<string, number>();
         listing.forEach((item, index) => {
             if (item.label) {
@@ -781,6 +791,7 @@ const lisp: CodeLanguage = {
     keywords: words('defvar defun setf loop when dotimes handler-case error require sleep print random'),
     callStyle: 'prefix',
     dashed: true,
+    callValue: (name, args) => `(${[name, ...args].join(' ')})`,
     productOf: (parts) => `(* ${parts.join(' ')})`,
     render: {
         comment: (t, x) => [line(x.comment(t.text))],

@@ -139,6 +139,7 @@ export const en = {
         keys: 'Keys: Space run | X let x | 1-4 buy | P patch | I G S panels',
         speedComment: 'MAIN SCRIPT - {speed} cycles/s | RAM: {ram}',
         qubitsComment: '+{count} qubits/s',
+        packagesComment: '{count} packages',
     },
     console: {
         title: 'Console',
