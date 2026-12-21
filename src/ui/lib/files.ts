@@ -8,6 +8,7 @@ import type { Formatter } from './formatter';
 import { libraryConstructs } from './library';
 import { manifestDoc } from './manifest';
 import { buildScript, type ScriptLine, toScriptLines } from './script';
+import { STDOUT_PROFILE, stdoutLines } from './stdout';
 
 /** The lines of one editor file in the chosen language. Only the open file is built, on every tick. */
 export function buildFile(state: GameState, fmt: Formatter, language: CodeLanguageId, role: FileRole): ScriptLine[] {
@@ -23,6 +24,8 @@ export function buildFile(state: GameState, fmt: Formatter, language: CodeLangua
             const doc = role === 'manifest' ? manifestDoc(state, fmt) : dataDoc(state, fmt);
             return format ? toScriptLines(state, fmt, format.profile, format.write(doc)) : [];
         }
+        case 'stdout':
+            return toScriptLines(state, fmt, STDOUT_PROFILE, stdoutLines(state, fmt));
         default:
             return buildScript(state, fmt, language);
     }
