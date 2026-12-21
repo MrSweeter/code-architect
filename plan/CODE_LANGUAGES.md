@@ -9,7 +9,7 @@ Today the script, the shop signatures and the console show JavaScript in every e
 | Subject | Decision |
 | :--- | :--- |
 | Effect | **Cosmetic only.** Formulas, costs and RAM are the same in every language. The simulator ignores the language. |
-| Coverage | **Everything that shows code:** script editor, editor file tabs, run line and run button, shop signatures, console purchase lines, the `Hello, World` line of the final release card (`v10.0.0`) and of the end screen. |
+| Coverage | **Everything that shows code:** script editor and its four files (main script, library, manifest, live data, see "Editor files"), run line and run button, shop signatures, console purchase lines, the `Hello, World` line of the final release card (`v10.0.0`) and of the end screen. |
 | Availability | **Cumulative + Auto.** The languages of the current era and of every earlier era can be picked. The default, "Auto", uses the current era's native language. |
 | Language list | **The 20 languages below as they are**, two per era. |
 | Era 1 | **C is the native language**, so a new game opens in C instead of the JavaScript the built game shows today. The design document's JavaScript-like signatures stay as reference pseudo-code. |
@@ -75,11 +75,39 @@ Sample notes:
 | Follows the language | Stays with the era |
 |---|---|
 | Script editor (syntax, colours, indentation) | Palette, fonts and screen decoration |
-| Editor file tabs | Anomaly console labels (`?SYNTAX ERROR`, `404 Not Found`…): they are the machine's message |
+| Editor files: their names, the library code and the manifest and data formats | Anomaly console labels (`?SYNTAX ERROR`, `404 Not Found`…): they are the machine's message |
 | Run line and run button label (`run();`, `RUN`, `(run)`, `Run.` / `Lance.`) | Era 9: DNA helix in the gutter and codons under each instruction |
-| Shop signatures and console purchase lines | Era 10: the `gameData` view that `edit(gameData)` opens |
+| Shop signatures and console purchase lines | |
 | BASIC line numbers (part of the code text) | |
+| The `gameData` constants that `edit(gameData)` rewrites: a section of the manifest file | |
 | Final release card (`v10.0.0`) and end screen: the `Hello, World` line | |
+
+## Editor files
+Every language has four files, one tab each. The terminal of Era 1 has no tabs and shows the main script alone. From Era 2 on, every design shows the tabs. The open file is a UI state: it is not saved, and it stays open when the player buys.
+
+| Role | What it shows | Written in |
+|---|---|---|
+| Main | The script of this run. Each instruction sits where it acts, with its level. | The code language |
+| Library | The function each call of the main script stands for: its formula with the BALANCE constants, the level as a parameter, the live multiplier as a comment. | The code language |
+| Manifest | What survives a Refactor: the version, the Refactors, the skills as dependencies, the `gameData` constants. | The file's own format |
+| Data | The run as it goes, refreshed each tick while open: money and rates, resources, counters, alerts. | The file's own format |
+
+**Where an instruction acts in the main script:**
+- **Gain:** a `gain *= name(level)` line inside `earn()`. These are `goto_loop` (as `momentum`), `peek_poke`, `hit_counter`, `pull_request`, `multi_thread`, `cloud_workers`, `load_balancer`, `neural_net`, `qubit_gate` and `simulate`.
+- **Speed:** a step of the loop, before its `sleep`. These are `data_read`, `gpu_cluster` and `dyson_sphere`.
+- **Jobs:** a call before the loop. These are the producers and the timers: `html_page`, `marquee`, `cgi_form`, `publish_pkg`, `ci_pipeline`, `ai_optimizer`, `fine_tune`, `entangle`, `dna_store`, `replicate`, `natural_select`, `neural_link` and `rewrite_const`.
+- **Structure, never folded:** `x`, `boost`, `mult`, `luck`, `crit = cache(n)`, `jackpot = grover(n)`, `earn()`, GOSUB's `run()` (it runs `earn()` level+1 times), the loop and `try`.
+
+**Folding:** the instructions of a past era fold into one call per slot: `<era>_boost()`, `<era>_speed()` and `<era>_jobs()`. The era names are `micro`, `web`, `oss`, `cloud`, `ai`, `quantum`, `organic` and `cosmic`. A folded line still pulses when one of its instructions is bought, and greys when a 404 disables one. The library defines each folded call as the calls it stands for.
+
+**Formats of the manifest and data files.** One neutral document, written per file type:
+- Make, JCL, DOS `CONFIG.SYS`, an INI-style `LINK.CFG`, CSS custom properties and `.htaccess`;
+- Ant and MSBuild XML;
+- pip, Gemfile, `go.mod` and sbt, where the skills are the dependencies;
+- TOML, YAML, ASDF and JSON (with `$comment`);
+- for the data files: a core dump, a print listing, BASIC `DATA` lines, a 6502 hex dump, a guestbook, an Apache access log, app logs, CSV, Prometheus, JSON Lines, Markdown, FASTA and a REPL transcript.
+
+The data file shows a resource only once its instruction is installed, so it spoils no later era.
 
 ## Rendering model (for the later code step)
 **Constructs.** The script is described once, without a language, as about 12 constructs:
@@ -88,30 +116,30 @@ Each language renders those constructs, so the 39 instruction signatures (and th
 
 **Per-language settings:**
 
-| id | Name | Editor tabs | Comment | Naming case | Line numbers | Run line |
-|---|---|---|---|---|---|---|
-| `c` | C | `main.c` `utils.h` `Makefile` | `/* */` | snake_case | no | `run();` |
-| `fortran` | Fortran | `MAIN.F` `UTILS.F` `JOB.JCL` | `!` | UPPER | no | `CALL RUN()` |
-| `basic` | BASIC | `PROGRAM.BAS` `DATA.BAS` | `REM` | UPPER | **yes** (`10`, `20`…) | `RUN` |
-| `asm` | Assembly | `MAIN.ASM` `MACROS.INC` | `;` | UPPER | no | `JSR RUN` |
-| `javascript` | JavaScript | `index.html` `script.js` `style.css` | `//` | camelCase | no | `run();` |
-| `perl` | Perl | `form.pl` `counter.cgi` `.htaccess` | `#` | snake_case | no | `run();` |
-| `java` | Java | `Main.java` `Utils.java` `build.xml` | `//` | camelCase | no | `run();` |
-| `csharp` | C# | `Program.cs` `Utils.cs` `App.csproj` | `//` | PascalCase | no | `Run();` |
-| `python` | Python | `main.py` `utils.py` `requirements.txt` | `#` | snake_case | no | `run()` |
-| `ruby` | Ruby | `main.rb` `Gemfile` `Rakefile` | `#` | snake_case | no | `run` |
-| `go` | Go | `main.go` `go.mod` `Dockerfile` | `//` | camelCase | no | `run()` |
-| `scala` | Scala | `Main.scala` `build.sbt` `spark.conf` | `//` | camelCase | no | `run()` |
-| `prompt` | Prompt | `prompt.txt` `context.md` `examples.md` | `Note:` / `Remarque :` | words | no | `Run.` / `Lance.` |
-| `rust` | Rust | `main.rs` `lib.rs` `Cargo.toml` | `//` | snake_case | no | `run();` |
-| `qasm` | QASM | `circuit.qasm` `gates.inc` | `//` | snake_case | no | `run q;` |
-| `qsharp` | Q# | `Main.qs` `Operations.qs` | `//` | PascalCase | no | `Run();` |
-| `helix` | Helix | `genome.dna` `proteins.dna` | `~` | UPPER | no | `EXPRESS RUN` |
-| `synapse` | Synapse | `mind.syn` `memory.syn` | `…` | lower | no | `run…` |
-| `typescript` | TypeScript | `game.ts` `formulas.ts` `gameData.json` | `//` | camelCase | no | `run();` |
-| `lisp` | Lisp | `universe.lisp` `macros.lisp` | `;` | kebab-case | no | `(run)` |
+| id | Name | Main | Library | Manifest | Data | Comment | Naming case | Line numbers | Run line |
+|---|---|---|---|---|---|---|---|---|---|
+| `c` | C | `main.c` | `utils.h` | `Makefile` | `core.dump` | `/* */` | snake_case | no | `run();` |
+| `fortran` | Fortran | `MAIN.F` | `UTILS.F` | `JOB.JCL` | `SYSOUT.LST` | `!` | UPPER | no | `CALL RUN()` |
+| `basic` | BASIC | `PROGRAM.BAS` | `DATA.BAS` | `CONFIG.SYS` | `SCORES.DAT` | `REM` | UPPER | **yes** (`10`, `20`…) | `RUN` |
+| `asm` | Assembly | `MAIN.ASM` | `MACROS.INC` | `LINK.CFG` | `MEMDUMP.HEX` | `;` | UPPER | no | `JSR RUN` |
+| `javascript` | JavaScript | `index.html` | `script.js` | `style.css` | `guestbook.txt` | `//` | camelCase | no | `run();` |
+| `perl` | Perl | `form.pl` | `counter.cgi` | `.htaccess` | `access.log` | `#` | snake_case | no | `run();` |
+| `java` | Java | `Main.java` | `Utils.java` | `build.xml` | `app.log` | `//` | camelCase | no | `run();` |
+| `csharp` | C# | `Program.cs` | `Utils.cs` | `App.csproj` | `trace.log` | `//` | PascalCase | no | `Run();` |
+| `python` | Python | `main.py` | `utils.py` | `requirements.txt` | `stats.csv` | `#` | snake_case | no | `run()` |
+| `ruby` | Ruby | `main.rb` | `utils.rb` | `Gemfile` | `production.log` | `#` | snake_case | no | `run` |
+| `go` | Go | `main.go` | `utils.go` | `go.mod` | `metrics.prom` | `//` | camelCase | no | `run()` |
+| `scala` | Scala | `Main.scala` | `Utils.scala` | `build.sbt` | `events.jsonl` | `//` | camelCase | no | `run()` |
+| `prompt` | Prompt | `prompt.txt` | `context.md` | `settings.yml` | `transcript.md` | `Note:` / `Remarque :` | words | no | `Run.` / `Lance.` |
+| `rust` | Rust | `main.rs` | `lib.rs` | `Cargo.toml` | `telemetry.json` | `//` | snake_case | no | `run();` |
+| `qasm` | QASM | `circuit.qasm` | `gates.inc` | `backend.json` | `shots.csv` | `//` | snake_case | no | `run q;` |
+| `qsharp` | Q# | `Main.qs` | `Operations.qs` | `project.qsproj` | `results.json` | `//` | PascalCase | no | `Run();` |
+| `helix` | Helix | `genome.dna` | `proteins.dna` | `organism.yml` | `sequence.fasta` | `~` | UPPER | no | `EXPRESS RUN` |
+| `synapse` | Synapse | `mind.syn` | `memory.syn` | `body.syn.json` | `dreams.log` | `…` | lower | no | `run…` |
+| `typescript` | TypeScript | `game.ts` | `formulas.ts` | `gameData.json` | `telemetry.json` | `//` | camelCase | no | `run();` |
+| `lisp` | Lisp | `universe.lisp` | `macros.lisp` | `system.asd` | `repl.log` | `;` | kebab-case | no | `(run)` |
 
-**Instructions from another era.** An instruction tied to an era's syntax becomes the closest construct in the chosen language. If there is none, it becomes a call named after the instruction, in the language's naming case. Examples:
+**Instructions from another era.** An instruction tied to an era's syntax becomes the closest construct in the chosen language. If there is none, it becomes a call named after the instruction, in the language's naming case. This is how the shop signatures and the console purchase lines read; the script itself writes each instruction where it acts (see "Editor files"). Examples:
 
 | Instruction | Reference (doc) | In Python | In C | In Lisp |
 |---|---|---|---|---|
@@ -131,8 +159,8 @@ Part 4 §2 of the design document keeps its signatures as they are written. They
 ```json
 {
   "codeLanguages": {
-    "c": { "name": "C", "era": "era_1", "files": ["main.c", "utils.h", "Makefile"], "comment": "/* */", "lineNumbers": false, "case": "snake" },
-    "basic": { "name": "BASIC", "era": "era_2", "files": ["PROGRAM.BAS", "DATA.BAS"], "comment": "REM", "lineNumbers": true, "case": "upper" }
+    "c": { "name": "C", "era": "era_1", "files": { "main": "main.c", "library": "utils.h", "manifest": "Makefile", "data": "core.dump" }, "comment": "/* */", "lineNumbers": false, "case": "snake" },
+    "basic": { "name": "BASIC", "era": "era_2", "files": { "main": "PROGRAM.BAS", "library": "DATA.BAS", "manifest": "CONFIG.SYS", "data": "SCORES.DAT" }, "comment": "REM", "lineNumbers": true, "case": "upper" }
   }
 }
 ```

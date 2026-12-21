@@ -18,6 +18,9 @@ const words = (text: string): ReadonlySet<string> => new Set(text.split(/\s+/).f
 const args = (call: ConstructOf<'call'>, x: RenderContext): string => call.args.map((arg) => x.value(arg)).join(', ');
 const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 const numeric = (value: Value): boolean => typeof value === 'number';
+const typed = (params: string[], write: (param: string) => string): string => params.map(write).join(', ');
+const paramList = (t: ConstructOf<'function'>, x: RenderContext): string[] =>
+    (t.params ?? []).map((param) => x.variable(param));
 
 //#region Brace languages
 
@@ -28,7 +31,7 @@ const microseconds = (ms: number | string): string =>
 const c: CodeLanguage = {
     id: 'c',
     name: 'C',
-    files: ['main.c', 'utils.h', 'Makefile'],
+    files: { main: 'main.c', library: 'utils.h', manifest: 'Makefile', data: 'core.dump' },
     comment: { open: '/*', close: '*/' },
     naming: 'snake',
     lineNumbers: false,
@@ -37,7 +40,7 @@ const c: CodeLanguage = {
     render: braceRenderer({
         semi: ';',
         decl: (n, v, d) => `${isFloatDeclaration(d) ? 'double' : 'int'} ${n} = ${v}`,
-        func: (n) => `void ${n}()`,
+        func: (n, p, r) => `${r ? 'double' : 'void'} ${n}(${typed(p, (a) => `int ${a}`)})`,
         loop: 'while (1)',
         gotoLoop: 'for (;;)',
         counted: (t) => `for (int i = 0; i < ${t}; i++)`,
@@ -53,7 +56,7 @@ const c: CodeLanguage = {
 const java: CodeLanguage = {
     id: 'java',
     name: 'Java',
-    files: ['Main.java', 'Utils.java', 'build.xml'],
+    files: { main: 'Main.java', library: 'Utils.java', manifest: 'build.xml', data: 'app.log' },
     comment: { open: '//' },
     naming: 'camel',
     lineNumbers: false,
@@ -62,7 +65,7 @@ const java: CodeLanguage = {
     render: braceRenderer({
         semi: ';',
         decl: (n, v, d) => `${isFloatDeclaration(d) ? 'double' : 'int'} ${n} = ${v}`,
-        func: (n) => `static void ${n}()`,
+        func: (n, p, r) => `static ${r ? 'double' : 'void'} ${n}(${typed(p, (a) => `int ${a}`)})`,
         loop: 'while (true)',
         counted: (t) => `for (int i = 0; i < ${t}; i++)`,
         sleep: (ms) => `Thread.sleep(${ms})`,
@@ -76,17 +79,17 @@ const java: CodeLanguage = {
 const csharp: CodeLanguage = {
     id: 'csharp',
     name: 'C#',
-    files: ['Program.cs', 'Utils.cs', 'App.csproj'],
+    files: { main: 'Program.cs', library: 'Utils.cs', manifest: 'App.csproj', data: 'trace.log' },
     comment: { open: '//' },
     naming: 'pascal',
     variableNaming: 'camel',
     lineNumbers: false,
     run: 'Run();',
-    keywords: words('var static void while for if try catch using new return true false Exception'),
+    keywords: words('var static void int double while for if try catch using new return true false Exception'),
     render: braceRenderer({
         semi: ';',
         decl: (n, v) => `var ${n} = ${v}`,
-        func: (n) => `static void ${n}()`,
+        func: (n, p, r) => `static ${r ? 'double' : 'void'} ${n}(${typed(p, (a) => `int ${a}`)})`,
         loop: 'while (true)',
         counted: (t) => `for (var i = 0; i < ${t}; i++)`,
         sleep: (ms) => `Thread.Sleep(${ms})`,
@@ -100,7 +103,7 @@ const csharp: CodeLanguage = {
 const javascript: CodeLanguage = {
     id: 'javascript',
     name: 'JavaScript',
-    files: ['index.html', 'script.js', 'style.css'],
+    files: { main: 'index.html', library: 'script.js', manifest: 'style.css', data: 'guestbook.txt' },
     comment: { open: '//' },
     naming: 'camel',
     lineNumbers: false,
@@ -109,7 +112,7 @@ const javascript: CodeLanguage = {
     render: braceRenderer({
         semi: ';',
         decl: (n, v) => `var ${n} = ${v}`,
-        func: (n) => `function ${n}()`,
+        func: (n, p) => `function ${n}(${p.join(', ')})`,
         loop: 'while (true)',
         counted: (t) => `for (var i = 0; i < ${t}; i++)`,
         sleep: (ms) => `await sleep(${ms})`,
@@ -119,23 +122,23 @@ const javascript: CodeLanguage = {
         hoistSleep: { head: 'setInterval(() => {', foot: (ms) => `}, ${ms});` },
     }),
     // The Web 1.0 editor shows the script as an HTML page.
-    finalize: (lines) => [line('<script>'), ...nest(lines), line('</script>')],
+    finalize: (lines, role) => (role === 'main' ? [line('<script>'), ...nest(lines), line('</script>')] : lines),
 };
 
 const perl: CodeLanguage = {
     id: 'perl',
     name: 'Perl',
-    files: ['form.pl', 'counter.cgi', '.htaccess'],
+    files: { main: 'form.pl', library: 'counter.cgi', manifest: '.htaccess', data: 'access.log' },
     comment: { open: '#' },
     naming: 'snake',
     sigil: '$',
     lineNumbers: false,
     run: 'run();',
-    keywords: words('my sub while for foreach if eval use print'),
+    keywords: words('my sub while for foreach if eval use print return'),
     render: braceRenderer({
         semi: ';',
         decl: (n, v) => `my ${n} = ${v}`,
-        func: (n) => `sub ${n}`,
+        func: (n, p) => `sub ${n}${p.length ? `(${p.join(', ')})` : ''}`,
         loop: 'while (1)',
         counted: (t) => `for my $i (1..${t})`,
         sleep: (ms) => `usleep(${microseconds(ms)})`,
@@ -153,7 +156,7 @@ const go: CodeLanguage = (() => {
     const base = braceRenderer({
         semi: '',
         decl: (n, v) => `${n} := ${v}`,
-        func: (n) => `func ${n}()`,
+        func: (n, p, r) => `func ${n}(${typed(p, (a) => `${a} int`)})${r ? ' float64' : ''}`,
         loop: 'for',
         counted: (t) => `for i := 0; i < ${t}; i++`,
         sleep: (ms) => `time.Sleep(${ms} * time.Millisecond)`,
@@ -165,12 +168,12 @@ const go: CodeLanguage = (() => {
     return {
         id: 'go',
         name: 'Go',
-        files: ['main.go', 'go.mod', 'Dockerfile'],
+        files: { main: 'main.go', library: 'utils.go', manifest: 'go.mod', data: 'metrics.prom' },
         comment: { open: '//' },
         naming: 'camel',
         lineNumbers: false,
         run: 'run()',
-        keywords: words('func for if import range return defer recover nil'),
+        keywords: words('func for if import range return defer recover nil int float64'),
         render: {
             ...base,
             // Go has no try: recover() in a deferred function plays that part.
@@ -185,16 +188,16 @@ const go: CodeLanguage = (() => {
 const scala: CodeLanguage = {
     id: 'scala',
     name: 'Scala',
-    files: ['Main.scala', 'build.sbt', 'spark.conf'],
+    files: { main: 'Main.scala', library: 'Utils.scala', manifest: 'build.sbt', data: 'events.jsonl' },
     comment: { open: '//' },
     naming: 'camel',
     lineNumbers: false,
     run: 'run()',
-    keywords: words('var val def while for if try catch import case new Unit true false Exception'),
+    keywords: words('var val def while for if try catch import case new Unit Int Double true false Exception return'),
     render: braceRenderer({
         semi: '',
         decl: (n, v) => `var ${n} = ${v}`,
-        func: (n) => `def ${n}(): Unit`,
+        func: (n, p, r) => `def ${n}(${typed(p, (a) => `${a}: Int`)}): ${r ? 'Double' : 'Unit'}`,
         loop: 'while (true)',
         counted: (t) => `for (i <- 0 until ${t})`,
         sleep: (ms) => `Thread.sleep(${ms})`,
@@ -208,18 +211,18 @@ const scala: CodeLanguage = {
 const rust: CodeLanguage = {
     id: 'rust',
     name: 'Rust',
-    files: ['main.rs', 'lib.rs', 'Cargo.toml'],
+    files: { main: 'main.rs', library: 'lib.rs', manifest: 'Cargo.toml', data: 'telemetry.json' },
     comment: { open: '//' },
     naming: 'snake',
     lineNumbers: false,
     run: 'run();',
-    keywords: words('let mut fn loop while for in if let use Err Ok'),
+    keywords: words('let mut fn loop while for in if let use Err Ok return u32 f64'),
     render: braceRenderer({
         semi: ';',
         decl: (n, v) => `let mut ${n} = ${v}`,
         // Rust does not multiply a float by an integer.
         assign: (n, op, v) => `${n} ${op} ${/^\d+$/.test(v) ? `${v}.0` : v}`,
-        func: (n) => `fn ${n}()`,
+        func: (n, p, r) => `fn ${n}(${typed(p, (a) => `${a}: u32`)})${r ? ' -> f64' : ''}`,
         loop: 'loop',
         counted: (t) => `for _ in 0..${t}`,
         sleep: (ms) => `sleep(Duration::from_millis(${ms}))`,
@@ -235,7 +238,7 @@ const rust: CodeLanguage = {
 const typescript: CodeLanguage = {
     id: 'typescript',
     name: 'TypeScript',
-    files: ['game.ts', 'formulas.ts', 'gameData.json'],
+    files: { main: 'game.ts', library: 'formulas.ts', manifest: 'gameData.json', data: 'telemetry.json' },
     comment: { open: '//' },
     naming: 'camel',
     lineNumbers: false,
@@ -244,7 +247,7 @@ const typescript: CodeLanguage = {
     render: braceRenderer({
         semi: ';',
         decl: (n, v) => `${n === 'gain' ? 'let' : 'const'} ${n}: number = ${v}`,
-        func: (n) => `function ${n}()`,
+        func: (n, p, r) => `function ${n}(${typed(p, (a) => `${a}: number`)})${r ? ': number' : ''}`,
         loop: 'while (true)',
         counted: (t) => `for (let i = 0; i < ${t}; i++)`,
         sleep: (ms) => `await sleep(${ms})`,
@@ -259,7 +262,7 @@ const qsharp: CodeLanguage = (() => {
         semi: ';',
         decl: (n, v) => `mutable ${n} = ${v}`,
         assign: (n, op, v) => `set ${n} ${op} ${v}`,
-        func: (n) => `operation ${n}() : Unit`,
+        func: (n, p, r) => `operation ${n}(${typed(p, (a) => `${a} : Int`)}) : ${r ? 'Double' : 'Unit'}`,
         loop: 'repeat',
         loopFoot: '} until false;',
         counted: (t) => `for i in 1..${t}`,
@@ -272,13 +275,13 @@ const qsharp: CodeLanguage = (() => {
     return {
         id: 'qsharp',
         name: 'Q#',
-        files: ['Main.qs', 'Operations.qs'],
+        files: { main: 'Main.qs', library: 'Operations.qs', manifest: 'project.qsproj', data: 'results.json' },
         comment: { open: '//' },
         naming: 'pascal',
         variableNaming: 'camel',
         lineNumbers: false,
         run: 'Run();',
-        keywords: words('mutable set operation repeat until for in if open Unit false true'),
+        keywords: words('mutable set operation repeat until for in if open Unit Int Double false true return'),
         render: { ...base, trycatch: (t, x) => asCall(t, 'try catch', x, (n) => `${n}();`) },
     };
 })();
@@ -287,7 +290,7 @@ const qasm: CodeLanguage = (() => {
     const base = braceRenderer({
         semi: ';',
         decl: (n, v, d) => `const ${isFloatDeclaration(d) ? 'float' : 'int'} ${n} = ${v}`,
-        func: (n) => `def ${n}()`,
+        func: (n, p, r) => `def ${n}(${typed(p, (a) => `int ${a}`)})${r ? ' -> float' : ''}`,
         loop: 'while (true)',
         counted: (t) => `for int i in [0:${t - 1}]`,
         sleep: (ms) => `delay[${ms}ms] q`,
@@ -298,12 +301,12 @@ const qasm: CodeLanguage = (() => {
     return {
         id: 'qasm',
         name: 'QASM',
-        files: ['circuit.qasm', 'gates.inc'],
+        files: { main: 'circuit.qasm', library: 'gates.inc', manifest: 'backend.json', data: 'shots.csv' },
         comment: { open: '//' },
         naming: 'snake',
         lineNumbers: false,
         run: 'run q;',
-        keywords: words('const int float def while for in if include output rx measure delay'),
+        keywords: words('const int float def while for in if include output rx measure delay return'),
         render: {
             ...base,
             // A chance is a rotation of the qubit followed by a measurement, not a random number.
@@ -329,12 +332,12 @@ const qasm: CodeLanguage = (() => {
 const fortran: CodeLanguage = {
     id: 'fortran',
     name: 'Fortran',
-    files: ['MAIN.F', 'UTILS.F', 'JOB.JCL'],
+    files: { main: 'MAIN.F', library: 'UTILS.F', manifest: 'JOB.JCL', data: 'SYSOUT.LST' },
     comment: { open: '!' },
     naming: 'upper',
     lineNumbers: false,
     run: 'CALL RUN()',
-    keywords: words('INTEGER REAL CALL SUBROUTINE END DO IF THEN PRINT USE'),
+    keywords: words('INTEGER REAL CALL SUBROUTINE FUNCTION RESULT END DO IF THEN PRINT USE'),
     render: {
         comment: (t, x) => [line(x.comment(t.text))],
         blank: () => [line('')],
@@ -345,12 +348,23 @@ const fortran: CodeLanguage = {
             const name = x.variable(t.name);
             return [
                 line(
-                    t.op === '=' ? `${name} = ${x.value(t.value)}` : `${name} = ${name} ${t.op[0]} ${x.value(t.value)}`,
+                    t.op === '='
+                        ? `${name} = ${x.value(t.value)}`
+                        : `${name} = ${name} ${t.op[0]} ${x.operand(t.value)}`,
                 ),
             ];
         },
         call: (t, x) => [line(`CALL ${x.name(t.name)}(${args(t, x)})`)],
-        function: (t, x) => block(`SUBROUTINE ${x.name(t.name)}`, x.render(t.body), `END SUBROUTINE ${x.name(t.name)}`),
+        function: (t, x) => {
+            const params = paramList(t, x);
+            const list = params.length ? `(${params.join(', ')})` : '';
+            const name = x.name(t.name);
+            return t.returns
+                ? block(`REAL FUNCTION ${name}${list || '()'} RESULT(R)`, x.render(t.body), `END FUNCTION ${name}`)
+                : block(`SUBROUTINE ${name}${list}`, x.render(t.body), `END SUBROUTINE ${name}`);
+        },
+        // A Fortran function answers through its RESULT variable.
+        return: (t, x) => [line(`R = ${x.value(t.value)}`)],
         loop: (t, x) => block('DO', x.render(t.body), 'END DO'),
         counted: (t, x) => block(`DO I = 1, ${t.times}`, x.render(t.body), 'END DO'),
         sleep: (t) => [line(`CALL SLEEP_MS(${t.ms})`)],
@@ -380,7 +394,7 @@ const basicCall = (t: ConstructOf<'call'>, x: RenderContext): string => {
 const basic: CodeLanguage = {
     id: 'basic',
     name: 'BASIC',
-    files: ['PROGRAM.BAS', 'DATA.BAS'],
+    files: { main: 'PROGRAM.BAS', library: 'DATA.BAS', manifest: 'CONFIG.SYS', data: 'SCORES.DAT' },
     comment: { open: 'REM', inline: ': REM' },
     naming: 'upper',
     lineNumbers: true,
@@ -393,14 +407,26 @@ const basic: CodeLanguage = {
         declaration: (t, x) => [line(`LET ${x.variable(t.name)} = ${x.value(t.value)}`)],
         assignment: (t, x) => {
             const name = x.variable(t.name);
-            return [line(`LET ${name} = ${t.op === '=' ? '' : `${name} ${t.op[0]} `}${x.value(t.value)}`)];
+            return [
+                line(`LET ${name} = ${t.op === '=' ? x.value(t.value) : `${name} ${t.op[0]} ${x.operand(t.value)}`}`),
+            ];
         },
         call: (t, x) => [line(basicCall(t, x))],
-        function: (t, x) => [
-            { ...line(`REM SUB ${x.name(t.name)}`), label: t.name },
-            ...x.render(t.body),
-            line('RETURN'),
-        ],
+        function: (t, x) => {
+            const params = paramList(t, x);
+            const list = params.length ? `(${params.join(', ')})` : '';
+            const only = t.body[0];
+            // A one-line function is a DEF FN, the only functions that answer a value in BASIC.
+            if (t.returns && t.body.length === 1 && only?.kind === 'return') {
+                return [line(`DEF FN ${x.name(t.name)}${list || '()'} = ${x.value(only.value)}`)];
+            }
+            return [
+                { ...line(`REM SUB ${x.name(t.name)}${list}`), label: t.name },
+                ...x.render(t.body),
+                line('RETURN'),
+            ];
+        },
+        return: (t, x) => [line(`LET R = ${x.value(t.value)}`)],
         loop: (t, x) => [{ ...line('REM LOOP'), label: 'loop' }, ...x.render(t.body), line('GOTO @loop')],
         counted: (t, x) => [line(`FOR I = 1 TO ${t.times}`), ...x.render(t.body), line('NEXT I')],
         sleep: (t) => [line(`FOR D = 1 TO ${t.ms} : NEXT D`)],
@@ -417,9 +443,10 @@ const basic: CodeLanguage = {
         print: (t) => [line(`PRINT "${t.text.toUpperCase()}"`)],
     },
     // Numbered lines in steps of ten, as the family TV showed them; no blank lines in a BASIC listing.
-    finalize: (lines) => {
+    finalize: (lines, role) => {
         // Classic layout: the main program first, ending on END, and the subroutines after it, so that
         // no subroutine body is reached by falling through and every GOSUB lands on its first line.
+        // The other files hold only definitions, numbered in order.
         const main = lines.filter((item) => item.text !== '');
         const subroutines: Line[] = [];
         const program: Line[] = [];
@@ -435,9 +462,10 @@ const basic: CodeLanguage = {
                 inSub = false;
             }
         }
-        const listing = subroutines.length
-            ? [...program, line('END'), ...subroutines, ...main.filter((item) => item.runnable)]
-            : main;
+        const listing =
+            role === 'main' && subroutines.length
+                ? [...program, line('END'), ...subroutines, ...main.filter((item) => item.runnable)]
+                : main;
         const numbers = new Map<string, number>();
         listing.forEach((item, index) => {
             if (item.label) {
@@ -456,7 +484,7 @@ const asmValue = (value: Value, x: RenderContext): string => (numeric(value) ? `
 const asm: CodeLanguage = {
     id: 'asm',
     name: 'Assembly',
-    files: ['MAIN.ASM', 'MACROS.INC'],
+    files: { main: 'MAIN.ASM', library: 'MACROS.INC', manifest: 'LINK.CFG', data: 'MEMDUMP.HEX' },
     comment: { open: ';' },
     naming: 'upper',
     lineNumbers: false,
@@ -483,7 +511,13 @@ const asm: CodeLanguage = {
             }
         },
         call: (t, x) => [line(`JSR ${x.name(t.name)}${t.args.length ? ` ; ${args(t, x)}` : ''}`)],
-        function: (t, x) => [line(`${x.name(t.name)}:`), ...nest(x.render(t.body)), line('RTS')],
+        function: (t, x) => {
+            const params = paramList(t, x);
+            const head = `${x.name(t.name)}:${params.length ? ` ; ${params.join(', ')}` : ''}`;
+            return [line(head), ...nest(x.render(t.body)), line('RTS')];
+        },
+        // The accumulator carries the answer back to the caller.
+        return: (t, x) => [line(`LDA ${asmValue(t.value, x)}`)],
         loop: (t, x) => [line('LOOP:'), ...nest(x.render(t.body)), line('JMP LOOP')],
         counted: (t, x) => [
             line(`LDX #${t.times}`),
@@ -515,7 +549,7 @@ const asm: CodeLanguage = {
 const python: CodeLanguage = {
     id: 'python',
     name: 'Python',
-    files: ['main.py', 'utils.py', 'requirements.txt'],
+    files: { main: 'main.py', library: 'utils.py', manifest: 'requirements.txt', data: 'stats.csv' },
     comment: { open: '#' },
     naming: 'snake',
     lineNumbers: false,
@@ -527,7 +561,8 @@ const python: CodeLanguage = {
         declaration: (t, x) => [line(`${x.variable(t.name)} = ${x.value(t.value)}`)],
         assignment: (t, x) => [line(`${x.variable(t.name)} ${t.op} ${x.value(t.value)}`)],
         call: (t, x) => [line(`${x.name(t.name)}(${args(t, x)})`)],
-        function: (t, x) => [line(`def ${x.name(t.name)}():`), ...nest(x.render(t.body))],
+        function: (t, x) => [line(`def ${x.name(t.name)}(${paramList(t, x).join(', ')}):`), ...nest(x.render(t.body))],
+        return: (t, x) => [line(`return ${x.value(t.value)}`)],
         loop: (t, x) => [line('while True:'), ...nest(x.render(t.body))],
         counted: (t, x) => {
             const body = x.render(t.body);
@@ -554,19 +589,27 @@ const python: CodeLanguage = {
 const ruby: CodeLanguage = {
     id: 'ruby',
     name: 'Ruby',
-    files: ['main.rb', 'Gemfile', 'Rakefile'],
+    files: { main: 'main.rb', library: 'utils.rb', manifest: 'Gemfile', data: 'production.log' },
     comment: { open: '#' },
     naming: 'snake',
     lineNumbers: false,
     run: 'run',
-    keywords: words('def end loop do times if begin rescue require puts'),
+    keywords: words('def end loop do times if begin rescue require puts return'),
     render: {
         comment: (t, x) => [line(x.comment(t.text))],
         blank: () => [line('')],
         declaration: (t, x) => [line(`${x.variable(t.name)} = ${x.value(t.value)}`)],
         assignment: (t, x) => [line(`${x.variable(t.name)} ${t.op} ${x.value(t.value)}`)],
         call: (t, x) => [line(t.args.length ? `${x.name(t.name)}(${args(t, x)})` : x.name(t.name))],
-        function: (t, x) => block(`def ${x.name(t.name)}`, x.render(t.body), 'end'),
+        function: (t, x) => {
+            const params = paramList(t, x);
+            return block(
+                `def ${x.name(t.name)}${params.length ? `(${params.join(', ')})` : ''}`,
+                x.render(t.body),
+                'end',
+            );
+        },
+        return: (t, x) => [line(`return ${x.value(t.value)}`)],
         loop: (t, x) => block('loop do', x.render(t.body), 'end'),
         counted: (t, x) => {
             const body = x.render(t.body);
@@ -600,17 +643,18 @@ const say = (x: RenderContext, en: string, fr: string): string => (x.locale === 
 const prompt: CodeLanguage = {
     id: 'prompt',
     name: 'Prompt',
-    files: ['prompt.txt', 'context.md', 'examples.md'],
+    files: { main: 'prompt.txt', library: 'context.md', manifest: 'settings.yml', data: 'transcript.md' },
     comment: { open: { en: 'Note:', fr: 'Remarque :' } },
     naming: 'words',
     lineNumbers: false,
     run: { en: 'Run.', fr: 'Lance.' },
     keywords: words(
-        'Set Multiply Add Call Define Forever Repeat Wait With If Try Use Say Run Mets Multiplie Ajoute Appelle Définis Répète Attends Avec Si Essaie Utilise Dis Lance times fois by par to à chance de then puis',
+        'Set Multiply Add Call Define Forever Repeat Wait With If Try Use Say Run Answer Mets Multiplie Ajoute Appelle Définis Répète Attends Avec Si Essaie Utilise Dis Lance Réponds times fois plus by par to à chance de then puis with avec',
     ),
     // Numbers follow the game's language: 0.05 / 0,05.
     number: (value, locale) => (locale === 'fr' ? value.replace(/(\d)\.(\d)/g, '$1,$2') : value),
     productOf: (parts, locale) => parts.join(locale === 'fr' ? ' fois ' : ' times '),
+    sumOf: (parts) => parts.join(' plus '),
     render: {
         comment: (t, x) => [line(x.comment(t.text))],
         blank: () => [line('')],
@@ -638,10 +682,19 @@ const prompt: CodeLanguage = {
             const rest = t.args.length ? say(x, ` with ${args(t, x)}`, ` avec ${args(t, x)}`) : '';
             return [line(say(x, `Call ${x.name(t.name)}${rest}.`, `Appelle ${x.name(t.name)}${rest}.`))];
         },
-        function: (t, x) => [
-            line(say(x, `Define ${x.name(t.name)}:`, `Définis ${x.name(t.name)} :`)),
-            ...nest(x.render(t.body)),
-        ],
+        function: (t, x) => {
+            const params = paramList(t, x).join(', ');
+            const name = x.name(t.name);
+            return [
+                line(
+                    params
+                        ? say(x, `Define ${name} with ${params}:`, `Définis ${name} avec ${params} :`)
+                        : say(x, `Define ${name}:`, `Définis ${name} :`),
+                ),
+                ...nest(x.render(t.body)),
+            ];
+        },
+        return: (t, x) => [line(say(x, `Answer ${x.value(t.value)}.`, `Réponds ${x.value(t.value)}.`))],
         loop: (t, x) => [line(say(x, 'Forever:', 'Pour toujours :')), ...nest(x.render(t.body))],
         counted: (t, x) => [
             line(say(x, `Repeat ${t.times} times:`, `Répète ${t.times} fois :`)),
@@ -688,7 +741,7 @@ const helixThen = (t: ConstructOf<'if'>, x: RenderContext): string => {
     const then = t.effect;
     if (then?.kind === 'assignment') {
         const sign = then.op === '*=' ? '×' : then.op === '+=' ? '+' : 'ATG ';
-        return ` ${x.variable(then.name)} ${sign}${x.value(then.value)}`;
+        return ` ${x.variable(then.name)} ${sign}${then.op === '=' ? x.value(then.value) : x.operand(then.value)}`;
     }
     return then ? ` ${x.inline(then)}` : '';
 };
@@ -696,12 +749,12 @@ const helixThen = (t: ConstructOf<'if'>, x: RenderContext): string => {
 const helix: CodeLanguage = {
     id: 'helix',
     name: 'Helix',
-    files: ['genome.dna', 'proteins.dna'],
+    files: { main: 'genome.dna', library: 'proteins.dna', manifest: 'organism.yml', data: 'sequence.fasta' },
     comment: { open: '~' },
     naming: 'upper',
     lineNumbers: false,
     run: 'EXPRESS RUN',
-    keywords: words('GEN ATG FOLD EXPRESS PROTEIN TAA CYCLE REST MUTATE GUARD REPAIR SPLICE'),
+    keywords: words('GEN ATG FOLD EXPRESS PROTEIN TAA CYCLE REST MUTATE GUARD REPAIR SPLICE YIELD'),
     productOf: (parts) => parts.join(' × '),
     render: {
         comment: (t, x) => [line(x.comment(t.text))],
@@ -709,10 +762,11 @@ const helix: CodeLanguage = {
         declaration: (t, x) => [line(`GEN ${x.variable(t.name)} ATG ${x.value(t.value)}`)],
         assignment: (t, x) => {
             const sign = t.op === '*=' ? '×' : t.op === '+=' ? '+' : 'ATG ';
-            return [line(`FOLD ${x.variable(t.name)} ${sign}${x.value(t.value)}`)];
+            return [line(`FOLD ${x.variable(t.name)} ${sign}${t.op === '=' ? x.value(t.value) : x.operand(t.value)}`)];
         },
         call: (t, x) => [line(`EXPRESS ${x.name(t.name)}${t.args.length ? ` ${args(t, x).replace(/, /g, ' ')}` : ''}`)],
-        function: (t, x) => block(`PROTEIN ${x.name(t.name)}`, x.render(t.body), 'TAA'),
+        function: (t, x) => block([`PROTEIN ${x.name(t.name)}`, ...paramList(t, x)].join(' '), x.render(t.body), 'TAA'),
+        return: (t, x) => [line(`YIELD ${x.value(t.value)}`)],
         loop: (t, x) => block('CYCLE {', x.render(t.body), '}'),
         counted: (t, x) => block(`CYCLE ${t.times} {`, x.render(t.body), '}'),
         sleep: (t) => [line(`REST ${t.ms}`)],
@@ -729,12 +783,12 @@ const helix: CodeLanguage = {
 const synapse: CodeLanguage = {
     id: 'synapse',
     name: 'Synapse',
-    files: ['mind.syn', 'memory.syn'],
+    files: { main: 'mind.syn', library: 'memory.syn', manifest: 'body.syn.json', data: 'dreams.log' },
     comment: { open: '…' },
     naming: 'lower',
     lineNumbers: false,
     run: 'run…',
-    keywords: words('think thought dream every pause sometimes when attempt instead repeat remember feel'),
+    keywords: words('think thought dream every pause sometimes when attempt instead repeat remember feel become'),
     productOf: (parts) => parts.join(' × '),
     render: {
         comment: (t, x) => [line(x.comment(t.text))],
@@ -745,7 +799,15 @@ const synapse: CodeLanguage = {
             return [line(`${x.variable(t.name)} ${op} ${x.value(t.value)}`)];
         },
         call: (t, x) => [line(t.args.length ? `${x.name(t.name)}(${args(t, x)})` : x.name(t.name))],
-        function: (t, x) => block(`thought ${x.name(t.name)} {`, x.render(t.body), '}'),
+        function: (t, x) => {
+            const params = paramList(t, x);
+            return block(
+                `thought ${x.name(t.name)}${params.length ? `(${params.join(', ')})` : ''} {`,
+                x.render(t.body),
+                '}',
+            );
+        },
+        return: (t, x) => [line(`become ${x.value(t.value)}`)],
         loop: (t, x) => {
             const sleep = t.body.find((item) => item.kind === 'sleep');
             if (sleep?.kind === 'sleep') {
@@ -783,7 +845,7 @@ const lispArgs = (t: ConstructOf<'call'>, x: RenderContext): string => t.args.ma
 const lisp: CodeLanguage = {
     id: 'lisp',
     name: 'Lisp',
-    files: ['universe.lisp', 'macros.lisp'],
+    files: { main: 'universe.lisp', library: 'macros.lisp', manifest: 'system.asd', data: 'repl.log' },
     comment: { open: ';' },
     naming: 'kebab',
     lineNumbers: false,
@@ -792,6 +854,7 @@ const lisp: CodeLanguage = {
     callStyle: 'prefix',
     dashed: true,
     callValue: (name, args) => `(${[name, ...args].join(' ')})`,
+    sumOf: (parts) => `(+ ${parts.join(' ')})`,
     productOf: (parts) => `(* ${parts.join(' ')})`,
     render: {
         comment: (t, x) => [line(x.comment(t.text))],
@@ -803,7 +866,9 @@ const lisp: CodeLanguage = {
             return [line(`(setf ${name} ${value})`)];
         },
         call: (t, x) => [line(`(${x.name(t.name)}${lispArgs(t, x)})`)],
-        function: (t, x) => block(`(defun ${x.name(t.name)} ()`, x.render(t.body), ')'),
+        function: (t, x) => block(`(defun ${x.name(t.name)} (${paramList(t, x).join(' ')})`, x.render(t.body), ')'),
+        // The last form of a defun is its value.
+        return: (t, x) => [line(x.value(t.value))],
         loop: (t, x) => block('(loop', x.render(t.body), ')'),
         counted: (t, x) => block(`(dotimes (i ${t.times})`, x.render(t.body), ')'),
         sleep: (t) => [line(`(sleep ${seconds(t.ms)})`)],

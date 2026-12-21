@@ -3,9 +3,10 @@
     import { currentEra } from '../../core/formulas';
     import type { DesignId } from '../designs';
     import type { GameController, PanelTab } from '../game.svelte';
+    import type { FileRole } from '../lib/code/types';
+    import { buildFile } from '../lib/files';
     import { goalCard, goalNeedsAttention } from '../lib/goal';
     import { rewriteRows } from '../lib/rewrite';
-    import { buildScript } from '../lib/script';
     import { shopGroups } from '../lib/shop';
     import CelebrationScreen from './CelebrationScreen.svelte';
     import ConsolePanel from './ConsolePanel.svelte';
@@ -43,7 +44,10 @@
 
     const fmt = $derived(game.fmt);
     const era = $derived(currentEra(game.state));
-    const lines = $derived(buildScript(game.state, fmt, game.language));
+    /** The editor file open: UI state only, not saved. The terminal of Era 1 shows the script alone. */
+    let file: FileRole = $state('main');
+    const shown = $derived<FileRole>(era === 1 ? 'main' : file);
+    const lines = $derived(buildFile(game.state, fmt, game.language, shown));
     const groups = $derived(shopGroups(game.state, fmt, game.language, game.eraFolds, game.buyAmount));
     const pending = $derived(pendingRewrites(game.state));
     const paradox = $derived(game.state.anomalies.some((anomaly) => anomaly.kind === 'paradox'));
@@ -76,7 +80,15 @@
     <div class="bezel">
         <header class="area-status"><StatusBar state={game.state} {fmt} /></header>
         <main class="area-editor">
-            <ScriptEditor {lines} {fmt} language={game.language} highlight={game.highlight} onrun={run} />
+            <ScriptEditor
+                {lines}
+                {fmt}
+                language={game.language}
+                highlight={game.highlight}
+                file={shown}
+                onfile={(role) => (file = role)}
+                onrun={run}
+            />
         </main>
         <section class="area-console">
             <ConsolePanel

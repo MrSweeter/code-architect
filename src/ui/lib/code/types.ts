@@ -17,6 +17,9 @@ export interface Line {
     sealed?: true;
 }
 
+export const FILE_ROLES = ['main', 'library', 'manifest', 'data'] as const;
+export type FileRole = (typeof FILE_ROLES)[number];
+
 export interface RenderContext {
     locale: Locale;
     /** A name in the language's naming case. */
@@ -24,6 +27,8 @@ export interface RenderContext {
     /** A variable as the language writes it (Perl adds a sigil). */
     variable: (words: string) => string;
     value: (value: Value) => string;
+    /** A value on the right of an operator: a sum takes parentheses (`gain * (1 + x)`). */
+    operand: (value: Value) => string;
     /** Renders child constructs, tagged with their own instruction. */
     render: (constructs: Construct[]) => Line[];
     /** Source of one construct on a single line, for `if` bodies. */
@@ -40,10 +45,21 @@ export interface CommentStyle {
     inline?: string;
 }
 
-export interface CodeLanguage {
+/** What the tokenizer needs to colour a file: a code language, or a file format such as TOML. */
+export interface TokenProfile {
+    id: string;
+    comment: CommentStyle;
+    keywords: ReadonlySet<string>;
+    callStyle?: 'prefix';
+    sigil?: string;
+    dashed?: boolean;
+}
+
+export interface CodeLanguage extends TokenProfile {
     id: CodeLanguageId;
     name: string;
-    files: readonly string[];
+    /** The editor's tabs: the script, the definitions it calls, what survives a Refactor, the live data. */
+    files: Record<FileRole, string>;
     comment: CommentStyle;
     naming: NamingCase;
     lineNumbers: boolean;
@@ -59,11 +75,13 @@ export interface CodeLanguage {
     dashed?: boolean;
     render: Renderer;
     /** Language-wide pass over the whole script: BASIC numbering, JavaScript inside HTML. */
-    finalize?: (lines: Line[]) => Line[];
+    finalize?: (lines: Line[], role: FileRole) => Line[];
     /** Rewrites the numbers of a value (Prompt in French writes `0,05`). */
     number?: (value: string, locale: Locale) => string;
     /** A call inside an expression, when it is not `name(args)` (`(cache 4)`, `FN CACHE(4)`). */
     callValue?: (name: string, args: string[]) => string;
+    /** A sum of values, when it is not `a + b` (`(+ 1 x)`, `1 plus x`). */
+    sumOf?: (parts: string[], locale: Locale) => string;
     /** A product of values (`x * mult`, `(* x mult)`). */
     productOf?: (parts: string[], locale: Locale) => string;
 }

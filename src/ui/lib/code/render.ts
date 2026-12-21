@@ -3,7 +3,7 @@ import type { UpgradeId } from '../../../core/types';
 import type { Locale } from '../../../i18n';
 import { type Construct, signatureOf, type Value } from './constructs';
 import { applyCase } from './naming';
-import type { CodeLanguage, Line, RenderContext } from './types';
+import type { CodeLanguage, Line, RenderContext, TokenProfile } from './types';
 
 export function localized<T>(value: T | Record<Locale, T>, locale: Locale): T {
     return typeof value === 'object' && value !== null && 'en' in value && 'fr' in value
@@ -11,7 +11,7 @@ export function localized<T>(value: T | Record<Locale, T>, locale: Locale): T {
         : (value as T);
 }
 
-export function commentOpen(language: CodeLanguage, locale: Locale): string {
+export function commentOpen(language: TokenProfile, locale: Locale): string {
     return localized(language.comment.open, locale);
 }
 
@@ -56,9 +56,16 @@ function context(language: CodeLanguage, locale: Locale): RenderContext {
             if ('name' in value) {
                 return variable(value.name);
             }
-            const parts = value.times.map((part) => x.value(part));
+            if ('plus' in value) {
+                const parts = value.plus.map((part) => x.value(part));
+                return language.sumOf ? language.sumOf(parts, locale) : parts.join(' + ');
+            }
+            // A sum inside a product takes parentheses, unless the language writes sums as prefix calls.
+            const parts = value.times.map((part) => x.operand(part));
             return language.productOf ? language.productOf(parts, locale) : parts.join(' * ');
         },
+        operand: (value: Value): string =>
+            typeof value === 'object' && 'plus' in value && !language.sumOf ? `(${x.value(value)})` : x.value(value),
         render: (constructs) => constructs.flatMap((construct) => renderOne(construct, language, x)),
         inline: (construct) =>
             renderOne(construct, language, x)
@@ -85,7 +92,8 @@ function renderOne(construct: Construct, language: CodeLanguage, x: RenderContex
     }
     const first = lines[0];
     if (construct.note && first) {
-        first.text += ` ${trailingComment(language, x.locale, construct.note)}`;
+        const note = language.number ? language.number(construct.note, x.locale) : construct.note;
+        first.text += ` ${trailingComment(language, x.locale, note)}`;
     }
     return lines;
 }

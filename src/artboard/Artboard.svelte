@@ -233,6 +233,8 @@
                     fmt={gameFor(era).fmt}
                     {language}
                     highlight="var_x"
+                    file="main"
+                    onfile={noop}
                     onrun={noop}
                 />
             </div>
@@ -246,6 +248,8 @@
                 fmt={gameFor(era).fmt}
                 language={gameFor(era).language}
                 highlight="var_x"
+                file="main"
+                onfile={noop}
                 onrun={() => gameFor(era).run()}
             />
         </div>
