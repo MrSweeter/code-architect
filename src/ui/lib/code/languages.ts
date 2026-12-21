@@ -31,7 +31,7 @@ const microseconds = (ms: number | string): string =>
 const c: CodeLanguage = {
     id: 'c',
     name: 'C',
-    files: { main: 'main.c', library: 'utils.h', manifest: 'Makefile', data: 'core.dump' },
+    files: { main: 'main.c', library: 'utils.h', manifest: 'Makefile', data: 'core.dump', stdout: 'stdout.log' },
     comment: { open: '/*', close: '*/' },
     naming: 'snake',
     lineNumbers: false,
@@ -56,7 +56,7 @@ const c: CodeLanguage = {
 const java: CodeLanguage = {
     id: 'java',
     name: 'Java',
-    files: { main: 'Main.java', library: 'Utils.java', manifest: 'build.xml', data: 'app.log' },
+    files: { main: 'Main.java', library: 'Utils.java', manifest: 'build.xml', data: 'app.log', stdout: 'stdout.log' },
     comment: { open: '//' },
     naming: 'camel',
     lineNumbers: false,
@@ -79,7 +79,7 @@ const java: CodeLanguage = {
 const csharp: CodeLanguage = {
     id: 'csharp',
     name: 'C#',
-    files: { main: 'Program.cs', library: 'Utils.cs', manifest: 'App.csproj', data: 'trace.log' },
+    files: { main: 'Program.cs', library: 'Utils.cs', manifest: 'App.csproj', data: 'trace.log', stdout: 'stdout.log' },
     comment: { open: '//' },
     naming: 'pascal',
     variableNaming: 'camel',
@@ -103,7 +103,13 @@ const csharp: CodeLanguage = {
 const javascript: CodeLanguage = {
     id: 'javascript',
     name: 'JavaScript',
-    files: { main: 'index.html', library: 'script.js', manifest: 'style.css', data: 'guestbook.txt' },
+    files: {
+        main: 'index.html',
+        library: 'script.js',
+        manifest: 'style.css',
+        data: 'guestbook.txt',
+        stdout: 'stdout.log',
+    },
     comment: { open: '//' },
     naming: 'camel',
     lineNumbers: false,
@@ -128,7 +134,7 @@ const javascript: CodeLanguage = {
 const perl: CodeLanguage = {
     id: 'perl',
     name: 'Perl',
-    files: { main: 'form.pl', library: 'counter.cgi', manifest: '.htaccess', data: 'access.log' },
+    files: { main: 'form.pl', library: 'counter.cgi', manifest: '.htaccess', data: 'access.log', stdout: 'stdout.log' },
     comment: { open: '#' },
     naming: 'snake',
     sigil: '$',
@@ -168,7 +174,7 @@ const go: CodeLanguage = (() => {
     return {
         id: 'go',
         name: 'Go',
-        files: { main: 'main.go', library: 'utils.go', manifest: 'go.mod', data: 'metrics.prom' },
+        files: { main: 'main.go', library: 'utils.go', manifest: 'go.mod', data: 'metrics.prom', stdout: 'stdout.log' },
         comment: { open: '//' },
         naming: 'camel',
         lineNumbers: false,
@@ -188,7 +194,13 @@ const go: CodeLanguage = (() => {
 const scala: CodeLanguage = {
     id: 'scala',
     name: 'Scala',
-    files: { main: 'Main.scala', library: 'Utils.scala', manifest: 'build.sbt', data: 'events.jsonl' },
+    files: {
+        main: 'Main.scala',
+        library: 'Utils.scala',
+        manifest: 'build.sbt',
+        data: 'events.jsonl',
+        stdout: 'stdout.log',
+    },
     comment: { open: '//' },
     naming: 'camel',
     lineNumbers: false,
@@ -211,7 +223,7 @@ const scala: CodeLanguage = {
 const rust: CodeLanguage = {
     id: 'rust',
     name: 'Rust',
-    files: { main: 'main.rs', library: 'lib.rs', manifest: 'Cargo.toml', data: 'telemetry.json' },
+    files: { main: 'main.rs', library: 'lib.rs', manifest: 'Cargo.toml', data: 'telemetry.json', stdout: 'stdout.log' },
     comment: { open: '//' },
     naming: 'snake',
     lineNumbers: false,
@@ -238,7 +250,13 @@ const rust: CodeLanguage = {
 const typescript: CodeLanguage = {
     id: 'typescript',
     name: 'TypeScript',
-    files: { main: 'game.ts', library: 'formulas.ts', manifest: 'gameData.json', data: 'telemetry.json' },
+    files: {
+        main: 'game.ts',
+        library: 'formulas.ts',
+        manifest: 'gameData.json',
+        data: 'telemetry.json',
+        stdout: 'stdout.log',
+    },
     comment: { open: '//' },
     naming: 'camel',
     lineNumbers: false,
@@ -275,7 +293,13 @@ const qsharp: CodeLanguage = (() => {
     return {
         id: 'qsharp',
         name: 'Q#',
-        files: { main: 'Main.qs', library: 'Operations.qs', manifest: 'project.qsproj', data: 'results.json' },
+        files: {
+            main: 'Main.qs',
+            library: 'Operations.qs',
+            manifest: 'project.qsproj',
+            data: 'results.json',
+            stdout: 'stdout.log',
+        },
         comment: { open: '//' },
         naming: 'pascal',
         variableNaming: 'camel',
@@ -301,7 +325,13 @@ const qasm: CodeLanguage = (() => {
     return {
         id: 'qasm',
         name: 'QASM',
-        files: { main: 'circuit.qasm', library: 'gates.inc', manifest: 'backend.json', data: 'shots.csv' },
+        files: {
+            main: 'circuit.qasm',
+            library: 'gates.inc',
+            manifest: 'backend.json',
+            data: 'shots.csv',
+            stdout: 'stdout.log',
+        },
         comment: { open: '//' },
         naming: 'snake',
         lineNumbers: false,
@@ -332,7 +362,7 @@ const qasm: CodeLanguage = (() => {
 const fortran: CodeLanguage = {
     id: 'fortran',
     name: 'Fortran',
-    files: { main: 'MAIN.F', library: 'UTILS.F', manifest: 'JOB.JCL', data: 'SYSOUT.LST' },
+    files: { main: 'MAIN.F', library: 'UTILS.F', manifest: 'JOB.JCL', data: 'SYSOUT.LST', stdout: 'STDOUT.LOG' },
     comment: { open: '!' },
     naming: 'upper',
     lineNumbers: false,
@@ -394,7 +424,13 @@ const basicCall = (t: ConstructOf<'call'>, x: RenderContext): string => {
 const basic: CodeLanguage = {
     id: 'basic',
     name: 'BASIC',
-    files: { main: 'PROGRAM.BAS', library: 'DATA.BAS', manifest: 'CONFIG.SYS', data: 'SCORES.DAT' },
+    files: {
+        main: 'PROGRAM.BAS',
+        library: 'DATA.BAS',
+        manifest: 'CONFIG.SYS',
+        data: 'SCORES.DAT',
+        stdout: 'STDOUT.LOG',
+    },
     comment: { open: 'REM', inline: ': REM' },
     naming: 'upper',
     lineNumbers: true,
@@ -484,7 +520,7 @@ const asmValue = (value: Value, x: RenderContext): string => (numeric(value) ? `
 const asm: CodeLanguage = {
     id: 'asm',
     name: 'Assembly',
-    files: { main: 'MAIN.ASM', library: 'MACROS.INC', manifest: 'LINK.CFG', data: 'MEMDUMP.HEX' },
+    files: { main: 'MAIN.ASM', library: 'MACROS.INC', manifest: 'LINK.CFG', data: 'MEMDUMP.HEX', stdout: 'STDOUT.LOG' },
     comment: { open: ';' },
     naming: 'upper',
     lineNumbers: false,
@@ -549,7 +585,13 @@ const asm: CodeLanguage = {
 const python: CodeLanguage = {
     id: 'python',
     name: 'Python',
-    files: { main: 'main.py', library: 'utils.py', manifest: 'requirements.txt', data: 'stats.csv' },
+    files: {
+        main: 'main.py',
+        library: 'utils.py',
+        manifest: 'requirements.txt',
+        data: 'stats.csv',
+        stdout: 'stdout.log',
+    },
     comment: { open: '#' },
     naming: 'snake',
     lineNumbers: false,
@@ -589,7 +631,7 @@ const python: CodeLanguage = {
 const ruby: CodeLanguage = {
     id: 'ruby',
     name: 'Ruby',
-    files: { main: 'main.rb', library: 'utils.rb', manifest: 'Gemfile', data: 'production.log' },
+    files: { main: 'main.rb', library: 'utils.rb', manifest: 'Gemfile', data: 'production.log', stdout: 'stdout.log' },
     comment: { open: '#' },
     naming: 'snake',
     lineNumbers: false,
@@ -643,7 +685,13 @@ const say = (x: RenderContext, en: string, fr: string): string => (x.locale === 
 const prompt: CodeLanguage = {
     id: 'prompt',
     name: 'Prompt',
-    files: { main: 'prompt.txt', library: 'context.md', manifest: 'settings.yml', data: 'transcript.md' },
+    files: {
+        main: 'prompt.txt',
+        library: 'context.md',
+        manifest: 'settings.yml',
+        data: 'transcript.md',
+        stdout: 'stdout.log',
+    },
     comment: { open: { en: 'Note:', fr: 'Remarque :' } },
     naming: 'words',
     lineNumbers: false,
@@ -749,7 +797,13 @@ const helixThen = (t: ConstructOf<'if'>, x: RenderContext): string => {
 const helix: CodeLanguage = {
     id: 'helix',
     name: 'Helix',
-    files: { main: 'genome.dna', library: 'proteins.dna', manifest: 'organism.yml', data: 'sequence.fasta' },
+    files: {
+        main: 'genome.dna',
+        library: 'proteins.dna',
+        manifest: 'organism.yml',
+        data: 'sequence.fasta',
+        stdout: 'stdout.log',
+    },
     comment: { open: '~' },
     naming: 'upper',
     lineNumbers: false,
@@ -783,7 +837,13 @@ const helix: CodeLanguage = {
 const synapse: CodeLanguage = {
     id: 'synapse',
     name: 'Synapse',
-    files: { main: 'mind.syn', library: 'memory.syn', manifest: 'body.syn.json', data: 'dreams.log' },
+    files: {
+        main: 'mind.syn',
+        library: 'memory.syn',
+        manifest: 'body.syn.json',
+        data: 'dreams.log',
+        stdout: 'stdout.log',
+    },
     comment: { open: '…' },
     naming: 'lower',
     lineNumbers: false,
@@ -845,7 +905,13 @@ const lispArgs = (t: ConstructOf<'call'>, x: RenderContext): string => t.args.ma
 const lisp: CodeLanguage = {
     id: 'lisp',
     name: 'Lisp',
-    files: { main: 'universe.lisp', library: 'macros.lisp', manifest: 'system.asd', data: 'repl.log' },
+    files: {
+        main: 'universe.lisp',
+        library: 'macros.lisp',
+        manifest: 'system.asd',
+        data: 'repl.log',
+        stdout: 'stdout.log',
+    },
     comment: { open: ';' },
     naming: 'kebab',
     lineNumbers: false,

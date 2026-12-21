@@ -17,7 +17,7 @@ export interface Line {
     sealed?: true;
 }
 
-export const FILE_ROLES = ['main', 'library', 'manifest', 'data'] as const;
+export const FILE_ROLES = ['main', 'library', 'manifest', 'data', 'stdout'] as const;
 export type FileRole = (typeof FILE_ROLES)[number];
 
 export interface RenderContext {
@@ -58,7 +58,10 @@ export interface TokenProfile {
 export interface CodeLanguage extends TokenProfile {
     id: CodeLanguageId;
     name: string;
-    /** The editor's tabs: the script, the definitions it calls, what survives a Refactor, the live data. */
+    /**
+     * The editor's tabs: the script, the definitions it calls, what survives a Refactor, the live data, and
+     * what the script said to itself (plan/LORE.md).
+     */
     files: Record<FileRole, string>;
     comment: CommentStyle;
     naming: NamingCase;

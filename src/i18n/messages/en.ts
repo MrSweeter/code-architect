@@ -155,6 +155,8 @@ export const en = {
         dataNone: 'all clear',
         files: 'Files of the script',
         unseen: 'The main script changed',
+        stdoutComment: 'stdout - what the script said to itself, oldest first',
+        stdoutNone: 'nothing yet',
     },
     console: {
         title: 'Console',

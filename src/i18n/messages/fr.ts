@@ -163,6 +163,8 @@ export const fr: Messages = {
         dataNone: 'rien à signaler',
         files: 'Fichiers du script',
         unseen: 'Le script principal a changé',
+        stdoutComment: "stdout - ce que le script s'est dit, du plus ancien au plus récent",
+        stdoutNone: "rien pour l'instant",
     },
     console: {
         title: 'Console',
