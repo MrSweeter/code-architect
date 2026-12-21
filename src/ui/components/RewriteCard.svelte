@@ -22,7 +22,7 @@
     <p class="card-text">{fmt.t('rewrite.pending', { count: pending })}</p>
     <ul class="rewrite-list">
         {#each rows as row (row.id)}
-            <li class="rewrite-row">
+            <li data-rewrite={row.id} class="rewrite-row">
                 <span class="rewrite-name">{row.name}</span>
                 <span class="rewrite-value">
                     {row.current}{#if row.next} → {row.next}{/if}

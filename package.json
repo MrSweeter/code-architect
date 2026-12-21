@@ -15,7 +15,8 @@
         "test": "vitest run",
         "test:watch": "vitest",
         "sim": "tsx src/sim/cli.ts",
-        "play:ui": "tsx scripts/ui-playthrough.ts"
+        "play:ui": "tsx scripts/ui-playthrough.ts",
+        "play:smoke": "tsx scripts/ui-playthrough.ts --until-era=3"
     },
     "devDependencies": {
         "@biomejs/biome": "^2.6.11",

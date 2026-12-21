@@ -5,13 +5,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium, type Page } from 'playwright';
 import { createServer } from 'vite';
-import { UPGRADES } from '../src/core/data/upgrades';
 import { collectingContext } from '../src/core/engine/context';
 import { refactor } from '../src/core/engine/prestige';
 import { createSeededRng } from '../src/core/rng';
 import { deserializeState } from '../src/core/save/save';
 import type { GameState } from '../src/core/types';
-import { REWRITE_IDS, SKILL_IDS, UPGRADE_IDS, type UpgradeId } from '../src/core/types';
+import { SKILL_IDS } from '../src/core/types';
 import { PROFILES, savingForGoal, shipGoals, shouldRefactor, spendCommits, spendMoney } from '../src/sim/policy';
 import { STORAGE_KEYS } from '../src/ui/storage';
 
@@ -31,10 +30,10 @@ const hms = (s: number) =>
     `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')} min ${String(Math.floor(s % 60)).padStart(2, '0')} s`;
 
 type Action =
-    | { t: 'buy'; era: number; k: number; id: string }
-    | { t: 'skill'; k: number; id: string }
+    | { t: 'buy'; id: string }
+    | { t: 'skill'; id: string }
     | { t: 'refactor' }
-    | { t: 'rewrite'; k: number }
+    | { t: 'rewrite'; id: string }
     | { t: 'ship' };
 
 /** Replays one bot visit on a clone of the real state to learn which clicks to make. */
@@ -44,20 +43,14 @@ function plan(state: GameState, rng: () => number): Action[] {
     const flush = () => {
         for (const e of ctx.events) {
             if (e.type === 'purchase') {
-                if ((SKILL_IDS as readonly string[]).includes(e.target)) {
-                    actions.push({ t: 'skill', k: (SKILL_IDS as readonly string[]).indexOf(e.target), id: e.target });
-                } else {
-                    const id = e.target as UpgradeId;
-                    const era = UPGRADES[id].era;
-                    const k = UPGRADE_IDS.filter((u) => u !== 'manual_run' && UPGRADES[u].era === era).indexOf(id);
-                    actions.push({ t: 'buy', era, k, id });
-                }
+                const t = (SKILL_IDS as readonly string[]).includes(e.target) ? 'skill' : 'buy';
+                actions.push({ t, id: e.target });
             } else if (e.type === 'refactor') {
                 actions.push({ t: 'refactor' });
             } else if (e.type === 'released' || e.type === 'singularity') {
                 actions.push({ t: 'ship' });
             } else if (e.type === 'rewrite') {
-                actions.push({ t: 'rewrite', k: REWRITE_IDS.indexOf(e.constant) });
+                actions.push({ t: 'rewrite', id: e.constant });
             }
         }
         ctx.events.length = 0;
@@ -76,6 +69,14 @@ function plan(state: GameState, rng: () => number): Action[] {
         flush();
     }
     return actions;
+}
+
+/**
+ * Freezes the page's clock half a second after its own now: a cold dev server can take longer than that
+ * to load, and the clock refuses to pause in its past. Later steps only move it forward from here.
+ */
+async function pauseSoon(page: Page): Promise<void> {
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
 }
 
 /** Clicks the actions in the page; returns how many could not be done. */
@@ -98,12 +99,14 @@ async function perform(page: Page, actions: Action[]): Promise<number> {
         for (const a of acts) {
             if (a.t === 'buy') {
                 await go(0);
-                const ul = document.querySelector<HTMLElement>(`#shop-era-${a.era}`);
+                const ul = document.querySelector(`li[data-upgrade="${a.id}"]`)?.closest('ul');
                 if (ul?.hidden) {
                     ul.parentElement?.querySelector<HTMLButtonElement>('button.shop-era-toggle')?.click();
                     await settle();
                 }
-                const btn = ul?.children[a.k]?.querySelector<HTMLButtonElement>('button.upgrade-button');
+                const btn = document.querySelector<HTMLButtonElement>(
+                    `li[data-upgrade="${a.id}"] button.upgrade-button`,
+                );
                 if (!btn || btn.disabled) {
                     failed++;
                 } else {
@@ -111,9 +114,7 @@ async function perform(page: Page, actions: Action[]): Promise<number> {
                 }
             } else if (a.t === 'skill') {
                 await go(1);
-                const btn = document
-                    .querySelectorAll('ul.skill-list > li')
-                    [a.k]?.querySelector<HTMLButtonElement>('button.skill-button');
+                const btn = document.querySelector<HTMLButtonElement>(`li[data-skill="${a.id}"] button.skill-button`);
                 if (!btn || btn.disabled) {
                     failed++;
                 } else {
@@ -131,9 +132,7 @@ async function perform(page: Page, actions: Action[]): Promise<number> {
                 }
             } else if (a.t === 'rewrite') {
                 await go(0);
-                const btn = document
-                    .querySelectorAll('section.rewrite-card li.rewrite-row')
-                    [a.k]?.querySelector<HTMLButtonElement>('button');
+                const btn = document.querySelector<HTMLButtonElement>(`li[data-rewrite="${a.id}"] button`);
                 if (!btn || btn.disabled) {
                     failed++;
                 } else {
@@ -171,7 +170,7 @@ async function main(): Promise<void> {
     await page.clock.install({ time: T0 });
     await page.goto(url);
     await page.waitForSelector('button.code-run');
-    await page.clock.pauseAt(T0 + 500);
+    await pauseSoon(page);
 
     const shot = async (name: string) => {
         const path = `${OUT}/${name}.png`;
@@ -207,6 +206,7 @@ async function main(): Promise<void> {
         const rows = await page.evaluate((n) => {
             const ul = document.querySelector(`#shop-era-${n}`);
             return [...(ul?.children ?? [])].map((li) => ({
+                id: (li as HTMLElement).dataset.upgrade ?? '',
                 signature: li.querySelector('.upgrade-signature')?.textContent ?? '',
                 level: li.querySelector('.upgrade-level')?.textContent ?? '',
                 cost: li.querySelector('.upgrade-cost')?.textContent ?? '',
@@ -214,12 +214,11 @@ async function main(): Promise<void> {
                 cls: li.className,
             }));
         }, newEra);
-        const names = UPGRADE_IDS.filter((u) => u !== 'manual_run' && UPGRADES[u].era === newEra);
-        rows.forEach((r, i) => {
-            pricing[`era${newEra}:${names[i]}`] = r.cost || r.status;
-        });
+        for (const r of rows) {
+            pricing[`era${newEra}:${r.id}`] = r.cost || r.status;
+        }
         log(
-            `ERA ${newEra} opens at ${hms(gameTime)}; rows: ${rows.map((r, i) => `${names[i]}=${r.cost || r.status}`).join(', ')}`,
+            `ERA ${newEra} opens at ${hms(gameTime)}; rows: ${rows.map((r) => `${r.id}=${r.cost || r.status}`).join(', ')}`,
         );
         const path = await shot(`era-${String(newEra).padStart(2, '0')}-opening`);
         log(`  screenshot ${path}`);
@@ -385,11 +384,7 @@ async function main(): Promise<void> {
     // Check 3 and offline setup, at the ending (or the stop era).
     await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('div.tabs button.tab')[1]?.click());
     await page.waitForSelector('ul.skill-list');
-    const offlineText = await page
-        .locator('ul.skill-list > li')
-        .nth(SKILL_IDS.indexOf('offline_calc'))
-        .locator('.skill-description')
-        .textContent();
+    const offlineText = await page.locator('li[data-skill="offline_calc"]').locator('.skill-description').textContent();
     log(`CHECK3 offline_calc description (en): "${offlineText}"`);
     log(`  screenshot ${await shot('git-tab-en')}`);
     const finalState = await readState();
@@ -408,7 +403,7 @@ async function main(): Promise<void> {
     await page2.clock.install({ time: finalState.lastSavedAt + 7_200_000 });
     await page2.goto(url);
     await page2.waitForSelector('button.code-run');
-    await page2.clock.pauseAt(finalState.lastSavedAt + 7_200_000 + 500);
+    await pauseSoon(page2);
     const offlineLog = await page2.locator('li.log-success').allTextContents();
     log(
         `CHECK5 offline log lines: ${JSON.stringify(offlineLog)}; expected amount 0.25 x ${finalState.offlineIncomePerSec} x 7200 = ${expected}`,
@@ -422,11 +417,7 @@ async function main(): Promise<void> {
     await page2.locator('label.field select').first().selectOption('fr');
     await page2.locator('div.tabs button.tab').nth(1).click();
     await page2.waitForSelector('ul.skill-list');
-    const frText = await page2
-        .locator('ul.skill-list > li')
-        .nth(SKILL_IDS.indexOf('offline_calc'))
-        .locator('.skill-description')
-        .textContent();
+    const frText = await page2.locator('li[data-skill="offline_calc"]').locator('.skill-description').textContent();
     log(`CHECK6 offline_calc description (fr): "${frText}"`);
     await page2.screenshot({ path: `${OUT}/git-tab-fr.png` });
     log(`  screenshot ${OUT}/git-tab-fr.png`);
@@ -445,9 +436,18 @@ async function main(): Promise<void> {
         `refactors ${refactors}, ship clicks ${releases}, anomalies patched ${anomaliesPatched}, incident fix steps ${incidentSteps}, failed clicks ${failedClicks}, plan mismatches ${mismatches}, wall ${((Date.now() - started) / 1000).toFixed(0)}s`,
     );
     log(`pricing: ${JSON.stringify(pricing)}`);
+    const problems = [
+        ended ? '' : `stopped before ${UNTIL > 10 ? 'the ending' : `Era ${UNTIL}`}`,
+        failedClicks > 0 ? `${failedClicks} failed clicks` : '',
+        mismatches > 0 ? `${mismatches} plan mismatches` : '',
+        errors.length > 0 ? `${errors.length} console errors` : '',
+    ].filter(Boolean);
+    log(problems.length > 0 ? `FAIL: ${problems.join(', ')}` : 'PASS');
     writeFileSync(`${OUT}/run.log`, logLines.join('\n'));
     await browser.close();
     await server.close();
+    // A failed run exits non-zero so that `npm run play:smoke` can stop a commit.
+    process.exitCode = problems.length > 0 ? 1 : 0;
 }
 
 main().catch((error) => {

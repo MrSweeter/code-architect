@@ -6,7 +6,7 @@
     let { row, fmt, onbuy }: { row: SkillRow; fmt: Formatter; onbuy: (id: SkillId) => void } = $props();
 </script>
 
-<li class="skill skill-{row.status}" class:skill-owned={row.level > 0}>
+<li data-skill={row.id} class="skill skill-{row.status}" class:skill-owned={row.level > 0}>
     <button type="button" class="skill-button" disabled={row.status !== 'ready'} onclick={() => onbuy(row.id)}>
         <span class="skill-head">
             <span class="skill-name">{row.name}</span>
