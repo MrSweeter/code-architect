@@ -1,0 +1,67 @@
+name: Balance
+
+# Plays the simulator's bots on the PR and posts the report, to read against the pacing targets in DESIGN.md.
+# It informs, it never blocks: judge a target on these --runs=8 means.
+on:
+  pull_request:
+    paths:
+      - "src/core/**"
+      - "src/sim/**"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: balance-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  SIM_ARGS: all 20 --runs=8 --eras
+
+jobs:
+  report:
+    name: Simulator report
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Simulate the PR
+        run: |
+          read -ra args <<< "$SIM_ARGS"
+          npm run -s sim -- "${args[@]}" > sim.txt 2>&1 || { cat sim.txt; exit 1; }
+      - name: Write the report
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          {
+            echo '<!-- balance-report -->'
+            echo '## Balance report'
+            echo
+            echo "\`npm run sim -- $SIM_ARGS\` on ${HEAD_SHA:0:7}, to read against the pacing targets in DESIGN.md."
+            echo
+            cat sim.txt
+          } > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Post or update the PR comment
+        # A fork's token is read-only: the report stays in the job summary.
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const body = require('node:fs').readFileSync('report.md', 'utf8');
+            const marker = '<!-- balance-report -->';
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const previous = comments.find((c) => c.user?.type === 'Bot' && c.body?.startsWith(marker));
+            if (previous) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
