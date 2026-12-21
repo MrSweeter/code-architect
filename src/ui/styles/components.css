@@ -479,6 +479,72 @@
     color: var(--muted);
 }
 
+/* The script talking to itself (plan/LORE.md): its own voice among the machine's lines. */
+.log-lore {
+    color: var(--accent);
+    font-style: italic;
+}
+
+/* A stall hint, pinned above the anomalies like a comment left in the console. */
+.console-hint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    margin: 8px 12px 0;
+    padding: 6px 10px;
+    border: 1px dashed var(--accent);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    color: var(--tok-comment);
+}
+
+.console-hint-text {
+    flex: 1 1 16em;
+}
+
+.console-hint-dismiss {
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+/* git log: prev's commits, then the player's once the ending fixes the author. */
+.git-log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 16em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-y: auto;
+    font-family: var(--font-code);
+    font-size: 0.85em;
+}
+
+.git-log-row {
+    margin: 0;
+    font-family: var(--font-code);
+}
+
+.git-log-hash {
+    color: var(--warn);
+}
+
+.git-log-author {
+    margin: 0 0.6em;
+    color: var(--muted);
+}
+
+.git-log-own .git-log-author {
+    color: var(--accent);
+    font-weight: 700;
+}
+
 /* Shop */
 
 .upgrades {
@@ -811,6 +877,31 @@ select,
 
 .celebration-text {
     margin: 0;
+}
+
+.celebration-quote-script {
+    margin: 0;
+    color: var(--accent);
+    font-style: italic;
+}
+
+/* The console's own prompt, without its era effects (Era 7 types out its first line). */
+.celebration-quote-script::before {
+    content: "> ";
+    color: var(--muted);
+    font-style: normal;
+}
+
+.celebration-quote {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 8px 10px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface-2);
+    font-family: var(--font-code);
+    font-size: 0.85em;
 }
 
 /* Floating numbers */

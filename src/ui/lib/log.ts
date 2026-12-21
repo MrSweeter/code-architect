@@ -2,6 +2,7 @@ import { anomalyLabel } from '../../core/data/anomalies';
 import { BALANCE } from '../../core/data/balance';
 import { CRITICALS } from '../../core/data/criticals';
 import { ERAS } from '../../core/data/eras';
+import { LORE } from '../../core/data/lore';
 import { REWRITES } from '../../core/data/rewrites';
 import {
     type ActiveAnomaly,
@@ -18,12 +19,14 @@ import { signatureLine } from './code/render';
 import { languageName } from './code/resolve';
 import { anomalyDescriptionParams, anomalyReward } from './descriptions';
 import type { Formatter } from './formatter';
+import { commitAuthor } from './gitlog';
 
 /**
  * `bonus`: a lucky cycle or quantum hit, green like a gain rather than yellow like a warning.
  * `incident`: a critical anomaly opening or its multi-line report once fixed.
+ * `lore`: the script talking to itself (plan/LORE.md).
  */
-export type LogTone = 'info' | 'success' | 'bonus' | 'warn' | 'error' | 'crit' | 'incident';
+export type LogTone = 'info' | 'success' | 'bonus' | 'warn' | 'error' | 'crit' | 'incident' | 'lore';
 
 /** Console line; text is rendered on display so switching language re-translates the history. */
 export interface LogEntry {
@@ -190,6 +193,18 @@ export function logForEvent(event: GameEvent, era: EraId): LogDraft | null {
                         version: event.version,
                         amount: fmt.money(event.lost),
                     }),
+            };
+        }
+        case 'lore': {
+            const { id } = event;
+            if (LORE[id].voice === 'script') {
+                // Every console line already opens with the `> ` prompt: the script's voice is its tone.
+                return { tone: 'lore', render: (fmt) => fmt.t(`lore.${id}`) };
+            }
+            // prev speaks in the git log only: the console just points there.
+            return {
+                tone: 'info',
+                render: (fmt) => fmt.t('console.loreCommit', { author: commitAuthor(fmt, id, id === 'p_reveal') }),
             };
         }
         case 'cycle':

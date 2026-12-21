@@ -4,6 +4,7 @@ import { eraForCommits } from '../formulas';
 import { createInitialState } from '../state';
 import type { EraDef, EraId, GameState } from '../types';
 import type { EngineContext } from './context';
+import { checkLore } from './lore';
 
 export interface Version {
     major: number;
@@ -88,6 +89,7 @@ export function shipRelease(state: GameState, ctx: EngineContext): boolean {
     state.eraRefactors = 0;
     state.runPatches = 0;
     ctx.emit({ type: 'released', era: next.id, version });
+    checkLore(state, ctx);
     return true;
 }
 
@@ -117,12 +119,14 @@ export function reachSingularity(state: GameState, ctx: EngineContext): boolean 
     state.eraRefactors = 0;
     state.runPatches = 0;
     ctx.emit({ type: 'singularity', playSeconds: state.singularityAt });
+    checkLore(state, ctx);
     return true;
 }
 
 /**
  * The Grand Refactoring (optional New Game+), offered after the ending: everything starts over in
- * Era 1, Commits included, with Commits x2 per cycle for good. Play statistics are kept.
+ * Era 1, Commits included, with Commits x2 per cycle for good. Play statistics, the story and the hints
+ * already shown are kept.
  */
 export function grandRefactor(state: GameState, ctx: EngineContext): boolean {
     if (state.singularityAt === null || state.critical) {
@@ -133,7 +137,10 @@ export function grandRefactor(state: GameState, ctx: EngineContext): boolean {
     fresh.stats = state.stats;
     fresh.session = state.session;
     fresh.offlineIncomePerSec = state.offlineIncomePerSec;
+    fresh.lore = state.lore;
+    fresh.hintsShown = state.hintsShown;
     Object.assign(state, fresh);
     ctx.emit({ type: 'grand-refactor', ngPlus: state.ngPlus, version: formatVersion(currentVersion(state)) });
+    checkLore(state, ctx);
     return true;
 }

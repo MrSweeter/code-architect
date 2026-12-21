@@ -1,5 +1,6 @@
 import { CRITICALS } from '../data/criticals';
 import { MAX_REWRITE_TIER } from '../data/rewrites';
+import { dueLore } from '../engine/lore';
 import { createInitialState, SAVE_VERSION } from '../state';
 import {
     type ActiveCritical,
@@ -7,6 +8,8 @@ import {
     ERA_IDS,
     type EraId,
     type GameState,
+    HINT_IDS,
+    LORE_IDS,
     REWRITE_IDS,
     SKILL_IDS,
     UPGRADE_IDS,
@@ -25,8 +28,14 @@ type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
  */
 export const OLDEST_SUPPORTED_SAVE = 4;
 
-/** Index n migrates a save of version n to version n + 1. None yet since the 10-era reset. */
-const MIGRATIONS: Record<number, Migration> = {};
+/**
+ * Index n migrates a save of version n to version n + 1.
+ * 4 -> 5: the story and the hints. `lore` stays missing, so `normalizeState` backfills the beats the
+ * save already earned.
+ */
+const MIGRATIONS: Record<number, Migration> = {
+    4: (raw) => ({ ...raw, version: 5, hintsShown: [] }),
+};
 
 function finiteOr(value: unknown, fallback: number): number {
     return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
@@ -116,9 +125,24 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState {
     const criticalEra = finiteOr(data.criticalEra, 0);
     state.criticalEra = (ERA_IDS as readonly number[]).includes(criticalEra) ? (criticalEra as EraId) : 0;
     state.critical = normalizeCritical(data.critical, state.time);
+    state.hintsShown = knownIds(data.hintsShown, HINT_IDS);
+    if (Array.isArray(data.lore)) {
+        state.lore = knownIds(data.lore, LORE_IDS);
+    } else {
+        // A save from before the story: the beats it already earned, silently, so its git log is not empty.
+        state.lore = [...state.lore, ...dueLore(state)];
+    }
     // Live anomalies and buffs are short-lived and tied to the run clock: they are not restored.
     // A critical anomaly is: reloading the page must not skip its incident fix.
     return state;
+}
+
+/** The known ids of a saved list, each once, in their saved order. */
+function knownIds<T extends string>(raw: unknown, ids: readonly T[]): T[] {
+    if (!Array.isArray(raw)) {
+        return [];
+    }
+    return [...new Set(raw)].filter((id): id is T => ids.includes(id as T));
 }
 
 function normalizeCritical(raw: unknown, time: number): ActiveCritical | null {

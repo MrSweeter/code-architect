@@ -8,6 +8,7 @@
     import type { FileRole } from '../lib/code/types';
     import { buildFile } from '../lib/files';
     import { goalCard, goalNeedsAttention } from '../lib/goal';
+    import { hintText } from '../lib/hints';
     import { rewriteRows } from '../lib/rewrite';
     import { shopGroups } from '../lib/shop';
     import CelebrationScreen from './CelebrationScreen.svelte';
@@ -116,6 +117,8 @@
                 language={game.language}
                 onpatch={(uid) => game.patch(uid)}
                 onfix={() => game.fixIncident()}
+                hint={game.hint ? hintText(fmt, game.hint, game.state) : null}
+                ondismiss={() => game.dismissHint()}
             />
         </section>
         <aside class="area-panel">

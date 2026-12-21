@@ -145,7 +145,7 @@ describe('GameController', () => {
         });
         game.ship();
         expect(game.celebration).toEqual({ kind: 'singularity', version: 'v10.0.0' });
-        expect(game.log.at(-1)?.tone).toBe('crit');
+        expect(game.log.some((entry) => entry.tone === 'crit')).toBe(true);
         expect(game.state.singularityAt).not.toBeNull();
     });
 

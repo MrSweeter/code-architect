@@ -9,6 +9,9 @@ opens the next one. Era 10 ends with `git tag v10.0.0 && print("Hello, World")`;
 languages, two per era (Settings, "Code language"; Auto follows the era). The game shows its own version,
 `vMAJOR.MINOR.PATCH`: releases shipped, Refactors since the last release, bugs patched this run.
 It is flavour only and never goes backward.
+The script wakes up as the eras go by and talks to itself in the console, while a previous developer
+leaves commits in the git log; the ending says who they were. The story is in [plan/LORE.md](plan/LORE.md).
+Stall hints are pinned in the console only when the player seems stuck (Settings, "Show hints").
 
 The design lives in
 [Session_Complete_-_Idees_et_Conception_de_Jeu_Incremental.md](Session_Complete_-_Idees_et_Conception_de_Jeu_Incremental.md).
@@ -75,6 +78,7 @@ resolves the panel and its button to `null`: `npm run build` ships none of it.
   still happen.
 - **anomalies:** spawn any kind the state allows; trigger the era's critical (not a drill).
 - **goals:** top up Commits and money for the next release or the Singularity; Grand Refactor now.
+- **lore():** unlock the story beats of one era or all of them, pin any stall hint, reset the hints shown.
 - **screens:** preview the release and Singularity celebrations.
 - The first cheat copies the save to `code-architect/save-precheat`; **restore pre-cheat save** brings it back.
 

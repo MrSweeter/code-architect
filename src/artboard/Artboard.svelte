@@ -23,6 +23,7 @@
     import { DESIGN_IDS, DESIGNS, type DesignId } from '../ui/designs';
     import { CODE_LANGUAGES } from '../ui/lib/code/languages';
     import { type Celebration, goalCard } from '../ui/lib/goal';
+    import { hintText } from '../ui/lib/hints';
     import { buildScript } from '../ui/lib/script';
     import { fixtureController, rowStateShowcase } from './fixtures';
     import Swatch from './Swatch.svelte';
@@ -274,6 +275,8 @@
                 fmt={gameFor(era).fmt}
                 language={gameFor(era).language}
                 onpatch={noop}
+                hint={hintText(gameFor(era).fmt, era === 1 ? 'start' : 'anomaly', gameFor(era).state)}
+                ondismiss={noop}
             />
         </div>
     {/snippet}
@@ -335,10 +338,10 @@
     {@render eraColumns('Status bar', 'Money, income, speed, RAM, Commits; Visitors appear in era 3, stars in era 5, Qubits in era 8.', status)}
     {@render eraColumns('Script editor', 'The generated script; the run() line is clickable, the let x line shows the purchase pulse.', editor)}
     {@render eraColumns('Instruction states', 'Every state a shop row can take.', shopStates)}
-    {@render eraColumns('Console and anomalies', 'Active anomalies (click to patch) above one line of each log tone.', consoleView)}
+    {@render eraColumns('Console and anomalies', 'The pinned stall hint, active anomalies (click to patch), then one line of each log tone, the script talking to itself included.', consoleView)}
     {@render eraColumns('Refactoring', 'Not available yet (fresh run), then the confirmation step.', refactorStates)}
-    {@render eraColumns('Releases and Singularity', 'The goal card of each era (saving, then ready): release vN.0 opens the next era, the Singularity ends the game. Below, the screen that opened the era and, in the last era, the ending.', goals)}
-    {@render eraColumns('Git panel', 'Refactor card, the goal card of the era and the six skills in their states.', git)}
+    {@render eraColumns('Releases and Singularity', 'The goal card of each era (saving, then ready): release vN.0 opens the next era, the Singularity ends the game. Below, the screen that opened the era, quoting the script and prev, and, in the last era, the ending.', goals)}
+    {@render eraColumns('Git panel', 'Refactor card, the goal card of the era, the six skills in their states and the git log of the story so far (era 10: after the ending, every author is you).', git)}
     {@render eraColumns('Code languages', 'The script of each era in its two languages (the player picks one in Settings).', languages)}
     {@render eraColumns('Settings', 'Language, design switch, save export and import, statistics, hard reset.', settings)}
     {@render eraColumns('Juice', 'Floating gains (normal, critical, quantum), screen flashes and the purchase pulse.', juice)}

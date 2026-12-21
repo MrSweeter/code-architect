@@ -3,6 +3,7 @@ import { legacyKeepShare, prestigeGain } from '../formulas';
 import { initialRewrites, initialUpgradeLevels } from '../state';
 import { type GameState, UPGRADE_IDS } from '../types';
 import type { EngineContext } from './context';
+import { checkLore } from './lore';
 import { currentVersion, earnCommits, formatVersion } from './release';
 
 /** A Refactoring would wipe a critical anomaly: it waits for the incident fix. */
@@ -49,5 +50,6 @@ export function refactor(state: GameState, ctx: EngineContext): number {
     state.buffs = [];
     ctx.emit({ type: 'refactor', commits: gain, version: formatVersion(currentVersion(state)) });
     earnCommits(state, gain, ctx);
+    checkLore(state, ctx);
     return gain;
 }

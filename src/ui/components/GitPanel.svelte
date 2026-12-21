@@ -5,6 +5,7 @@
     import type { Formatter } from '../lib/formatter';
     import type { GoalCard as Goal } from '../lib/goal';
     import { skillRows } from '../lib/shop';
+    import GitLogCard from './GitLogCard.svelte';
     import GoalCard from './GoalCard.svelte';
     import GrandRefactorCard from './GrandRefactorCard.svelte';
     import RefactorCard from './RefactorCard.svelte';
@@ -56,4 +57,5 @@
             {/each}
         </ul>
     </section>
+    <GitLogCard {state} {fmt} />
 </div>

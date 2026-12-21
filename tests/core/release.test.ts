@@ -15,7 +15,7 @@ import {
     singularityBlocker,
 } from '../../src/core/engine/release';
 import type { GameState } from '../../src/core/types';
-import { makeContext, makeState } from '../helpers';
+import { makeContext, makeState, withoutLore } from '../helpers';
 
 describe('releases', () => {
     it('are named after the era they complete', () => {
@@ -43,7 +43,7 @@ describe('releases', () => {
         expect(shipRelease(state, ctx)).toBe(true);
         expect(state).toMatchObject({ era: 2, money: ERAS[2].releaseCost * 2, commits: 3 });
         expect(state.upgrades.var_x).toBe(40);
-        expect(ctx.events).toEqual([{ type: 'released', era: 2, version: 'v1.0.0' }]);
+        expect(withoutLore(ctx.events)).toEqual([{ type: 'released', era: 2, version: 'v1.0.0' }]);
         expect(shipRelease(state, ctx)).toBe(false);
     });
 
@@ -82,7 +82,7 @@ describe('singularity', () => {
         expect(reachSingularity(state, ctx)).toBe(true);
         expect(state).toMatchObject({ singularityAt: 9180, commits: 300 });
         expect(state.money / BALANCE.singularityCost).toBeCloseTo(2);
-        expect(ctx.events).toEqual([{ type: 'singularity', playSeconds: 9180 }]);
+        expect(withoutLore(ctx.events)).toEqual([{ type: 'singularity', playSeconds: 9180 }]);
         expect(reachSingularity(state, ctx)).toBe(false);
         expect(singularityBlocker(state)).toBe('done');
     });

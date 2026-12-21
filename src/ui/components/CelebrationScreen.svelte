@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { CodeLanguageId, EraId, GameState } from '../../core/types';
     import type { Formatter } from '../lib/formatter';
+    import { storyQuote } from '../lib/gitlog';
     import { type Celebration, celebrationCommand } from '../lib/goal';
     import GrandRefactorCard from './GrandRefactorCard.svelte';
     import Button from './primitives/Button.svelte';
@@ -44,6 +45,7 @@
             ? fmt.t(`celebrate.era.${celebration.era as Exclude<EraId, 1>}`)
             : fmt.t('ending.text'),
     );
+    const quote = $derived(storyQuote(celebration, state, fmt));
     const stats = $derived([
         { label: fmt.t('settings.playTime'), value: fmt.duration(state.singularityAt ?? state.stats.playSeconds) },
         { label: fmt.t('settings.refactors'), value: fmt.number(state.refactorCount) },
@@ -70,6 +72,16 @@
         <p class="celebration-kicker"><code>$ {celebrationCommand(celebration, language, fmt.locale)}</code></p>
         <h2 class="celebration-title" id={titleId}>{title}</h2>
         <p class="celebration-text">{text}</p>
+        {#if quote}
+            <figure class="celebration-quote">
+                <p class="celebration-quote-script">{quote.script}</p>
+                <p class="git-log-row" class:git-log-own={quote.commit.own}>
+                    <span class="git-log-hash">{quote.commit.hash}</span>
+                    <span class="git-log-author">{quote.commit.author}</span>
+                    <span class="git-log-message">{quote.commit.message}</span>
+                </p>
+            </figure>
+        {/if}
         <dl class="stats celebration-stats">
             {#each stats as stat (stat.label)}
                 <dt>{stat.label}</dt>

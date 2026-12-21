@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../../src/core/data/balance';
 import { canRefactor, refactor } from '../../src/core/engine/prestige';
-import { makeContext, makeState } from '../helpers';
+import { makeContext, makeState, withoutLore } from '../helpers';
 
 describe('refactor', () => {
     it('does nothing below one Commit', () => {
@@ -35,7 +35,7 @@ describe('refactor', () => {
         });
         expect(state.lifetimeMoneyEarned).toBe(4e5);
         expect(state.upgrades).toMatchObject({ manual_run: 1, var_x: 1, while_loop: 0, sleep_time: 0 });
-        expect(ctx.events).toEqual([
+        expect(withoutLore(ctx.events)).toEqual([
             { type: 'refactor', commits: 10, version: 'v0.1.0' },
             { type: 'release-unlocked', era: 2, version: 'v1.0.0' },
         ]);

@@ -2,6 +2,7 @@ import { BALANCE } from '../core/data/balance';
 import { patchAnomaly } from '../core/engine/anomalies';
 import type { EngineContext } from '../core/engine/context';
 import { incidentFixStep, spawnCritical } from '../core/engine/criticals';
+import { markHintShown } from '../core/engine/lore';
 import { applyOfflineProgress, recordSessionAverage } from '../core/engine/offline';
 import { refactor } from '../core/engine/prestige';
 import { buySkill, buyUpgrade, upgradeCount } from '../core/engine/purchase';
@@ -19,6 +20,7 @@ import {
     type EraId,
     type GameEvent,
     type GameState,
+    type HintId,
     type RewriteId,
     type Rng,
     type SkillId,
@@ -29,6 +31,7 @@ import { DEBUG_ENABLED } from './debug/flag';
 import { type CodeLanguageSetting, isCodeLanguageSetting, resolveLanguage } from './lib/code/resolve';
 import { createFormatter, type Formatter } from './lib/formatter';
 import type { Celebration } from './lib/goal';
+import { activeHint, type StuckSince, updateStuck } from './lib/hints';
 import { type LogDraft, type LogEntry, languagesUnlockedLog, logForEvent } from './lib/log';
 import { type EraFolds, type ShopGroup, shopGroups, shortcutRows } from './lib/shop';
 import type { ShortcutAction, ShortcutTab } from './lib/shortcuts';
@@ -84,6 +87,10 @@ export class GameController {
     eraFolds: EraFolds = $state({});
     soundOn = $state(false);
     keyHintsOn = $state(true);
+    /** Stall hints in the console: a UI preference, on unless turned off. */
+    hintsOn = $state(true);
+    /** The stall hint pinned on top of the console, if any. */
+    hint: HintId | null = $state(null);
     /** Levels one click or shortcut buys in the shop. */
     buyAmount: BuyAmount = $state(1);
     /** What the player picked in the settings; `auto` follows the era. */
@@ -116,6 +123,10 @@ export class GameController {
     #lastFrame = 0;
     #autosave: ReturnType<typeof setInterval> | undefined;
     #cleanup: (() => void)[] = [];
+    /** Stall timers, on the play clock so a hidden tab or a paused game does not count. Never saved. */
+    #stuckSince: StuckSince = {};
+    /** Debug builds: a hint shown on demand, whatever its rule says, until dismissed. */
+    #forcedHint: HintId | null = null;
 
     constructor(options: GameControllerOptions) {
         this.#storage = options.storage;
@@ -125,6 +136,7 @@ export class GameController {
         this.#sound = options.sound;
         this.soundOn = this.#storage.getItem(STORAGE_KEYS.sound) === 'on';
         this.keyHintsOn = this.#storage.getItem(STORAGE_KEYS.keyHints) !== 'off';
+        this.hintsOn = this.#storage.getItem(STORAGE_KEYS.hints) !== 'off';
         const storedAmount = this.#storage.getItem(STORAGE_KEYS.buyAmount);
         this.buyAmount = BUY_AMOUNTS.find((amount) => String(amount) === storedAmount) ?? 1;
         const storedLanguage = this.#storage.getItem(STORAGE_KEYS.codeLanguage);
@@ -181,9 +193,36 @@ export class GameController {
         if (DEBUG_ENABLED && this.speed !== 1) {
             // A sped-up frame is longer than a tick slice: live slices keep anomalies spawning.
             tickLive(this.state, elapsed * this.speed, this.#ctx);
-            return;
+        } else {
+            tick(this.state, elapsed, this.#ctx);
         }
-        tick(this.state, elapsed, this.#ctx);
+        this.#updateHint();
+    }
+
+    #updateHint(): void {
+        const now = this.state.stats.playSeconds;
+        for (const id of updateStuck(this.state, this.#stuckSince, now, this.hint)) {
+            // The player got past it while it showed: it has done its job.
+            markHintShown(this.state, id);
+        }
+        const next = this.#forcedHint ?? (this.hintsOn ? activeHint(this.state, this.#stuckSince, now) : null);
+        if (next !== this.hint) {
+            this.hint = next;
+        }
+    }
+
+    dismissHint(): void {
+        if (this.hint) {
+            markHintShown(this.state, this.hint);
+        }
+        this.#forcedHint = null;
+        this.hint = null;
+    }
+
+    #resetHints(): void {
+        this.#stuckSince = {};
+        this.#forcedHint = null;
+        this.hint = null;
     }
 
     //#endregion
@@ -249,8 +288,11 @@ export class GameController {
 
     /** New Game+: a fresh run with Commits x2; the ending screen and the old run's log go away. */
     grandRefactor(): void {
+        const before = this.log.length;
         if (grandRefactor(this.state, this.#ctx)) {
-            this.log = [];
+            // The lines of the Grand Refactoring itself stay: its tag and the script remembering the way.
+            this.log = this.log.slice(before);
+            this.#resetHints();
             this.celebration = null;
             this.eraFolds = {};
             this.save();
@@ -341,6 +383,17 @@ export class GameController {
         }
     }
 
+    setHints(on: boolean): void {
+        this.hintsOn = on;
+        if (!on) {
+            this.#forcedHint = null;
+            this.hint = null;
+        }
+        if (this.#persist) {
+            this.#storage.setItem(STORAGE_KEYS.hints, on ? 'on' : 'off');
+        }
+    }
+
     //#endregion
     //#region Saves
 
@@ -367,6 +420,7 @@ export class GameController {
             throw error;
         }
         this.log = [];
+        this.#resetHints();
         this.save();
         return true;
     }
@@ -381,6 +435,7 @@ export class GameController {
     hardReset(): void {
         this.state = createInitialState(this.#now());
         this.log = [];
+        this.#resetHints();
         this.save();
     }
 
@@ -428,6 +483,15 @@ export class GameController {
         this.#keepPrecheat();
         this.#replaceState(state);
         this.save();
+    }
+
+    /** Pins a hint whatever its rule says, to review its text; dismissing it marks it shown as usual. */
+    forceHint(id: HintId): void {
+        if (!DEBUG_ENABLED) {
+            return;
+        }
+        this.#forcedHint = id;
+        this.hint = id;
     }
 
     /** Opens the debug panel in place of the panel tabs, or goes back to the tab it replaced. */
@@ -489,6 +553,7 @@ export class GameController {
     #replaceState(state: GameState): void {
         this.state = state;
         this.log = [];
+        this.#resetHints();
         this.eraFolds = {};
         this.celebration = null;
     }
@@ -616,6 +681,7 @@ function cueFor(event: GameEvent): SoundCue | null {
         case 'anomaly-expired':
         case 'release-unlocked':
         case 'offline':
+        case 'lore':
             return null;
     }
 }

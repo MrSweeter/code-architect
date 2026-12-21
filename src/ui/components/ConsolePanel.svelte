@@ -16,6 +16,8 @@
         language,
         onpatch,
         onfix = () => {},
+        hint = null,
+        ondismiss = () => {},
     }: {
         anomalies: ActiveAnomaly[];
         critical?: ActiveCritical | null;
@@ -26,6 +28,9 @@
         language: CodeLanguageId;
         onpatch: (uid: number) => void;
         onfix?: () => void;
+        /** The stall hint line, prompt included, pinned above everything but the incident. */
+        hint?: string | null;
+        ondismiss?: () => void;
     } = $props();
 
     const recent = $derived([...log].reverse().slice(0, 30));
@@ -35,6 +40,12 @@
     <header class="console-title">{fmt.t('console.title')}</header>
     {#if critical}
         <IncidentCard {critical} {time} {fmt} {onfix} />
+    {/if}
+    {#if hint}
+        <p class="console-hint" role="status">
+            <span class="console-hint-text">{hint}</span>
+            <button type="button" class="console-hint-dismiss" onclick={ondismiss}>{fmt.t('hint.dismiss')}</button>
+        </p>
     {/if}
     {#if anomalies.length > 0}
         <ul class="anomalies">

@@ -112,6 +112,10 @@
             />
             <span>{fmt.t('settings.keyHints')}</span>
         </label>
+        <label class="field field-inline">
+            <input type="checkbox" checked={game.hintsOn} onchange={(event) => game.setHints(event.currentTarget.checked)} />
+            <span>{fmt.t('settings.hints')}</span>
+        </label>
         {#if notice}
             <p class="card-hint notice" role="status">{notice}</p>
         {/if}

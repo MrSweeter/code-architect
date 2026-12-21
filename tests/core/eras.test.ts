@@ -34,7 +34,7 @@ import {
     visitorsPerSecond,
 } from '../../src/core/formulas';
 import { type ActiveAnomaly, type AnomalyKind, type GameState, UPGRADE_IDS } from '../../src/core/types';
-import { makeContext, makeState, sequenceRng } from '../helpers';
+import { makeContext, makeState, sequenceRng, withoutLore } from '../helpers';
 
 /** Installs all 39 instructions: 154 RAM slots, far above the anomaly cap without it. */
 function installEverything(state: GameState): void {
@@ -312,7 +312,7 @@ describe('Grand Refactoring (New Game+)', () => {
         expect(state.skills.jit_compiler).toBe(0);
         expect(state.upgrades.var_x).toBe(1);
         expect(state.stats.playSeconds).toBe(40_000);
-        expect(ctx.events).toEqual([{ type: 'grand-refactor', ngPlus: 1, version: 'v11.0.0' }]);
+        expect(withoutLore(ctx.events)).toEqual([{ type: 'grand-refactor', ngPlus: 1, version: 'v11.0.0' }]);
         expect(releaseVersion(1, state.ngPlus)).toBe('v12.0.0');
     });
 

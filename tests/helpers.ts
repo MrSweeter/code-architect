@@ -1,6 +1,6 @@
 import { collectingContext } from '../src/core/engine/context';
 import { createInitialState } from '../src/core/state';
-import type { GameState, Rng, SkillId, UpgradeId } from '../src/core/types';
+import type { GameEvent, GameState, Rng, SkillId, UpgradeId } from '../src/core/types';
 
 export const NOW = 1_700_000_000_000;
 
@@ -8,6 +8,14 @@ export const NOW = 1_700_000_000_000;
 export function sequenceRng(...values: number[]): Rng {
     let index = 0;
     return () => values[Math.min(index++, values.length - 1)] ?? 0.5;
+}
+
+/**
+ * The events of an action without the story beats it unlocked: a fixture state starts with no lore,
+ * so an action there unlocks every earlier beat at once, which a real game never does.
+ */
+export function withoutLore(events: GameEvent[]): GameEvent[] {
+    return events.filter((event) => event.type !== 'lore');
 }
 
 export function makeContext(rng: Rng = sequenceRng(0.99)) {

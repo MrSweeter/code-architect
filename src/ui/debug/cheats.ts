@@ -3,7 +3,7 @@ import type { EngineContext } from '../../core/engine/context';
 import { earnCommits, grandRefactor, nextRelease } from '../../core/engine/release';
 import { tickLive } from '../../core/engine/tick';
 import { createInitialState } from '../../core/state';
-import type { EraId, GameState } from '../../core/types';
+import { type EraId, type GameState, LORE_IDS, type LoreId } from '../../core/types';
 import { PROFILES } from '../../sim/policy';
 import { simulate } from '../../sim/simulate';
 
@@ -63,4 +63,25 @@ export function grandRefactorNow(state: GameState, ctx: EngineContext): boolean 
     }
     state.singularityAt ??= state.stats.playSeconds;
     return grandRefactor(state, ctx);
+}
+
+/** The era a beat belongs to, read from its id (`s4_dark`, `n7_night`); the ending and New Game+ have none. */
+function loreEra(id: LoreId): EraId | null {
+    const era = /^[spn](\d+)_/.exec(id)?.[1];
+    return era ? (Number(era) as EraId) : null;
+}
+
+/** Unlocks the beats of one era, or all of them, in story order, as if their moment had come. */
+export function unlockLore(state: GameState, scope: EraId | 'all', ctx: EngineContext): void {
+    for (const id of LORE_IDS) {
+        if (!state.lore.includes(id) && (scope === 'all' || loreEra(id) === scope)) {
+            state.lore.push(id);
+            ctx.emit({ type: 'lore', id });
+        }
+    }
+}
+
+/** Every stall hint can show again. */
+export function resetHints(state: GameState): void {
+    state.hintsShown = [];
 }
