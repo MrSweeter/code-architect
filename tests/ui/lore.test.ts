@@ -15,8 +15,8 @@ describe('git log', () => {
     it('lists prev commits newest first, without the script lines', () => {
         const state = makeState({ patch: { lore: ['p1_init', 's1_ok', 'p1_faster'] } });
         expect(gitLogRows(state, en).map((row) => [row.author, row.message])).toEqual([
-            ['prev', '[IMP] terminal: make it faster. it\'s always "make it faster"'],
-            ['prev', '[ADD] terminal: initial commit'],
+            ['prev', en.t('lore.p1_faster')],
+            ['prev', en.t('lore.p1_init')],
         ]);
     });
 
@@ -59,7 +59,7 @@ describe('stdout.log', () => {
         expect(buildFile(state, en, 'basic', 'stdout').map(text)).toEqual([
             '# stdout - what the script said to itself, oldest first',
             '> ok.',
-            '> again. again. again. I like again.',
+            `> ${en.t('lore.s1_again')}`,
         ]);
     });
 
