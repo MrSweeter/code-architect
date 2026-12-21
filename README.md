@@ -24,8 +24,9 @@ The design lives in
 | `npm run dev` | Game at `http://localhost:5173/`, artboards at `/artboards/`. |
 | `npm test` | Unit tests (Vitest): rules, saves, i18n, view models, controller, simulator. |
 | `npm run check` | Type checks: `svelte-check` for the app, `tsc` for the simulator and config. |
-| `npm run lint` / `npm run format` | Biome: 4 spaces, single quotes, 120 columns. |
+| `npm run lint` / `npm run format` | Biome: 4 spaces (2 in YAML), single quotes, 120 columns. |
 | `npm run build` | Static build in `dist/` (game and artboards), relative paths, any static host. |
+| `npm run build:game` | The game alone in `dist/`, without the artboards: what GitHub Pages serves. |
 | `npm run build:cheats` | Same build with the debug panel, in `dist-cheats/`: never deploy it. |
 | `npm run sim -- [profile\|all] [hours] [--runs=<n>] [--eras] [--walls] [--spend=<share>] [--details]` | Balance simulator, see below. |
 | `npm run play:ui -- [--until-era=<n>] [--out=<dir>]` | Plays the real game in Chrome like the active bot, see below. |
@@ -156,3 +157,37 @@ former `architecte-du-code/` prefix are not read. Saves are versioned
 `src/core/save/save.ts` (v1 to v2 stored the era, which v1 derived from the Commits; v2 to v3 added the version counters).
 Saves older than v4 (the four-era game) cannot be migrated and start a new game. Settings offer an export
 text (`ADC1:` + base64 JSON) and its import.
+
+## CI and releases
+
+GitHub Actions, in [.github/workflows/](.github/workflows/):
+
+| Workflow | When | What |
+| :--- | :--- | :--- |
+| `ci.yml` | Every push to `master` and every PR | `biome ci`, `npm run check`, `npm test`, `npm run build:game`. |
+| `balance.yml` | PRs that touch `src/core/` or `src/sim/` | `npm run sim -- all 20 --runs=8 --eras` on the PR, posted as one PR comment (tables) to read against the targets in DESIGN.md, updated on each push. It never blocks. On a fork PR it stays in the job summary. |
+| `release.yml` | A `v*` tag | The CI checks, then `build:game` deployed to GitHub Pages, then a GitHub Release with generated notes, the Pages link and a zip of the game. |
+
+Ship a version from an up-to-date `master`:
+
+```sh
+npm version minor            # or patch / major: bumps package.json, commits "[REL] v0.2.0", tags v0.2.0
+git push --follow-tags
+```
+
+The tag must match `package.json`, or the release stops before deploying. A tag with a hyphen
+(`v0.2.0-beta.1`) makes a prerelease, but it still deploys. This version is the site's. It has nothing to do with
+the game's own `vMAJOR.MINOR.PATCH`.
+
+One-time setup on GitHub:
+
+1. Create the repository, then `git remote add origin <url>` and `git push -u origin master`.
+2. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+3. Settings → Environments → `github-pages` → Deployment branches and tags: add the tag rule `v*`. By default
+   only the default branch may deploy, which would reject the tag.
+4. Settings → Actions → General → Workflow permissions: leave "Read repository contents" (each workflow asks
+   for what it needs). For the balance comment, PRs must come from branches of this repository.
+5. Optional: create a `balance` label, which the balance feedback issue form applies.
+
+PRs get a template (`[TAG] scope: header`, why, checklist), and issues have two forms: bug report and balance
+feedback. Both forms ask for the `ADC1:` save export.
