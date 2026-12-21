@@ -47,6 +47,12 @@ function context(language: CodeLanguage, locale: Locale): RenderContext {
             if (typeof value === 'string') {
                 return language.number ? language.number(value, locale) : value;
             }
+            if ('call' in value) {
+                const args = value.args.map((arg) => x.value(arg));
+                return language.callValue
+                    ? language.callValue(name(value.call), args)
+                    : `${name(value.call)}(${args.join(', ')})`;
+            }
             if ('name' in value) {
                 return variable(value.name);
             }
@@ -70,6 +76,9 @@ function renderOne(construct: Construct, language: CodeLanguage, x: RenderContex
         if (!line.sealed) {
             if (construct.upgrade && !line.upgrade) {
                 line.upgrade = construct.upgrade;
+            }
+            if (construct.folds && !line.folds) {
+                line.folds = construct.folds;
             }
             line.sealed = true;
         }

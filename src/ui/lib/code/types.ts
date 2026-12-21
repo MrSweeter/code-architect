@@ -8,6 +8,8 @@ export interface Line {
     text: string;
     indent: number;
     upgrade?: UpgradeId;
+    /** Instructions of a past era folded into this line. */
+    folds?: UpgradeId[];
     runnable?: boolean;
     /** BASIC: the line number other lines can jump to with `@label`. */
     label?: string;
@@ -60,6 +62,8 @@ export interface CodeLanguage {
     finalize?: (lines: Line[]) => Line[];
     /** Rewrites the numbers of a value (Prompt in French writes `0,05`). */
     number?: (value: string, locale: Locale) => string;
+    /** A call inside an expression, when it is not `name(args)` (`(cache 4)`, `FN CACHE(4)`). */
+    callValue?: (name: string, args: string[]) => string;
     /** A product of values (`x * mult`, `(* x mult)`). */
     productOf?: (parts: string[], locale: Locale) => string;
 }
