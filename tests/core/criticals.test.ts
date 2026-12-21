@@ -129,22 +129,34 @@ describe('incident fix', () => {
 });
 
 describe('critical anomaly trigger', () => {
-    it('strikes once per era when the run has earned half of the next release', () => {
+    it('never strikes in Era 1, where the player is still learning', () => {
         const state = makeState({ upgrades: { while_loop: 1, var_x: 1 } });
+        state.runMoneyEarned = guaranteedCriticalMoney(state);
+        state.time = BALANCE.criticalIdleGrace + 3600;
+        expect(criticalRatePerSecond(state)).toBe(0);
+        const night = makeContext(sequenceRng(0));
+        expect(maybeSpawnCritical(state, 8 * 3600, night)).toBeNull();
+        tick(state, 8 * 3600, night);
+        expect(state.critical).toBeNull();
+        expect(state.criticalEra).toBe(0);
+    });
+
+    it('strikes once per era when the run has earned half of the next release', () => {
+        const state = makeState({ upgrades: { while_loop: 1, var_x: 1 }, patch: { era: 2 } });
         const ctx = makeContext(sequenceRng(0.999999));
-        expect(guaranteedCriticalMoney(state)).toBe(BALANCE.criticalGuaranteeShare * ERAS[2].releaseCost);
+        expect(guaranteedCriticalMoney(state)).toBe(BALANCE.criticalGuaranteeShare * ERAS[3].releaseCost);
         state.runMoneyEarned = guaranteedCriticalMoney(state) * 0.99;
         expect(maybeSpawnCritical(state, 1, ctx)).toBeNull();
         state.runMoneyEarned = guaranteedCriticalMoney(state);
-        expect(maybeSpawnCritical(state, 1, ctx)?.kind).toBe('segfault');
-        expect(state.criticalEra).toBe(1);
+        expect(maybeSpawnCritical(state, 1, ctx)?.kind).toBe('out_of_memory');
+        expect(state.criticalEra).toBe(2);
         while (state.critical) {
             incidentFixStep(state, ctx);
         }
         expect(maybeSpawnCritical(state, 1, ctx)).toBeNull();
-        state.era = 2;
+        state.era = 3;
         state.runMoneyEarned = guaranteedCriticalMoney(state);
-        expect(maybeSpawnCritical(state, 1, ctx)?.kind).toBe('out_of_memory');
+        expect(maybeSpawnCritical(state, 1, ctx)?.kind).toBe('y2k');
     });
 
     it('strikes again in each era of New Game+', () => {
@@ -154,8 +166,8 @@ describe('critical anomaly trigger', () => {
     });
 
     it('grows likelier the longer nobody plays', () => {
-        const state = makeState({ upgrades: { while_loop: 1, var_x: 1 } });
-        expect(criticalRatePerSecond(makeState())).toBe(0);
+        const state = makeState({ upgrades: { while_loop: 1, var_x: 1 }, patch: { era: 2 } });
+        expect(criticalRatePerSecond(makeState({ patch: { era: 2 } }))).toBe(0);
         expect(criticalRatePerSecond(state)).toBe(BALANCE.criticalBaseRate);
         state.time = BALANCE.criticalIdleGrace;
         expect(criticalRatePerSecond(state)).toBe(BALANCE.criticalBaseRate);
