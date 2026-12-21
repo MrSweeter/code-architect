@@ -21,7 +21,7 @@
     const disabled = $derived(row.status !== 'ready');
 </script>
 
-<li class="upgrade upgrade-{row.status}" class:upgrade-new={row.action === 'install'} class:upgrade-pulse={highlight}
+<li data-upgrade={row.id} class="upgrade upgrade-{row.status}" class:upgrade-new={row.action === 'install'} class:upgrade-pulse={highlight}
     class:upgrade-notfound={row.notFound}
 >
     <button

@@ -29,6 +29,7 @@ The design lives in
 | `npm run build:cheats` | Same build with the debug panel, in `dist-cheats/`: never deploy it. |
 | `npm run sim -- [profile\|all] [hours] [--runs=<n>] [--eras] [--walls] [--spend=<share>] [--details]` | Balance simulator, see below. |
 | `npm run play:ui -- [--until-era=<n>] [--out=<dir>]` | Plays the real game in Chrome like the active bot, see below. |
+| `npm run play:smoke` | The same up to Era 3, in under 15 s: run it before committing a UI change. |
 
 ## Architecture
 
@@ -137,7 +138,10 @@ the ending in about 3 minutes. Playwright's clock skips time in steps of at most
 rules (`src/sim/policy.ts`) choose each move on a copy of the save, and every move is a click on the real
 buttons. It screenshots each era's opening, the ending, the offline catch-up 2 h later and the Git tab in
 English and French into `--out` (default `/tmp/ui-play`), and logs console errors. Its 5 s steps make it
-about 2 h slower than the simulator.
+about 2 h slower than the simulator. It finds each instruction, skill and rewrite by its `data-upgrade`,
+`data-skill` or `data-rewrite` attribute, so reordering the shop does not break it. It ends on `PASS`, or
+on `FAIL` with a non-zero exit code if it stopped early, missed a click, drifted from the bot's plan or
+saw a console error.
 
 With the current values an active player reaches the ending in about 10 h and a casual one in
 13 h 55; Eras 1-3 take minutes (small Commit thresholds), Era 4 about 20 min, Eras 5-10 from 1 h 15 to
