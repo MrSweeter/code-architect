@@ -28,6 +28,7 @@ Load order (`src/ui/styles/index.css`), later wins:
 4. `designs/classic.css`, `designs/dashboard.css`, `designs/desk.css`: one token set per era, plus each design's
    own layout.
 5. `incident.css`: the critical incident, which overrides every era palette.
+6. `mobile.css`: the phone app shell, which overrides every design at 860 px or less.
 
 ## Tokens
 
@@ -48,7 +49,7 @@ Defined with neutral defaults on `[data-design]` in `base.css`. Every design set
 ## Layout
 
 `.bezel` is a grid with four areas: `status` across the top, `editor` and `console` on the left, `panel` (shop, Git,
-settings tabs) on the right. Long lists scroll inside their panel, never the page. Below 860 px, see
+settings tabs) on the right. Long lists scroll inside their panel, never the page. At 860 px or less, see
 [Small screens](#small-screens).
 
 ## The three designs
@@ -178,11 +179,13 @@ hover and while the "keyboard shortcuts" setting is on (`data-key-hints` on `.sc
 
 ## Small screens
 
-Below 860 px (`base.css`), the bezel becomes one column (status, editor, panel, console) and the page scrolls. Touch
-screens hide the key caps and the key line. The Dashboard and Desk designs have their own 860 px rules.
-
-A phone app shell with a bottom nav, touch wording and a PWA is planned in [plan/MOBILE.md](plan/MOBILE.md). It is
-not built yet: don't describe it as the current behaviour.
+At 860 px or less (or a touch screen under 500 px tall), `mobile.css` turns the bezel into a phone app shell that
+never scrolls: status, the script or the panel, a two-line console ticker, a run bar and a bottom nav
+(`BottomNav.svelte`). `data-view` on `.screen` says which of the script or the panel shows; `data-console` says
+whether the console is a ticker or a sheet over the view (always a sheet during an incident). Its selectors start
+with `.screen[data-view]` to beat the design files, which have no narrow-screen rules of their own. While the script
+shows, the nav's shop item carries the release badge, since the goal card above the tabs is out of sight. Touch
+screens hide the key caps and the key line. See [plan/MOBILE.md](plan/MOBILE.md).
 
 ## Accessibility
 
@@ -200,7 +203,7 @@ not built yet: don't describe it as the current behaviour.
    `[data-design][data-era]` selector.
 2. Check the change on the artboards: `/artboards/<id>.html` for each design, `?era=N` to keep one era and
    `?only=<section-id>` to keep one section. They show every component state in every era.
-3. Check below 860 px and with reduced motion.
+3. Check at 860 px or less (the phone shell, in portrait and landscape) and with reduced motion.
 4. Keep the `data-upgrade`, `data-skill` and `data-rewrite` attributes (the UI playthrough clicks by them).
 5. Run `npm run play:smoke`. A PR needs screenshots of each design touched.
 

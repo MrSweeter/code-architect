@@ -5,7 +5,7 @@ import { moneyForCommits, upgradeBatchCost } from '../../src/core/formulas';
 import { CODE_LANGUAGES } from '../../src/ui/lib/code/languages';
 import { tokenize } from '../../src/ui/lib/code/tokenize';
 import { createFormatter } from '../../src/ui/lib/formatter';
-import { goalCard } from '../../src/ui/lib/goal';
+import { goalCard, goalNeedsAttention } from '../../src/ui/lib/goal';
 import { logForEvent } from '../../src/ui/lib/log';
 import { buildScript } from '../../src/ui/lib/script';
 import { shopGroups, shortcutRows, skillRows, upgradeRows } from '../../src/ui/lib/shop';
@@ -158,6 +158,16 @@ describe('goalCard', () => {
             ready: true,
         });
         expect(goalCard(makeState({ patch: { ...era10, singularityAt: 100 } }), en, 'c')).toBeNull();
+    });
+
+    it('asks for attention from a release unlock, but not while locked, and for the Singularity once affordable', () => {
+        const locked = goalCard(makeState({ patch: { lifetimeCommits: 1, money: 1e30 } }), en, 'c');
+        expect(goalNeedsAttention(locked)).toBe(false);
+        const release = goalCard(makeState({ patch: { lifetimeCommits: 3, money: 0 } }), en, 'c');
+        expect(goalNeedsAttention(release)).toBe(true);
+        const saving = goalCard(makeState({ patch: { era: 10, lifetimeCommits: 5e6, money: 0 } }), en, 'c');
+        expect(goalNeedsAttention(saving)).toBe(false);
+        expect(goalNeedsAttention(null)).toBe(false);
     });
 });
 

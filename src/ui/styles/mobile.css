@@ -1,0 +1,363 @@
+/*
+ * The phone app shell (plan/MOBILE.md): status, the script or the panel, a console ticker, the run bar and a bottom
+ * nav, in one screen that never scrolls. Loaded last, so its selectors beat each design's era rules: they all start
+ * with `.screen[data-view]`. Wider screens keep the desktop grid of base.css.
+ */
+
+/* Phone-only pieces. */
+.area-run,
+.area-nav,
+.console-toggle {
+    display: none;
+}
+
+.run-bar {
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 12px;
+    border: 1px dashed var(--accent);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    color: var(--fg);
+    font-family: var(--font-code);
+    font-size: 1.1em;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.run-bar:active {
+    transform: translateY(1px);
+}
+
+.bottom-nav {
+    padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+.bottom-nav-items {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 4px;
+}
+
+.bottom-nav-item {
+    min-height: 44px;
+    padding: 4px 6px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: var(--font-code);
+    font-size: 0.85em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.bottom-nav-item-active {
+    border-color: var(--accent);
+    box-shadow: inset 0 -2px 0 var(--accent);
+    color: var(--fg);
+}
+
+@media (max-width: 860px), (max-height: 500px) and (pointer: coarse) {
+    .screen[data-view] {
+        height: var(--viewport-h);
+        min-height: 0;
+    }
+
+    /* Desk: on a phone the hardware fills the screen, no desk around it. */
+    [data-design="desk"].screen[data-view] {
+        padding: 0;
+    }
+
+    /* 100 % of the screen, not the viewport: some eras pad the screen (Classic's Era 2 border). */
+    .screen[data-view] .bezel {
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        max-height: none;
+        gap: 8px;
+        padding: 8px;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+        grid-template-areas: "status" "view" "console" "run" "nav";
+    }
+
+    .screen[data-view] .area-editor,
+    .screen[data-view] .area-panel {
+        grid-area: view;
+    }
+
+    .screen[data-view="script"] .area-panel,
+    .screen[data-view="panel"] .area-editor {
+        display: none;
+    }
+
+    .screen[data-view] .area-run {
+        display: block;
+        grid-area: run;
+    }
+
+    .screen[data-view] .area-nav {
+        display: block;
+        grid-area: nav;
+    }
+
+    /* The bottom nav replaces the panel tabs. */
+    .screen[data-view] .area-panel > .tabs {
+        display: none;
+    }
+
+    .screen[data-view] .panel-body {
+        padding-top: 0;
+    }
+
+    /* The run bar does the editor's run(): no second button, no "Click to run" comment. */
+    .screen[data-view] .run-button,
+    .screen[data-view] .code-run .tok-comment {
+        display: none;
+    }
+
+    /* Status: money on its own row, the other stats as a small 3-column grid. */
+    .screen[data-view] .status-bar {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px 8px;
+        padding: 6px 10px;
+    }
+
+    .screen[data-view] :is(.brand, .stat) {
+        min-width: 0;
+        margin: 0;
+        padding: 2px 4px;
+    }
+
+    .screen[data-view] :is(.brand, .stat-money, .stat-incident) {
+        grid-column: 1 / -1;
+    }
+
+    .screen[data-view] .brand {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 4px;
+    }
+
+    .screen[data-view] .brand-name {
+        display: none;
+    }
+
+    .screen[data-view] .brand-era {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .screen[data-view] .stat-money {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 10px;
+    }
+
+    .screen[data-view] .stat-money .stat-value {
+        font-size: 1.6em;
+    }
+
+    .screen[data-view] .stat-money .stat-sub {
+        font-size: 1em;
+    }
+
+    .screen[data-view] .stat-label {
+        overflow: hidden;
+        font-size: 0.7em;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .screen[data-view] .stat:not(.stat-money) .stat-value {
+        overflow: hidden;
+        font-size: 0.95em;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .screen[data-view] .stat:not(.stat-money) .stat-sub:not(.stat-alert) {
+        display: none;
+    }
+
+    /* Console: a two-line ticker, newest first; the pinned hint and the anomalies come before the log. */
+    .screen[data-view] .area-console {
+        position: relative;
+    }
+
+    .screen[data-view][data-console="ticker"] .area-console {
+        cursor: pointer;
+    }
+
+    /* The console, not its area: a design's area border (Desk Era 6) adds to it instead of eating it. */
+    .screen[data-view][data-console="ticker"] .console {
+        height: 52px;
+    }
+
+    .screen[data-view] .console-toggle {
+        display: block;
+        position: absolute;
+        top: 0;
+        right: 0;
+        z-index: 1;
+        width: 36px;
+        height: 100%;
+        max-height: 52px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-family: var(--font-code);
+    }
+
+    .screen[data-view] .console-toggle::before {
+        content: "\25b4";
+    }
+
+    .screen[data-view] .console-toggle[aria-expanded="true"]::before {
+        content: "\25be";
+    }
+
+    .screen[data-view][data-console="ticker"] .console {
+        padding-right: 36px;
+    }
+
+    .screen[data-view][data-console="ticker"] :is(.console-title, .anomaly-penalty) {
+        display: none;
+    }
+
+    .screen[data-view][data-console="ticker"] .anomalies {
+        padding: 4px 10px 0;
+        gap: 2px;
+    }
+
+    .screen[data-view][data-console="ticker"] :is(.anomaly, .console-hint) {
+        flex-wrap: nowrap;
+        padding: 1px 8px;
+        white-space: nowrap;
+    }
+
+    .screen[data-view][data-console="ticker"] .console-hint {
+        margin: 4px 10px 0;
+    }
+
+    .screen[data-view][data-console="ticker"] :is(.anomaly-label, .console-hint-text) {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .screen[data-view][data-console="ticker"] .log {
+        padding: 4px 10px;
+        overflow: hidden;
+    }
+
+    .screen[data-view][data-console="ticker"] .log-line {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    /* The sheet covers the view; the console keeps its own background, so hide what is under it. */
+    .screen[data-view][data-console="open"] .area-console {
+        grid-row: view-start / console-end;
+        z-index: 2;
+    }
+
+    /* The whole sheet scrolls: the incident card keeps its fix button instead of shrinking over it. */
+    .screen[data-view][data-console="open"] .console {
+        overflow-y: auto;
+    }
+
+    .screen[data-view][data-console="open"] .console > * {
+        flex-shrink: 0;
+    }
+
+    .screen[data-view][data-console="open"] .incident-card {
+        max-height: none;
+    }
+
+    .screen[data-view][data-console="open"] .log {
+        flex: 1 0 auto;
+        overflow: visible;
+    }
+
+    .screen[data-view][data-console="open"] :is(.area-editor, .area-panel) {
+        visibility: hidden;
+    }
+
+    .screen[data-view][data-console="open"] .console-toggle {
+        height: 32px;
+    }
+
+    /* Desk: the era bezels are drawn for a desktop monitor; 8 px at most on a phone. */
+    [data-design="desk"].screen[data-view]:not([data-era="8"]) .bezel {
+        border-width: 6px;
+        border-radius: 12px;
+    }
+
+    [data-design="classic"][data-era="2"].screen[data-view] {
+        border-width: 8px;
+    }
+
+    [data-design="desk"][data-era="2"].screen[data-view] .bezel {
+        box-shadow: inset 0 0 0 2px #8c8cff;
+    }
+
+    [data-design="desk"][data-era="6"].screen[data-view] :is(.area-status, .area-editor, .area-console, .area-panel) {
+        padding: 4px;
+        border-width: 6px;
+        border-radius: 8px;
+    }
+
+    [data-design="desk"][data-era="8"].screen[data-view] .bezel {
+        transform: none;
+    }
+
+    [data-design="dashboard"].screen[data-view] .git {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* A phone on its side: one stats row, a shorter ticker, and the run bar beside the nav. */
+@media (max-width: 860px) and (max-height: 500px), (max-height: 500px) and (pointer: coarse) {
+    .screen[data-view] .bezel {
+        gap: 6px;
+        padding: 6px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+        grid-template-rows: auto minmax(0, 1fr) auto auto;
+        grid-template-areas: "status status" "view view" "console console" "run nav";
+    }
+
+    .screen[data-view] .status-bar {
+        grid-template-columns: none;
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+        padding: 4px 8px;
+    }
+
+    .screen[data-view] :is(.brand, .stat-money, .stat-incident) {
+        grid-column: auto;
+    }
+
+    .screen[data-view] .stat-money .stat-value {
+        font-size: 1.2em;
+    }
+
+    .screen[data-view] .stat-money .stat-sub,
+    .screen[data-view] .meter {
+        display: none;
+    }
+
+    .screen[data-view][data-console="ticker"] .console {
+        height: 46px;
+    }
+}
