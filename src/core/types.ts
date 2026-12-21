@@ -279,7 +279,7 @@ export type GameEvent =
     | { type: 'cycle'; amount: number; manual: boolean }
     /** A lucky cycle; `manual` when it came from the player's own run() click. */
     | { type: 'crit'; amount: number; manual: boolean }
-    | { type: 'quantum'; amount: number }
+    | { type: 'quantum'; amount: number; manual: boolean }
     | { type: 'purchase'; target: UpgradeId | SkillId; level: number; auto: boolean }
     | { type: 'anomaly-spawned'; anomaly: ActiveAnomaly }
     | { type: 'anomaly-expired'; anomaly: ActiveAnomaly }
