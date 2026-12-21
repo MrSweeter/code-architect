@@ -430,6 +430,8 @@ export const fr: Messages = {
     },
     settings: {
         title: 'Réglages',
+        updateReady: 'Une nouvelle version est prête.',
+        update: 'Recharger pour mettre à jour',
         language: 'Langue',
         design: 'Thème',
         codeLanguage: 'Langage du code',
