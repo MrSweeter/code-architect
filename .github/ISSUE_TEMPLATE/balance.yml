@@ -1,0 +1,52 @@
+name: Balance feedback
+description: Something feels too slow, too fast, or pointless.
+labels: [balance]
+body:
+  - type: textarea
+    id: feeling
+    attributes:
+      label: What felt off
+      description: Waiting too long for a release, an instruction never worth buying, a skill that breaks the game…
+    validations:
+      required: true
+  - type: dropdown
+    id: era
+    attributes:
+      label: Era
+      options:
+        - 1 - Terminal
+        - 2 - 8-bit
+        - 3 - Web 1.0
+        - 4 - Dark IDE
+        - 5 - Open Source
+        - 6 - Cloud
+        - 7 - AI
+        - 8 - Quantum
+        - 9 - Organic
+        - 10 - Singularity
+        - Ending / New Game+
+    validations:
+      required: true
+  - type: input
+    id: time
+    attributes:
+      label: Time played so far
+      placeholder: About 3 h, over two days
+  - type: dropdown
+    id: style
+    attributes:
+      label: How you play
+      description: The simulator bot closest to you, so we can compare with its times.
+      options:
+        - Speedrunner - clicking fast, always watching
+        - Active - clicking, patching bugs right away
+        - Casual - checking the shop every half minute
+        - Idle - checking every few minutes, never patching
+        - Weekender - long sessions, then the tab closed for hours
+        - AFK - tab left open, a glance every 10 minutes
+  - type: textarea
+    id: save
+    attributes:
+      label: Save
+      description: Settings → Export save, then paste the `ADC1:` text, if you can.
+      render: text

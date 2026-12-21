@@ -1,0 +1,59 @@
+name: Bug report
+description: Something in the game is broken or looks wrong.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: era
+    attributes:
+      label: Era
+      options:
+        - 1 - Terminal
+        - 2 - 8-bit
+        - 3 - Web 1.0
+        - 4 - Dark IDE
+        - 5 - Open Source
+        - 6 - Cloud
+        - 7 - AI
+        - 8 - Quantum
+        - 9 - Organic
+        - 10 - Singularity
+        - Ending / New Game+
+    validations:
+      required: true
+  - type: dropdown
+    id: design
+    attributes:
+      label: Design
+      options: [Classic, Dashboard, Desk]
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Game language
+      options: [English, Français]
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Firefox 140 on Windows, Safari on iPhone 13, installed app on Android…
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Release
+      description: The release you played (the link you used, or the release page). Not the in-game vX.Y.Z.
+  - type: textarea
+    id: save
+    attributes:
+      label: Save
+      description: Settings → Export save, then paste the `ADC1:` text, so we can load your exact game.
+      render: text
