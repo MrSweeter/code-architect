@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { collectingContext } from '../../src/core/engine/context';
 import { releaseBlocker } from '../../src/core/engine/release';
 import { createSeededRng } from '../../src/core/rng';
-import { arriveInEra, makeShippable, warp } from '../../src/ui/debug/cheats';
+import { arriveInEra, makeShippable, resetHints, unlockLore, warp } from '../../src/ui/debug/cheats';
 import { makeState, NOW } from '../helpers';
 
 describe('debug cheats', () => {
@@ -26,5 +26,23 @@ describe('debug cheats', () => {
         const state = makeState();
         makeShippable(state, collectingContext(createSeededRng(1)));
         expect(releaseBlocker(state)).toBeNull();
+    });
+
+    it('arrives with the story of the eras played so far', () => {
+        const state = arriveInEra(5, 1, NOW);
+        expect(state.lore).toContain('p4_catch');
+        expect(state.lore).toContain('p5_mit');
+        expect(state.lore).not.toContain('p_reveal');
+    });
+
+    it('unlocks the lore of one era, then all of it, and resets the hints', () => {
+        const state = makeState({ patch: { hintsShown: ['start'] } });
+        const ctx = collectingContext(createSeededRng(1));
+        unlockLore(state, 3, ctx);
+        expect(state.lore).toEqual(['p1_init', 's3_visitors', 'p3_online', 's3_404', 'p3_counter', 'p3_guestbook']);
+        unlockLore(state, 'all', ctx);
+        expect(state.lore).toHaveLength(60);
+        resetHints(state);
+        expect(state.hintsShown).toEqual([]);
     });
 });

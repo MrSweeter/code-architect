@@ -1,7 +1,9 @@
 import { ANOMALIES } from '../core/data/anomalies';
 import { criticalOfEra } from '../core/data/criticals';
 import { LAST_ERA } from '../core/data/eras';
+import { eraOpening } from '../core/data/lore';
 import { UPGRADES } from '../core/data/upgrades';
+import { dueLore } from '../core/engine/lore';
 import { currentVersion, formatVersion, releaseVersion } from '../core/engine/release';
 import { incomePerSecond } from '../core/formulas';
 import { createSeededRng } from '../core/rng';
@@ -222,11 +224,17 @@ export function fixtureState(era: EraId): GameState {
         }),
     );
     state.nextAnomalyUid = state.anomalies.length + 1;
+    // The story so far; the last era shows the log after the ending, every author fixed to `you`.
+    state.lore = [...state.lore, ...dueLore(state)];
+    if (era === LAST_ERA) {
+        state.lore.push(...(['s_hello', 'p_reveal'] as const).filter((id) => !state.lore.includes(id)));
+    }
     return state;
 }
 
 /** One sample of every console tone. */
 export function fixtureEvents(era: EraId): GameEvent[] {
+    const { script, commit } = eraOpening(era);
     const sample: ActiveAnomaly = {
         uid: 99,
         kind: 'mem_leak',
@@ -241,6 +249,8 @@ export function fixtureEvents(era: EraId): GameEvent[] {
         ...(era < LAST_ERA
             ? [{ type: 'release-unlocked' as const, era: (era + 1) as EraId, version: releaseVersion(era) }]
             : []),
+        { type: 'lore', id: script ?? 's1_ok' },
+        { type: 'lore', id: commit ?? 'p1_faster' },
         { type: 'purchase', target: 'var_x', level: 15, auto: false },
         { type: 'purchase', target: 'sleep_time', level: 10, auto: true },
         { type: 'anomaly-spawned', anomaly: sample },

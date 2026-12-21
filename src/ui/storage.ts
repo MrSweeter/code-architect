@@ -13,6 +13,8 @@ export const STORAGE_KEYS = {
     sound: 'code-architect/sound',
     /** Keyboard hints on the screen: shown unless set to `off`. */
     keyHints: 'code-architect/key-hints',
+    /** Stall hints pinned in the console: shown unless set to `off`. */
+    hints: 'code-architect/hints',
     design: 'code-architect/design',
     /** A UI preference like the locale: `auto` or a language id, never part of the save. */
     codeLanguage: 'code-architect/code-language',

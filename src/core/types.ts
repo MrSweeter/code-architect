@@ -78,6 +78,99 @@ export const ANOMALY_KINDS = [
 ] as const;
 export type AnomalyKind = (typeof ANOMALY_KINDS)[number];
 
+/** Story beats of plan/LORE.md, in story order: the order breaks ties when several unlock at once. */
+export const LORE_IDS = [
+    // Era 1, Terminal
+    'p1_init',
+    's1_ok',
+    's1_again',
+    'p1_faster',
+    's1_commit',
+    'p1_ready',
+    // Era 2, home computer
+    's2_ready',
+    'p2_port',
+    's2_fixed',
+    'p2_goto',
+    'p2_tv',
+    // Era 3, web
+    's3_visitors',
+    'p3_online',
+    's3_404',
+    'p3_counter',
+    'p3_guestbook',
+    // Era 4, dark IDE
+    's4_dark',
+    'p4_ide',
+    's4_leak',
+    'p4_leaks',
+    'p4_catch',
+    // Era 5, open source
+    's5_stars',
+    'p5_mit',
+    's5_strangers',
+    'p5_pr',
+    'p5_green',
+    // Era 6, cloud
+    's6_machines',
+    'p6_cloud',
+    's6_spike',
+    'p6_cache',
+    'p6_oncall',
+    // Era 7, generative AI
+    's7_model',
+    'p7_model',
+    's7_optimizer',
+    'p7_night',
+    'p7_next',
+    // Era 8, quantum
+    's8_every',
+    'p8_port',
+    's8_branch',
+    'p8_stop',
+    'p8_hi',
+    // Era 9, organic code
+    's9_dream',
+    'p9_dna',
+    's9_mutation',
+    'p9_author',
+    'p9_junk',
+    // Era 10, Singularity
+    's10_game',
+    'p10_keys',
+    's10_remember',
+    's10_paradox',
+    'p10_last',
+    // The ending, any era, New Game+
+    's_hello',
+    'p_reveal',
+    's_incident',
+    's_again',
+    'n1_notes',
+    'n4_leaks',
+    'n7_night',
+    'n10_loop',
+    'n_third',
+] as const;
+export type LoreId = (typeof LORE_IDS)[number];
+/** `script` speaks in the console; `prev` and `you` (prev once revealed, and New Game+) in the git log. */
+export type LoreVoice = 'script' | 'prev' | 'you';
+
+/** Stall hints, in priority order: when several apply, the first one shows. */
+export const HINT_IDS = [
+    'incident',
+    'start',
+    'anomaly',
+    'release_ready',
+    'release_commits',
+    'first_refactor',
+    'ram_full',
+    'goto_reset',
+    'visitors',
+    'rewrite',
+] as const;
+export type HintId = (typeof HINT_IDS)[number];
+
 /** One critical anomaly per era, in era order: it stops production until the player fixes it by hand. */
 export const CRITICAL_KINDS = [
     'segfault',
@@ -273,6 +366,10 @@ export interface GameState {
     era: EraId;
     /** Play time, in seconds, of the Singularity (the ending); `null` until then. Free play goes on after it. */
     singularityAt: number | null;
+    /** Story beats unlocked, in the order they came: the git log and the console follow it. Kept forever. */
+    lore: LoreId[];
+    /** Stall hints already shown once: they never come back. Kept forever. */
+    hintsShown: HintId[];
 }
 
 export type GameEvent =
@@ -302,7 +399,8 @@ export type GameEvent =
     | { type: 'singularity'; playSeconds: number }
     | { type: 'replicated'; targets: UpgradeId[] }
     | { type: 'rewrite'; constant: RewriteId; tier: number }
-    | { type: 'grand-refactor'; ngPlus: number; version: string };
+    | { type: 'grand-refactor'; ngPlus: number; version: string }
+    | { type: 'lore'; id: LoreId };
 
 export type Rng = () => number;
 

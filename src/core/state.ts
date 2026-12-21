@@ -9,7 +9,7 @@ import {
     type UpgradeId,
 } from './types';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export function initialUpgradeLevels(): Record<UpgradeId, number> {
     const levels = {} as Record<UpgradeId, number>;
@@ -72,5 +72,8 @@ export function createInitialState(now = Date.now()): GameState {
         stats: { manualRuns: 0, crits: 0, quantumHits: 0, anomaliesPatched: 0, playSeconds: 0, incidents: 0 },
         era: 1,
         singularityAt: null,
+        // The project comes with its first commit: the git log is never empty.
+        lore: ['p1_init'],
+        hintsShown: [],
     };
 }

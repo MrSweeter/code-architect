@@ -12,6 +12,7 @@ import { runAiOptimizer, runReplication } from './automation';
 import type { EngineContext } from './context';
 import { markAction, maybeSpawnCritical } from './criticals';
 import { runClick, runCycles } from './economy';
+import { checkLore } from './lore';
 
 /** Longest slice simulated at once, so buffs and anomalies expire close to their real time. */
 const MAX_SLICE_SECONDS = 1;
@@ -38,6 +39,7 @@ function step(state: GameState, dt: number, ctx: EngineContext, allowAnomalies: 
         maybeSpawnAnomaly(state, dt, ctx);
     }
     maybeSpawnCritical(state, dt, ctx);
+    checkLore(state, ctx);
 }
 
 /**
@@ -75,5 +77,7 @@ export function tickLive(state: GameState, dt: number, ctx: EngineContext): void
 export function manualRun(state: GameState, ctx: EngineContext): number {
     state.stats.manualRuns += 1;
     markAction(state);
-    return runClick(state, ctx);
+    const gain = runClick(state, ctx);
+    checkLore(state, ctx);
+    return gain;
 }

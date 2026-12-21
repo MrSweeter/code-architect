@@ -3,10 +3,18 @@
     import { spawnCritical } from '../../core/engine/criticals';
     import { releaseVersion } from '../../core/engine/release';
     import { currentEra } from '../../core/formulas';
-    import { ANOMALY_KINDS, ERA_IDS, type EraId, type GameState } from '../../core/types';
+    import { ANOMALY_KINDS, ERA_IDS, type EraId, type GameState, HINT_IDS, LORE_IDS } from '../../core/types';
     import Button from '../components/primitives/Button.svelte';
     import type { GameController } from '../game.svelte';
-    import { arriveAtEnding, arriveInEra, grandRefactorNow, makeShippable, warp } from './cheats';
+    import {
+        arriveAtEnding,
+        arriveInEra,
+        grandRefactorNow,
+        makeShippable,
+        resetHints,
+        unlockLore,
+        warp,
+    } from './cheats';
 
     let { game }: { game: GameController } = $props();
 
@@ -123,6 +131,26 @@
                 disabled={game.state.critical !== null}
                 onclick={() => game.cheat((state, ctx) => grandRefactorNow(state, ctx))}>grand refactor now</Button
             >
+        </div>
+    </section>
+
+    <section class="card">
+        <h3 class="card-title">lore()</h3>
+        <p class="card-hint">
+            {game.state.lore.length}/{LORE_IDS.length} beats unlocked, {game.state.hintsShown.length}/{HINT_IDS.length} hints
+            shown. Unlock the beats of an era (plan/LORE.md), or pin a hint whatever its rule says.
+        </p>
+        <div class="button-row">
+            {#each ERA_IDS as id (id)}
+                <Button onclick={() => game.cheat((state, ctx) => unlockLore(state, id, ctx))}>{id}</Button>
+            {/each}
+            <Button onclick={() => game.cheat((state, ctx) => unlockLore(state, 'all', ctx))}>all</Button>
+        </div>
+        <div class="button-row">
+            {#each HINT_IDS as id (id)}
+                <Button onclick={() => game.forceHint(id)}>{id}</Button>
+            {/each}
+            <Button variant="danger" onclick={() => game.cheat((state) => resetHints(state))}>reset hints</Button>
         </div>
     </section>
 
