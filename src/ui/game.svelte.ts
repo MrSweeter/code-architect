@@ -67,7 +67,7 @@ const SHAKE_MS = 250;
 const HIGHLIGHT_MS = 700;
 /** At high speed criticals happen every frame; the console shows at most one per second. */
 const CRIT_LOG_EVERY_MS = 1000;
-/** Floater of a lucky cycle or quantum hit: at most one of each every 2 s, or fast play fills the screen. */
+/** Floater of a clicked lucky cycle or quantum hit: at most one of each every 2 s, or fast clicking fills the screen. */
 const CELEBRATE_EVERY_MS = 2000;
 
 export class GameController {
@@ -77,7 +77,7 @@ export class GameController {
     log: LogEntry[] = $state([]);
     floaters: Floater[] = $state([]);
     shaking = $state(false);
-    /** Only quantum hits flash and shake the screen; a lucky cycle just shows its floater. */
+    /** Only a clicked quantum hit flashes and shakes the screen; a lucky cycle just shows its floater. */
     flash: 'quantum' | null = $state(null);
     highlight: UpgradeId | null = $state(null);
     /** Eras the player opened or closed in the shop; the others follow their completion. */
@@ -516,8 +516,8 @@ export class GameController {
         if (event.type === 'cycle' && event.manual) {
             this.addFloater(this.fmt.money(event.amount), 'gain');
         }
-        if (event.type === 'crit' && !event.manual) {
-            // The loop's lucky cycles only pay: shown, they would fire every frame once the loop is fast.
+        if ((event.type === 'crit' || event.type === 'quantum') && !event.manual) {
+            // The loop's lucky cycles and quantum hits only pay: shown, they would fire every frame once the loop is fast.
             return;
         }
         if (event.type === 'crit' || event.type === 'quantum') {
@@ -592,7 +592,7 @@ function cueFor(event: GameEvent): SoundCue | null {
         case 'crit':
             return event.manual ? 'crit' : null;
         case 'quantum':
-            return 'quantum';
+            return event.manual ? 'quantum' : null;
         case 'anomaly-spawned':
             return 'anomaly';
         case 'anomaly-patched':

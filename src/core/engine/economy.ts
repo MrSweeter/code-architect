@@ -31,7 +31,7 @@ function rollCycle(state: GameState, ctx: EngineContext, manual: boolean): numbe
     if (ctx.rng() < quantumChance(state)) {
         amount *= quantumMultiplier(state);
         state.stats.quantumHits += 1;
-        ctx.emit({ type: 'quantum', amount });
+        ctx.emit({ type: 'quantum', amount, manual });
     }
     return amount;
 }
@@ -82,7 +82,7 @@ export function runCycles(state: GameState, ctx: EngineContext, count: number): 
     }
     const quantumOdds = 1 - (1 - quantumChance(state)) ** count;
     if (ctx.rng() < quantumOdds) {
-        ctx.emit({ type: 'quantum', amount: gainPerCycle(state) * quantumMultiplier(state) });
+        ctx.emit({ type: 'quantum', amount: gainPerCycle(state) * quantumMultiplier(state), manual: false });
     }
     ctx.emit({ type: 'cycle', amount, manual: false });
     return amount;
