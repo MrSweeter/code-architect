@@ -56,6 +56,11 @@
             }
         }
     ],
+    "yaml": {
+        "formatter": {
+            "indentWidth": 2
+        }
+    },
     "html": {
         "formatter": {
             "indentScriptAndStyle": true
