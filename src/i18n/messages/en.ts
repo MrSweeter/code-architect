@@ -166,6 +166,9 @@ export const en = {
         title: 'Console',
         empty: 'No output.',
         patch: 'Click to patch',
+        /** The phone console, a two-line ticker that opens as a sheet. */
+        expand: 'Open the console',
+        collapse: 'Close the console',
         autoPatched: '[GC] {label} patched automatically ({version})',
         patched: 'Patched {label}: {reward} ({version})',
         expired: '{label} faded away',
@@ -233,6 +236,8 @@ export const en = {
         locked: 'Needs {commits} Commits earned in total. A Refactoring (Git tab) turns this run into Commits: +{gain} now.',
         commits: '{current} / {commits} Commits',
         openGit: 'Open the Git tab (G)',
+        /** The phone nav's dot on the shop, while the script view hides the goal card. */
+        badge: 'A release is waiting',
     },
     singularity: {
         title: 'Hello, World',

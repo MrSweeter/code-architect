@@ -84,17 +84,6 @@
     font-size: 0.8em;
 }
 
-@media (max-width: 860px) {
-    [data-design="dashboard"] .bezel {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "status" "editor" "panel" "console";
-    }
-
-    [data-design="dashboard"] .git {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
 /* Era 1: amber monochrome, like the operations consoles of the time. */
 [data-design="dashboard"][data-era="1"] {
     --bg: #120c00;

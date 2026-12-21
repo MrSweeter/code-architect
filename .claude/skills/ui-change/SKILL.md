@@ -29,7 +29,8 @@ in every design that needs a different one.
   `scripts/ui-playthrough.ts` finds them that way.
 - **Debug UI** goes in `src/ui/debug/` only, reached through `virtual:debug-panel`. A normal build must not contain it.
 - **Keyboard:** shortcuts live in `src/ui/lib/shortcuts.ts`. Focus must stay visible (`:focus-visible`).
-- **Below 860 px** the bezel is one column. Dashboard and Desk have their own 860 px rules.
+- **At 860 px or less** the phone app shell of `src/ui/styles/mobile.css` takes over, in every design: script or
+  panel, console ticker, run bar and bottom nav. Narrow-screen rules go there, not in the design files.
 
 ## Check
 

@@ -69,6 +69,21 @@
         });
     });
 
+    /** On a narrow screen the file tabs scroll: keep the open one in sight, without scrolling the page. */
+    let tabs: HTMLDivElement | undefined = $state();
+    $effect(() => {
+        const active = tabs?.querySelector<HTMLElement>(`[data-role="${file}"]`);
+        if (!tabs || !active) {
+            return;
+        }
+        const left = active.getBoundingClientRect().left - tabs.getBoundingClientRect().left + tabs.scrollLeft;
+        if (left < tabs.scrollLeft) {
+            tabs.scrollLeft = left;
+        } else if (left + active.offsetWidth > tabs.scrollLeft + tabs.clientWidth) {
+            tabs.scrollLeft = left + active.offsetWidth - tabs.clientWidth;
+        }
+    });
+
     function open(role: FileRole) {
         if (role === 'main') {
             unseen = false;
@@ -86,13 +101,14 @@
 </script>
 
 <div class="editor" data-file={file}>
-    <div class="editor-tabs" role="tablist" aria-label={fmt.t('script.files')}>
+    <div class="editor-tabs" role="tablist" aria-label={fmt.t('script.files')} bind:this={tabs}>
         {#each FILE_ROLES as role (role)}
             <button
                 type="button"
                 role="tab"
                 class="editor-tab"
                 class:editor-tab-active={role === file}
+                data-role={role}
                 aria-selected={role === file}
                 onclick={() => open(role)}
                 >{def.files[role]}{#if role === 'main' && unseen}<span

@@ -382,14 +382,3 @@
         0 0 60px rgb(255 211 107 / 0.25),
         0 30px 60px rgb(0 0 0 / 0.7);
 }
-
-@media (max-width: 860px) {
-    [data-design="desk"].screen {
-        padding: 8px;
-    }
-
-    [data-design="desk"] .bezel {
-        height: auto;
-        max-height: none;
-    }
-}

@@ -76,7 +76,8 @@ src/
       code/          The 20 code languages the script is rendered in.
     debug/           Debug panel, its toggle and the cheats: dev server and `build:cheats` only, see below.
     components/      Presentational Svelte components: props in, callbacks out.
-    styles/          Structure (base, components, effects, incident) and one CSS layer per design.
+    styles/          Structure (base, components, effects, incident), one CSS layer per design, and the
+                     phone app shell (mobile.css, at 860 px or less).
   artboard/      Artboard pages: every design element in every era, with fixture states.
   sim/           Balance simulator: bots playing the real engine.
 tests/           Vitest suites mirroring src/, plus docs/: links, era tables and the instruction tree.

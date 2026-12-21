@@ -174,6 +174,8 @@ export const fr: Messages = {
         title: 'Console',
         empty: 'Aucune sortie.',
         patch: 'Cliquer pour patcher',
+        expand: 'Ouvrir la console',
+        collapse: 'Fermer la console',
         autoPatched: '[GC] {label} patché automatiquement ({version})',
         patched: '{label} patché : {reward} ({version})',
         expired: '{label} a disparu',
@@ -238,6 +240,7 @@ export const fr: Messages = {
         locked: 'Requiert {commits} Commits gagnés au total. Un Refactoring (onglet Git) convertit cette partie en Commits : +{gain} maintenant.',
         commits: '{current} / {commits} Commits',
         openGit: "Ouvrir l'onglet Git (G)",
+        badge: 'Une release vous attend',
     },
     singularity: {
         title: 'Hello, World',
