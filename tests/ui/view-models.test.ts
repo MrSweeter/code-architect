@@ -356,3 +356,13 @@ describe('visitorEffect', () => {
         expect(visitorTip(en)).toContain('cgi-bin/form.pl');
     });
 });
+
+describe('touch wording', () => {
+    it('speaks of taps on a touch screen, in both languages', () => {
+        expect(createFormatter('en', true).t('console.patch')).toBe('Tap to patch');
+        expect(createFormatter('fr', true).t('script.runHint')).toBe('Toucher pour lancer');
+        expect(createFormatter('en').t('console.patch')).toBe('Click to patch');
+        // Text with no mouse or key in it is the same.
+        expect(createFormatter('en', true).t('tab.git')).toBe(en.t('tab.git'));
+    });
+});

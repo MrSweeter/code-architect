@@ -98,7 +98,7 @@
             <input type="checkbox" checked={game.soundOn} onchange={(event) => game.setSound(event.currentTarget.checked)} />
             <span>{fmt.t('settings.sound')}</span>
         </label>
-        <label class="field field-inline">
+        <label class="field field-inline setting-key-hints">
             <input
                 type="checkbox"
                 checked={game.keyHintsOn}

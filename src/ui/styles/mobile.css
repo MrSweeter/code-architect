@@ -66,9 +66,12 @@
         min-height: 0;
     }
 
-    /* Desk: on a phone the hardware fills the screen, no desk around it. */
-    [data-design="desk"].screen[data-view] {
-        padding: 0;
+    /*
+     * Clear of the notch and rounded corners (viewport-fit=cover in index.html); the bottom nav pads its own bottom.
+     * On Desk it also drops the desk around the hardware, which fills the screen.
+     */
+    .screen[data-view] {
+        padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) 0 env(safe-area-inset-left, 0);
     }
 
     /* 100 % of the screen, not the viewport: some eras pad the screen (Classic's Era 2 border). */
@@ -275,6 +278,7 @@
     /* The whole sheet scrolls: the incident card keeps its fix button instead of shrinking over it. */
     .screen[data-view][data-console="open"] .console {
         overflow-y: auto;
+        overscroll-behavior: contain;
     }
 
     .screen[data-view][data-console="open"] .console > * {
@@ -320,6 +324,11 @@
 
     [data-design="desk"][data-era="8"].screen[data-view] .bezel {
         transform: none;
+    }
+
+    /* Fingers, not a mouse: 44 px targets (the run bar and the nav set their own). */
+    .screen[data-view] :is(.shop-era-toggle, .upgrade-button, .skill-button, .buy-amount-option) {
+        min-height: 44px;
     }
 
     [data-design="dashboard"].screen[data-view] .git {

@@ -103,7 +103,10 @@ export class GameController {
     /** Debug builds: a pre-cheat save is kept and can be restored. */
     hasPrecheat = $state(false);
 
-    fmt: Formatter = $derived(createFormatter(this.locale));
+    /** A touch screen, set by the page (`pointer: coarse`): the text speaks of taps, not clicks and keys. */
+    touch = $state(false);
+
+    fmt: Formatter = $derived(createFormatter(this.locale, this.touch));
     /** The language the code is shown in: a pinned one only once its era is reached. */
     language: CodeLanguageId = $derived(resolveLanguage(this.codeLanguage, currentEra(this.state)));
 

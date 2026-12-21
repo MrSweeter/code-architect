@@ -193,8 +193,10 @@
     cursor: pointer;
 }
 
-.incident-fix:hover {
-    filter: brightness(1.15);
+@media (hover: hover) {
+    .incident-fix:hover {
+        filter: brightness(1.15);
+    }
 }
 
 .incident-hint {

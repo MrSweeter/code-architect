@@ -15,6 +15,8 @@ body {
     margin: 0;
     min-height: 100%;
     background: #000;
+    /* The game never scrolls the page: a swipe must not pull to refresh or bounce it. */
+    overscroll-behavior: none;
 }
 
 button,
@@ -70,6 +72,13 @@ button:not(:disabled) {
     line-height: 1.45;
 }
 
+/* The visible height on a phone, between its address bar and toolbar, where the browser knows it. */
+@supports (height: 100dvh) {
+    [data-design] {
+        --viewport-h: 100dvh;
+    }
+}
+
 /* Scrollbars take the era's colours. A design can set --scrollbar-thumb to stand out from --border. */
 [data-design] ::-webkit-scrollbar {
     width: 10px;
@@ -110,6 +119,9 @@ button:not(:disabled) {
     min-height: var(--viewport-h);
     background: var(--bg);
     overflow: hidden;
+    /* Fast taps on run() must not zoom the page, nor flash the browser's tap highlight. */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .bezel {
