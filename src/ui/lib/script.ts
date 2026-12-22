@@ -8,6 +8,7 @@ import {
     currentEra,
     cyclesPerClick,
     cyclesPerSecond,
+    defineGain,
     disabledUpgrade,
     gainMultiplier,
     quantumChance,
@@ -18,7 +19,18 @@ import {
     varXBoost,
 } from '../../core/formulas';
 import { type CodeLanguageId, type EraId, type GameState, UPGRADE_IDS, type UpgradeId } from '../../core/types';
-import { blank, CALLS, type Construct, call, comment, result, type Value, variable } from './code/constructs';
+import {
+    blank,
+    CALLS,
+    type Construct,
+    call,
+    comment,
+    plus,
+    result,
+    times,
+    type Value,
+    variable,
+} from './code/constructs';
 import { CODE_LANGUAGES } from './code/languages';
 import { renderConstructs, runLine, trailingComment } from './code/render';
 import { type Token, tokenize as tokenizeSource } from './code/tokenize';
@@ -49,6 +61,12 @@ export function trim(value: number, digits = 2): string {
     return String(Number(value.toFixed(digits)));
 }
 
+/** The base gain as the script writes it: `x`, times `boost` past a milestone, plus `K` once defined. */
+function baseValue(boosted: boolean, defined: boolean): Value {
+    const x = boosted ? times(variable('x'), variable('boost')) : variable('x');
+    return defined ? plus(x, variable('K')) : x;
+}
+
 /** A product of factors, or the first factor alone. */
 function gainProduct([first, ...rest]: [Value, ...Value[]]): Value {
     return rest.length > 0 ? { times: [first, ...rest] } : first;
@@ -77,6 +95,7 @@ export const SLOTS: Partial<Record<UpgradeId, Slot>> = {
     dyson_sphere: 'speed',
     html_page: 'background',
     marquee: 'background',
+    fork_proc: 'background',
     cgi_form: 'background',
     publish_pkg: 'background',
     ci_pipeline: 'background',
@@ -129,8 +148,8 @@ function installed(state: GameState, slot: Slot): UpgradeId[] {
 }
 
 /**
- * Name of a past era once its instructions are folded. Eras 1 and 4 bring only the script's structure,
- * which never folds. A name cannot start with a digit, hence `micro` for the 8-bit era.
+ * Name of a past era once its instructions are folded. Eras 1 and 4 bring mostly the script's structure,
+ * which never folds; Era 1's one job, `fork()`, stays on its own line. A name cannot start with a digit, hence `micro` for the 8-bit era.
  */
 const ERA_MODULES: Partial<Record<EraId, string>> = {
     2: 'micro',
@@ -210,6 +229,9 @@ export function scriptConstructs(state: GameState, fmt: Formatter): Construct[] 
     if (boost > 1) {
         out.push({ kind: 'declaration', name: 'boost', value: Number(trim(boost)), upgrade: 'var_x' });
     }
+    if (has('define_k')) {
+        out.push({ kind: 'declaration', name: 'K', value: defineGain(state), upgrade: 'define_k' });
+    }
     if (has('var_mult')) {
         out.push({
             kind: 'declaration',
@@ -242,11 +264,7 @@ export function scriptConstructs(state: GameState, fmt: Formatter): Construct[] 
         {
             kind: 'declaration',
             name: 'gain',
-            value: gainProduct([
-                variable('x'),
-                ...(boost > 1 ? [variable('boost')] : []),
-                ...(has('var_mult') ? [variable('mult')] : []),
-            ]),
+            value: gainProduct([baseValue(boost > 1, has('define_k')), ...(has('var_mult') ? [variable('mult')] : [])]),
         },
     ];
     for (const item of slotCalls(state, 'gain')) {
@@ -337,15 +355,17 @@ export function scriptConstructs(state: GameState, fmt: Formatter): Construct[] 
 export function buildScript(state: GameState, fmt: Formatter, language: CodeLanguageId): ScriptLine[] {
     const def = CODE_LANGUAGES[language];
     const lines = renderConstructs(scriptConstructs(state, fmt), def, fmt.locale);
-    lines.push(
-        { text: '', indent: 0 },
-        {
-            text: `${runLine(def, fmt.locale)} ${trailingComment(def, fmt.locale, fmt.t('script.runHint'))}`,
-            indent: 0,
-            upgrade: 'manual_run',
-            runnable: true,
-        },
-    );
+    lines.push({ text: '', indent: 0 });
+    if (state.upgrades.printf_x > 0) {
+        // printf(x) prints what each click earns: it sits right above the run line it pays.
+        lines.push(...renderConstructs([call('printf', [variable('x')], 'printf_x')], def, fmt.locale));
+    }
+    lines.push({
+        text: `${runLine(def, fmt.locale)} ${trailingComment(def, fmt.locale, fmt.t('script.runHint'))}`,
+        indent: 0,
+        upgrade: 'manual_run',
+        runnable: true,
+    });
     return toScriptLines(state, fmt, def, def.finalize ? def.finalize(lines, 'main') : lines);
 }
 

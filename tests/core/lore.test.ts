@@ -75,7 +75,7 @@ describe('lore in saves', () => {
             JSON.stringify({ version: 4, era: 6, refactorCount: 40, lifetimeCommits: 2000, stats: { manualRuns: 5 } }),
             NOW,
         );
-        expect(restored.version).toBe(5);
+        expect(restored.version).toBe(6);
         expect(restored.lore.slice(0, 3)).toEqual(['p1_init', 's1_ok', 'p1_faster']);
         expect(restored.lore).toContain('p5_green');
         expect(restored.lore).toContain('s6_machines');

@@ -99,14 +99,14 @@ describe('eras and RAM', () => {
         expect(eraForCommits(commits)).toBe(era);
     });
 
-    it('starts with run() and let x installed in 4 slots', () => {
+    it('starts with run() and let x installed in 8 slots', () => {
         const state = makeState();
         expect(ramUsed(state)).toBe(2);
-        expect(ramMax(state)).toBe(4);
+        expect(ramMax(state)).toBe(8);
     });
 
     it('adds base RAM per era and 2 slots per expansion', () => {
-        expect(ramMax(makeState({ patch: { era: 3, lifetimeCommits: 10 }, skills: { ram_expansion: 3 } }))).toBe(20);
+        expect(ramMax(makeState({ patch: { era: 3, lifetimeCommits: 10 }, skills: { ram_expansion: 3 } }))).toBe(24);
     });
 
     it('charges RAM once per instruction, whatever its level', () => {
@@ -123,13 +123,19 @@ describe('eras and RAM', () => {
             autoPatchAt: null,
             lockedSlots: 5,
         });
-        expect(ramFree(state)).toBe(50 - 2 - 5);
+        expect(ramFree(state)).toBe(54 - 2 - 5);
     });
 });
 
 describe('speed', () => {
-    it('is zero until while(true) is installed', () => {
+    it('is zero until while(true) or fork() is installed', () => {
         expect(cyclesPerSecond(makeState({ upgrades: { sleep_time: 10 } }))).toBe(0);
+    });
+
+    it('runs fork() without while(true), at its fixed pace', () => {
+        expect(cyclesPerSecond(makeState({ upgrades: { fork_proc: 1, sleep_time: 10 } }))).toBe(
+            BALANCE.forkCyclesPerLevel,
+        );
     });
 
     it('applies sleep levels and JIT', () => {

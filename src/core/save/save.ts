@@ -32,9 +32,12 @@ export const OLDEST_SUPPORTED_SAVE = 4;
  * Index n migrates a save of version n to version n + 1.
  * 4 -> 5: the story and the hints. `lore` stays missing, so `normalizeState` backfills the beats the
  * save already earned.
+ * 5 -> 6: Era 1 gains printf(x), #define K and fork(). Nothing to move: `normalizeState` starts the
+ * upgrades a save lacks at their initial level.
  */
 const MIGRATIONS: Record<number, Migration> = {
     4: (raw) => ({ ...raw, version: 5, hintsShown: [] }),
+    5: (raw) => ({ ...raw, version: 6 }),
 };
 
 function finiteOr(value: unknown, fallback: number): number {

@@ -1,10 +1,13 @@
-/** The 39 instructions, 4 per era (3 in Era 10, which ends on a release), in era order. */
+/** The 42 instructions, in era order: 7 in Era 1 (the tutorial), 4 per era after it, 3 in Era 10 (it ends on a release). */
 export const UPGRADE_IDS = [
     // Era 1, Raw Terminal
     'manual_run',
     'var_x',
     'while_loop',
     'sleep_time',
+    'printf_x',
+    'define_k',
+    'fork_proc',
     // Era 2, 8-bit Home Computer
     'goto_loop',
     'gosub',

@@ -103,7 +103,7 @@ describe('buildScript in every language', () => {
         }
     });
 
-    it.each(CODE_LANGUAGE_IDS)('%s shows all 39 instructions in a full script, on their line or folded', (id) => {
+    it.each(CODE_LANGUAGE_IDS)('%s shows all 42 instructions in a full script, on their line or folded', (id) => {
         const lines = buildScript(everything(), en, id);
         const tagged = new Set(lines.flatMap((line) => [line.upgrade, ...(line.folds ?? [])]));
         for (const upgrade of UPGRADE_IDS) {

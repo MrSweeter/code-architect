@@ -59,6 +59,8 @@ export const call = (name: string, args: Value[] = [], upgrade?: UpgradeId, note
 
 /** Instructions that become a plain call in the script and in the shop: name and shop arguments. */
 export const CALLS: Partial<Record<UpgradeId, { name: string; args: Value[] }>> = {
+    printf_x: { name: 'printf', args: ['x'] },
+    fork_proc: { name: 'fork', args: [] },
     goto_loop: { name: 'goto loop', args: [] },
     gosub: { name: 'earn', args: [] },
     peek_poke: { name: 'poke', args: ['[addr]', '[val]'] },
@@ -100,6 +102,8 @@ export function signatureOf(id: UpgradeId): Construct {
             return call('run');
         case 'var_x':
             return { kind: 'declaration', name: 'x', value: '[niv]' };
+        case 'define_k':
+            return { kind: 'declaration', name: 'K', value: '[niv]' };
         case 'var_mult':
             return { kind: 'declaration', name: 'mult', value: '[niv]' };
         case 'while_loop':

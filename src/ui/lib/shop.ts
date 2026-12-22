@@ -199,7 +199,7 @@ export function skillRows(state: GameState, fmt: Formatter): SkillRow[] {
  * The shop by era: the unlimited instructions (`let x`) pinned on top, as they matter in every era and
  * would keep their era from ever completing; then the era being played, the next era's teaser, and
  * earlier eras from the newest. An earlier era stays open until completed, so unfinished instructions
- * are not forgotten; the player's own choice wins. With 39 instructions a flat list buried the new ones.
+ * are not forgotten; the player's own choice wins. With 42 instructions a flat list buried the new ones.
  */
 export function shopGroups(
     state: GameState,

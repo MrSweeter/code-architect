@@ -1,7 +1,7 @@
 import type { UpgradeDef, UpgradeId } from '../types';
 
 /**
- * The 39 instructions of plan/ERA_*.md. Signatures are the reference pseudo-code; the game shows them in
+ * The 42 instructions of plan/ERA_*.md. Signatures are the reference pseudo-code; the game shows them in
  * the code language the player picks. Renumbered eras keep the multipliers of the balance pass; Cloud
  * and Quantum base costs moved x10 and x100 with their place in the money curve, Dark IDE ones already fit. A first level costs at most 5 % of its era's release, so every
  * player installs the era's instructions before leaving it; the top level keeps its price.
@@ -51,6 +51,39 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         currency: 'money',
         initialLevel: 0,
         requires: 'while_loop',
+    },
+    printf_x: {
+        id: 'printf_x',
+        era: 1,
+        signature: 'printf(x)',
+        baseCost: 15,
+        costMult: 1.4,
+        ramCost: 1,
+        maxLevel: 10,
+        currency: 'money',
+        initialLevel: 0,
+    },
+    define_k: {
+        id: 'define_k',
+        era: 1,
+        signature: '#define K [niv]',
+        baseCost: 30,
+        costMult: 1.3,
+        ramCost: 1,
+        maxLevel: 10,
+        currency: 'money',
+        initialLevel: 0,
+    },
+    fork_proc: {
+        id: 'fork_proc',
+        era: 1,
+        signature: 'fork()',
+        baseCost: 35,
+        costMult: null,
+        ramCost: 2,
+        maxLevel: 1,
+        currency: 'money',
+        initialLevel: 0,
     },
     goto_loop: {
         id: 'goto_loop',

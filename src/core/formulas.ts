@@ -173,17 +173,19 @@ export function ramFree(state: GameState): number {
 //#endregion
 //#region Speed
 
-/** Cycles per second of the main loop, 0 until `while(true)` is installed. */
+/** Cycles per second of the main loop and of fork(): 0 until `while(true)` or `fork()` is installed. */
 export function cyclesPerSecond(state: GameState): number {
-    if (level(state, 'while_loop') === 0) {
-        return 0;
+    let speed = 0;
+    if (level(state, 'while_loop') > 0) {
+        const delay = rewriteValue(state, 'base_delay') * BALANCE.sleepFactor ** level(state, 'sleep_time');
+        speed =
+            ((1 + BALANCE.jitPerLevel * state.skills.jit_compiler) / delay) *
+            (1 + BALANCE.dataReadPerLevel * level(state, 'data_read')) *
+            (1 + BALANCE.gpuSpeedPerLevel * level(state, 'gpu_cluster')) *
+            (1 + BALANCE.dysonSpeedPerLevel * level(state, 'dyson_sphere'));
     }
-    const delay = rewriteValue(state, 'base_delay') * BALANCE.sleepFactor ** level(state, 'sleep_time');
-    let speed =
-        ((1 + BALANCE.jitPerLevel * state.skills.jit_compiler) / delay) *
-        (1 + BALANCE.dataReadPerLevel * level(state, 'data_read')) *
-        (1 + BALANCE.gpuSpeedPerLevel * level(state, 'gpu_cluster')) *
-        (1 + BALANCE.dysonSpeedPerLevel * level(state, 'dyson_sphere'));
+    // fork(): a second process at a fixed pace, with or without the loop, which no speed-up multiplies.
+    speed += BALANCE.forkCyclesPerLevel * level(state, 'fork_proc');
     if (hasBuff(state, 'overclock')) {
         speed *= BALANCE.overclockSpeedFactor;
     }
@@ -242,8 +244,13 @@ export function varXBoost(state: GameState): number {
     return milestoneMultiplier(level(state, 'var_x'), BALANCE.milestoneVarX, rewriteValue(state, 'milestone_every'));
 }
 
+/** `#define K`: a flat gain added to `x`, outside its milestone bonus. */
+export function defineGain(state: GameState): number {
+    return BALANCE.defineGainPerLevel * level(state, 'define_k');
+}
+
 export function baseGain(state: GameState): number {
-    return level(state, 'var_x') * varXBoost(state);
+    return level(state, 'var_x') * varXBoost(state) + defineGain(state);
 }
 
 export function gainMultiplier(state: GameState): number {
@@ -382,6 +389,18 @@ export function expectedGainPerCycle(state: GameState): number {
 export function incomePerSecond(state: GameState): number {
     const cycles = cyclesPerSecond(state) + autoClicksPerSecond(state) * cyclesPerClick(state);
     return expectedGainPerCycle(state) * cycles;
+}
+
+/**
+ * printf(x): what a manual run() click also earns, a share of x per level outside every multiplier, so it
+ * carries Era 1 and fades later. Nothing during a paradox, like the cycle itself (`level` already gives 0
+ * during a critical).
+ */
+export function printfBonus(state: GameState): number {
+    if (hasAnomaly(state, 'paradox')) {
+        return 0;
+    }
+    return BALANCE.printfXPerLevel * level(state, 'printf_x') * level(state, 'var_x');
 }
 
 /** Extra money of a manual click through the neural link: a share of the income per second. */
