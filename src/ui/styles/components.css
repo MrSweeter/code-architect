@@ -851,8 +851,19 @@ select,
 }
 
 .goal {
+    flex-shrink: 0;
     margin-bottom: var(--gap);
     border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+}
+
+/* Still waiting for Commits: a dashed, quieter card, like a locked instruction. */
+.goal-locked {
+    border-style: dashed;
+    border-color: var(--border);
+}
+
+.goal-locked .card-title {
+    color: var(--muted);
 }
 
 .goal-ready {
