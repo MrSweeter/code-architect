@@ -20,7 +20,8 @@ export const ERAS: Record<EraId, EraDef> = {
     },
     4: {
         id: 4,
-        unlockLifetimeCommits: 50,
+        // 50 by the price rule above; 80 keeps the player in Era 3 long enough to play its visitors.
+        unlockLifetimeCommits: 80,
         releaseCost: 3e6,
         baseRam: 28,
         ramUnit: 'MB',
