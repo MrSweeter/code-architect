@@ -33,7 +33,44 @@ export interface Policy {
     skillPriority: SkillId[];
     /** Plays in sessions: the tab is closed during each break, with the offline catch-up on return. */
     session?: { playSeconds: number; breakSeconds: number };
+    /** Plays like a person: reads, looks away, clicks and shops unevenly (`npm run sim -- ... --human`). */
+    human?: HumanTraits;
 }
+
+/**
+ * What makes a bot play like a person. While reading or looking away it neither clicks nor shops; anomaly
+ * patches and incident fixes keep their own delays.
+ */
+export interface HumanTraits {
+    /** Seconds spent reading the card of an instruction just installed. */
+    readInstallSeconds: number;
+    /** Seconds per instruction of an era a release just opened: the celebration, then the new cards. */
+    readEraInstructionSeconds: number;
+    /** Seconds spent on each story beat of the console and the git log. */
+    readLoreSeconds: number;
+    /** Seconds spent working out the first Refactoring: what it resets and what it gives. */
+    readFirstRefactorSeconds: number;
+    /** Each second's clicks vary by up to this share of the profile rate, either way. */
+    clickJitter: number;
+    /** Chance per second of looking away from the game. */
+    lookAwayChance: number;
+    /** Shortest and longest look-away, in seconds. */
+    lookAwaySeconds: [number, number];
+    /** Each wait until the next shop visit varies by up to this share of `shopEvery`, either way. */
+    shopJitter: number;
+}
+
+/** A first-time player: guesses, to be checked against timed playtests. */
+export const HUMAN: HumanTraits = {
+    readInstallSeconds: 4,
+    readEraInstructionSeconds: 6,
+    readLoreSeconds: 3,
+    readFirstRefactorSeconds: 15,
+    clickJitter: 0.4,
+    lookAwayChance: 0.02,
+    lookAwaySeconds: [3, 10],
+    shopJitter: 0.5,
+};
 
 const DEFAULT_SKILLS: SkillId[] = ['auto_patcher', 'jit_compiler', 'commit_boost', 'code_legacy', 'offline_calc'];
 
