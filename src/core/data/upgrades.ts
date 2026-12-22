@@ -50,6 +50,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         maxLevel: 100,
         currency: 'money',
         initialLevel: 0,
+        requires: 'while_loop',
     },
     goto_loop: {
         id: 'goto_loop',
@@ -94,6 +95,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         maxLevel: 20,
         currency: 'money',
         initialLevel: 0,
+        requires: 'while_loop',
     },
     html_page: {
         id: 'html_page',
@@ -116,6 +118,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         maxLevel: 25,
         currency: 'money',
         initialLevel: 0,
+        requires: 'html_page',
     },
     hit_counter: {
         id: 'hit_counter',
@@ -127,6 +130,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         maxLevel: 20,
         currency: 'money',
         initialLevel: 0,
+        requires: 'html_page',
     },
     cgi_form: {
         id: 'cgi_form',
@@ -138,6 +142,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         maxLevel: 15,
         currency: 'money',
         initialLevel: 0,
+        requires: 'html_page',
     },
     var_mult: {
         id: 'var_mult',
@@ -248,6 +253,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         maxLevel: 25,
         currency: 'money',
         initialLevel: 0,
+        requires: 'multi_thread',
     },
     cache_layer: {
         id: 'cache_layer',
@@ -259,6 +265,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         maxLevel: 25,
         currency: 'money',
         initialLevel: 0,
+        requires: 'if_crit',
     },
     load_balancer: {
         id: 'load_balancer',
@@ -270,6 +277,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         maxLevel: 10,
         currency: 'money',
         initialLevel: 0,
+        requires: 'cloud_workers',
     },
     gpu_cluster: {
         id: 'gpu_cluster',
@@ -281,6 +289,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         maxLevel: 10,
         currency: 'money',
         initialLevel: 0,
+        requires: 'while_loop',
     },
     neural_net: {
         id: 'neural_net',
@@ -292,6 +301,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         maxLevel: 25,
         currency: 'money',
         initialLevel: 0,
+        requires: 'gpu_cluster',
     },
     ai_optimizer: {
         id: 'ai_optimizer',
@@ -314,6 +324,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         maxLevel: 15,
         currency: 'money',
         initialLevel: 0,
+        requires: 'ai_optimizer',
     },
     quantum_sup: {
         id: 'quantum_sup',
@@ -336,6 +347,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         maxLevel: 25,
         currency: 'money',
         initialLevel: 0,
+        requires: 'quantum_sup',
     },
     qubit_gate: {
         id: 'qubit_gate',
@@ -358,6 +370,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         maxLevel: 20,
         currency: 'qubits',
         initialLevel: 0,
+        requires: 'entangle',
     },
     dna_store: {
         id: 'dna_store',
@@ -380,6 +393,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         maxLevel: 25,
         currency: 'money',
         initialLevel: 0,
+        requires: 'dna_store',
     },
     natural_select: {
         id: 'natural_select',
@@ -413,6 +427,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         maxLevel: 25,
         currency: 'money',
         initialLevel: 0,
+        requires: 'while_loop',
     },
     simulate: {
         id: 'simulate',
@@ -424,6 +439,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         maxLevel: 10,
         currency: 'money',
         initialLevel: 0,
+        requires: 'dyson_sphere',
     },
     rewrite_const: {
         id: 'rewrite_const',
@@ -435,5 +451,6 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
         maxLevel: 10,
         currency: 'money',
         initialLevel: 0,
+        requires: 'simulate',
     },
 };

@@ -120,6 +120,7 @@ export const en = {
         maxed: 'Maxed',
         needRam: 'Needs {ram} RAM',
         locked: 'Era {era}',
+        requires: 'Needs {name}',
         free: 'Free',
         ramCost: '{ram} RAM',
         qubits: '{value} Qubits',

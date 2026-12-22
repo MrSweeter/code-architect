@@ -83,6 +83,16 @@ describe('upgradeRows', () => {
         expect(rows.some((row) => row.id === 'html_page')).toBe(false);
     });
 
+    it('locks an instruction until its parent is installed, naming the parent in the code language', () => {
+        const state = makeState({ patch: { money: 1e3 } });
+        expect(upgradeRows(state, en, 'c').find((row) => row.id === 'sleep_time')).toMatchObject({
+            status: 'requires',
+            statusLabel: `Needs ${upgradeRows(state, en, 'c').find((row) => row.id === 'while_loop')?.signature}`,
+        });
+        state.upgrades.while_loop = 1;
+        expect(upgradeRows(state, en, 'c').find((row) => row.id === 'sleep_time')?.status).toBe('ready');
+    });
+
     it('formats costs in the player language', () => {
         const row = upgradeRows(makeState({ upgrades: { var_x: 60 } }), fr, 'c').find((item) => item.id === 'var_x');
         expect(row?.costLabel.replace(/[\u202f\u00a0]/g, ' ')).toBe('205 551 $');
@@ -106,7 +116,7 @@ describe('upgradeRows buy amount', () => {
     });
 
     it('caps the batch at the levels left and blocks a batch it cannot pay', () => {
-        const state = makeState({ upgrades: { sleep_time: 95 }, patch: { money: 1 } });
+        const state = makeState({ upgrades: { while_loop: 1, sleep_time: 95 }, patch: { money: 1 } });
         expect(row(state, 100, 'sleep_time')).toMatchObject({ count: 5, countLabel: 'x5', status: 'funds' });
         expect(row(state, 'max')).toMatchObject({ count: 1, countLabel: '', status: 'funds' });
         expect(row(state, 10, 'goto_loop')).toMatchObject({ countLabel: '', status: 'locked' });

@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { UpgradeId } from '../../core/types';
     import type { Formatter } from '../lib/formatter';
-    import type { UpgradeRow } from '../lib/shop';
+    import type { RowStatus, UpgradeRow } from '../lib/shop';
 
     let {
         row,
@@ -19,10 +19,25 @@
     } = $props();
 
     const disabled = $derived(row.status !== 'ready');
+
+    /** Set for one animation when the row's parent gets installed: the instruction reveals itself. */
+    let revealed = $state(false);
+    let previous: RowStatus | null = null;
+    $effect(() => {
+        if (previous === 'requires' && row.status !== 'requires') {
+            revealed = true;
+        }
+        previous = row.status;
+    });
 </script>
 
 <li data-upgrade={row.id} class="upgrade upgrade-{row.status}" class:upgrade-new={row.action === 'install'} class:upgrade-pulse={highlight}
-    class:upgrade-notfound={row.notFound}
+    class:upgrade-notfound={row.notFound} class:upgrade-reveal={revealed}
+    onanimationend={(event) => {
+        if (event.animationName === 'reveal') {
+            revealed = false;
+        }
+    }}
 >
     <button
         type="button"

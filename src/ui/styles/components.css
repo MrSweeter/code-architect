@@ -633,8 +633,33 @@
     border-style: dotted;
 }
 
+.upgrade-requires .upgrade-button {
+    opacity: 0.5;
+    border-style: dashed;
+}
+
+.upgrade-requires .upgrade-status {
+    color: var(--muted);
+}
+
 .upgrade-pulse .upgrade-button {
     animation: pulse 0.7s ease-out;
+}
+
+.upgrade-reveal .upgrade-button {
+    position: relative;
+    overflow: hidden;
+    animation: reveal 0.9s ease-out;
+}
+
+.upgrade-reveal .upgrade-button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 35%, transparent), transparent);
+    pointer-events: none;
+    animation: reveal-sweep 0.9s ease-in-out;
 }
 
 /* Cards: Git, settings */
