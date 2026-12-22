@@ -1,7 +1,7 @@
 # DESIGN.md
 
 How the game works and how it looks, for whoever changes either. Part 1 is the game design, a digest of the French
-design doc and [plan/ERA_00_OVERVIEW.md](plan/ERA_00_OVERVIEW.md). Part 2 is the visual
+design doc and [docs/eras/README.md](docs/eras/README.md). Part 2 is the visual
 system. The numbers quoted here come from `src/core/data/`. If they disagree, the code wins: fix this file.
 
 - [Part 1: Game design](#part-1-game-design)
@@ -43,7 +43,7 @@ language"; Auto follows the era).
 | 9 | Organic | 600,000 | 102 EB | Helix, Synapse | `autoimmune` |
 | 10 | Singularity | 5,000,000 | 128 YB | TypeScript, Lisp | `entropy` |
 
-Per-era plans, with every instruction and its intent, are in `plan/ERA_<n>_*.md`.
+Per-era plans, with every instruction and its intent, are in `docs/eras/<nn>-*.md`.
 
 ### Events and helpers
 
@@ -62,7 +62,7 @@ Per-era plans, with every instruction and its intent, are in `plan/ERA_<n>_*.md`
   installed. It never installs a new one (that is the player's RAM choice) and never spends Qubits.
 - **`edit(gameData)`** (Era 10): each level rewrites one game constant one tier up (`src/core/data/rewrites.ts`).
 - **Story and hints:** the script talks to itself in the console and a previous developer leaves commits in the git log
-  ([plan/LORE.md](plan/LORE.md)). Stall hints are pinned only when the player seems stuck.
+  ([docs/lore.md](docs/lore.md)). Stall hints are pinned only when the player seems stuck.
 
 ### Pacing targets
 

@@ -2,7 +2,7 @@ import type { UpgradeId } from '../../../core/types';
 
 /**
  * The script described once, without a language: about a dozen constructs that each code language
- * renders in its own syntax (see plan/CODE_LANGUAGES.md, "Rendering model").
+ * renders in its own syntax (see docs/code-languages.md, "Rendering model").
  */
 
 /** A value: a number, a literal kept as written (`[niv]`), a variable, a product or a sum, or a call's result. */

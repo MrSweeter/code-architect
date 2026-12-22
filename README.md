@@ -24,7 +24,7 @@ Commits, ship a release to open the next era, and end on `print("Hello, World")`
 - **The game's own version,** `vMAJOR.MINOR.PATCH`: releases shipped, Refactors since the last release, bugs
   patched this run. It is flavour only and never goes backward.
 - **Story:** the script wakes up as the eras go by and talks to itself in the console, while a previous developer
-  leaves commits in the git log. The ending says who they were. The story is in [plan/LORE.md](plan/LORE.md).
+  leaves commits in the git log. The ending says who they were. The story is in [docs/lore.md](docs/lore.md).
 - **Hints:** stall hints are pinned in the console only when the player seems stuck (Settings, "Show hints").
 - **Three designs:** Classic IDE (default), Ops Dashboard and Retro Desk, picked in the settings tab or with
   `/?design=<id>`. See [Designs and artboards](#designs-and-artboards).
@@ -249,9 +249,9 @@ feedback. Both forms ask for the `ADC1:` save export.
   [.github/copilot-instructions.md](.github/copilot-instructions.md).
 - [.claude/](.claude/): shared Claude Code setup. `settings.json` pre-allows the project commands and runs Biome on each
   edited file (`hooks/biome-format.sh`). `skills/` holds `balance`, `add-text` and `ui-change`.
-- [Session_Complete_-_Idees_et_Conception_de_Jeu_Incremental.md](Session_Complete_-_Idees_et_Conception_de_Jeu_Incremental.md):
+- [docs/design-doc.fr.md](docs/design-doc.fr.md):
   the design doc (French).
-- [plan/](plan/): plans and design notes. [ERA_00_OVERVIEW.md](plan/ERA_00_OVERVIEW.md) and one file per era,
-  [LORE.md](plan/LORE.md) (the story), [CODE_LANGUAGES.md](plan/CODE_LANGUAGES.md) (the code-language setting),
+- [plan/](plan/): plans and design notes. [ERA_00_OVERVIEW.md](docs/eras/README.md) and one file per era,
+  [LORE.md](docs/lore.md) (the story), [CODE_LANGUAGES.md](docs/code-languages.md) (the code-language setting),
   [BALANCE_PERSONAS.md](plan/BALANCE_PERSONAS.md) (the balance round after the ten bots' report) and
   [MOBILE.md](plan/MOBILE.md) (mobile-ready UI and PWA, a design only).

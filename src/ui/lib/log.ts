@@ -24,7 +24,7 @@ import { commitAuthor } from './gitlog';
 /**
  * `bonus`: a lucky cycle or quantum hit, green like a gain rather than yellow like a warning.
  * `incident`: a critical anomaly opening or its multi-line report once fixed.
- * `lore`: the script talking to itself (plan/LORE.md).
+ * `lore`: the script talking to itself (docs/lore.md).
  */
 export type LogTone = 'info' | 'success' | 'bonus' | 'warn' | 'error' | 'crit' | 'incident' | 'lore';
 

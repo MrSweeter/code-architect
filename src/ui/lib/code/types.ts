@@ -60,7 +60,7 @@ export interface CodeLanguage extends TokenProfile {
     name: string;
     /**
      * The editor's tabs: the script, the definitions it calls, what survives a Refactor, the live data, and
-     * what the script said to itself (plan/LORE.md).
+     * what the script said to itself (docs/lore.md).
      */
     files: Record<FileRole, string>;
     comment: CommentStyle;

@@ -10,7 +10,7 @@ Read more only as the task needs:
 - [DESIGN.md](DESIGN.md): the game rules and pacing targets (part 1), the visual system (part 2). Read it before
   changing a rule, a number, a component or a style.
 - [plan/](plan/): era plans, lore, code languages, mobile. The design doc
-  ([Session_Complete_-_Idees_et_Conception_de_Jeu_Incremental.md](Session_Complete_-_Idees_et_Conception_de_Jeu_Incremental.md))
+  ([docs/design-doc.fr.md](docs/design-doc.fr.md))
   is the French original.
 
 ## Commands
