@@ -81,7 +81,7 @@ export const ANOMALY_KINDS = [
 ] as const;
 export type AnomalyKind = (typeof ANOMALY_KINDS)[number];
 
-/** Story beats of plan/LORE.md, in story order: the order breaks ties when several unlock at once. */
+/** Story beats of docs/lore.md, in story order: the order breaks ties when several unlock at once. */
 export const LORE_IDS = [
     // Era 1, Terminal
     'p1_init',

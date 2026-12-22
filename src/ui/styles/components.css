@@ -479,7 +479,7 @@
     color: var(--muted);
 }
 
-/* The script talking to itself (plan/LORE.md): its own voice among the machine's lines. */
+/* The script talking to itself (docs/lore.md): its own voice among the machine's lines. */
 .log-lore {
     color: var(--accent);
     font-style: italic;

@@ -1,7 +1,7 @@
 import type { EraDef, EraId } from '../types';
 
 /**
- * The 10 eras of plan/ERA_00_OVERVIEW.md. Up to v4.0.0 a release costs 25 x threshold^3 $, rounded: the
+ * The 10 eras of docs/eras/. Up to v4.0.0 a release costs 25 x threshold^3 $, rounded: the
  * rule behind the first build's 25 k$ / 25 M$ / 25 Md$. From v6.0.0 on that rule grew
  * 200-600x per era, faster than income, and each late era became one run of 1-2.5 h saving for its
  * release; those prices are tuned with the simulator instead. Base RAM fits the instructions of Era 1, then

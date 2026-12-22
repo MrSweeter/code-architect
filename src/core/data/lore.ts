@@ -46,7 +46,7 @@ const newGamePlus =
     (state: GameState) =>
         state.ngPlus >= cycles && also(state);
 
-/** The story of plan/LORE.md; the text lives in the catalogs under `lore.<id>`. */
+/** The story of docs/lore.md; the text lives in the catalogs under `lore.<id>`. */
 export const LORE: Record<LoreId, LoreDef> = {
     p1_init: { voice: 'prev', when: () => true },
     s1_ok: { voice: 'script', when: (state) => state.stats.manualRuns >= 1 },

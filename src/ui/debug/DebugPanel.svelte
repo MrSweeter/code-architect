@@ -138,7 +138,7 @@
         <h3 class="card-title">lore()</h3>
         <p class="card-hint">
             {game.state.lore.length}/{LORE_IDS.length} beats unlocked, {game.state.hintsShown.length}/{HINT_IDS.length} hints
-            shown. Unlock the beats of an era (plan/LORE.md), or pin a hint whatever its rule says.
+            shown. Unlock the beats of an era (docs/lore.md), or pin a hint whatever its rule says.
         </p>
         <div class="button-row">
             {#each ERA_IDS as id (id)}

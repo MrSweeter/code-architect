@@ -1,7 +1,7 @@
 import type { UpgradeDef, UpgradeId } from '../types';
 
 /**
- * The 42 instructions of plan/ERA_*.md. Signatures are the reference pseudo-code; the game shows them in
+ * The 42 instructions of docs/eras/. Signatures are the reference pseudo-code; the game shows them in
  * the code language the player picks. Renumbered eras keep the multipliers of the balance pass; Cloud
  * and Quantum base costs moved x10 and x100 with their place in the money curve, Dark IDE ones already fit. A first level costs at most 5 % of its era's release, so every
  * player installs the era's instructions before leaving it; the top level keeps its price.

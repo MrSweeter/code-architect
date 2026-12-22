@@ -277,7 +277,7 @@ export const en = {
         grandButton: 'Grand Refactoring',
         grandConfirm: 'Reset everything and double Commits for good?',
     },
-    /** The story of plan/LORE.md: script lines without the `>` the console adds, commits with their tag. */
+    /** The story of docs/lore.md: script lines without the `>` the console adds, commits with their tag. */
     lore: {
         p1_init: "[ADD] terminal: initial commit. it prints 1. it's a start",
         s1_ok: 'ok.',

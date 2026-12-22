@@ -283,7 +283,7 @@ export const fr: Messages = {
         grandButton: 'Grand Refactoring',
         grandConfirm: 'Tout réinitialiser et doubler les Commits pour de bon ?',
     },
-    /** The story of plan/LORE.md: script lines without the `>` the console adds, commits with their tag. */
+    /** The story of docs/lore.md: script lines without the `>` the console adds, commits with their tag. */
     lore: {
         p1_init: "[ADD] terminal: commit initial. ça affiche 1. c'est un début",
         s1_ok: 'ok.',
