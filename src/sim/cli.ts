@@ -1,25 +1,28 @@
 import { BALANCE } from '../core/data/balance';
+import { ERAS } from '../core/data/eras';
 import { UPGRADES } from '../core/data/upgrades';
 import { currentVersion, formatVersion } from '../core/engine/release';
 import { incomePerSecond } from '../core/formulas';
-import { ERA_IDS, type UpgradeDef, type UpgradeId } from '../core/types';
+import { ERA_IDS, type EraDef, type EraId, type UpgradeDef, type UpgradeId } from '../core/types';
 import { formatDuration, formatMoney, formatNumber } from '../i18n/format';
 import { type AggregateReport, aggregate, eraSpan, type Stats } from './aggregate';
-import { PROFILES, type ProfileName } from './policy';
+import { HUMAN, type Policy, PROFILES, type ProfileName } from './policy';
 import { type SimulationReport, simulate } from './simulate';
 
 /** Seed of the first run; run i of `--runs` plays with seed FIRST_SEED + i. */
 const FIRST_SEED = 42;
 
-const USAGE = `Usage: npm run sim -- [profile|all] [hours] [--runs=<n>] [--eras] [--walls] [--spend=<share>] [--details]
+const USAGE = `Usage: npm run sim -- [profile|all] [hours] [--runs=<n>] [--eras] [--walls] [--spend=<share>] [--human] [--details]
 Profiles: ${Object.keys(PROFILES).join(', ')}
 --eras: time spent in each era, to compare with the targets (Eras 1-2 ~2 min, 3-4 20-30 min, 5 ~1 h, 6-10 1-1.75 h).
 --walls: per era, release unlocked after / release wall / longest stretch without a purchase / all instructions installed after.
 --runs=8: plays each profile 8 times (seeds 42-49) and prints means, the ending's range and how many runs finished.
   One run is only good to about ±30 min: judge a balance target on --runs=8.
 --spend=0.3: overrides the share of Commits the profiles spend.
+--human: the profiles play like people: they read new cards and the story, look away, click and shop unevenly.
 Hours count play time: the weekender's breaks come on top, so its eras and ending are calendar times.
-Tuning: SIM_BALANCE='{"marqueePerLevel":0.3}' SIM_UPGRADES='{"var_mult":{"costMult":1.45}}' npm run sim`;
+Tuning: SIM_BALANCE='{"marqueePerLevel":0.3}' SIM_UPGRADES='{"var_mult":{"costMult":1.45}}'
+  SIM_ERAS='{"4":{"unlockLifetimeCommits":80}}' npm run sim`;
 
 function eraCell(report: SimulationReport, era: (typeof ERA_IDS)[number]): string {
     const at = report.eraReachedAt[era];
@@ -171,6 +174,13 @@ function main(argv: string[]): void {
             Object.assign(UPGRADES[id as UpgradeId], patch);
         }
     }
+    if (process.env.SIM_ERAS) {
+        const overrides = JSON.parse(process.env.SIM_ERAS) as Record<string, Partial<EraDef>>;
+        for (const [id, patch] of Object.entries(overrides)) {
+            Object.assign(ERAS[Number(id) as EraId], patch);
+        }
+    }
+    const human = argv.includes('--human');
     const [selection = 'all', hoursArg = '20'] = argv.filter((arg) => !arg.startsWith('--'));
     const spendArg = argv.find((arg) => arg.startsWith('--spend='));
     const spend = spendArg === undefined ? null : Number(spendArg.slice('--spend='.length));
@@ -205,7 +215,11 @@ function main(argv: string[]): void {
     const walls = [['profile', ...ERA_IDS.map((era) => `era ${era}: unlock / wall / idle / content`)]];
     const reports: [string, SimulationReport][] = [];
     for (const name of names) {
-        const policy = spend === null ? PROFILES[name] : { ...PROFILES[name], commitSpendShare: spend };
+        const policy: Policy = {
+            ...PROFILES[name],
+            ...(spend === null ? {} : { commitSpendShare: spend }),
+            ...(human ? { human: HUMAN } : {}),
+        };
         const runReports = Array.from({ length: runs }, (_run, index) =>
             simulate({ policy, maxSeconds: hours * 3600, stopAtEnding: true, seed: FIRST_SEED + index }),
         );
@@ -221,6 +235,9 @@ function main(argv: string[]): void {
             spans.push([name, ...aggregateSpans(agg)]);
             walls.push([name, ...aggregateWalls(agg)]);
         }
+    }
+    if (human) {
+        console.log('Human play (--human): reading pauses, look-aways, uneven clicks and shop visits.');
     }
     console.log(
         runs === 1

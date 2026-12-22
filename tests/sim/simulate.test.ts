@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROFILES, spendMoney, spendRewrites } from '../../src/sim/policy';
+import { HUMAN, PROFILES, spendMoney, spendRewrites } from '../../src/sim/policy';
 import { simulate } from '../../src/sim/simulate';
 import { makeContext, makeState } from '../helpers';
 
@@ -15,6 +15,16 @@ describe('balance simulator', () => {
         const report = simulate({ policy: PROFILES.active, maxSeconds: 3600, stopAtEra: 2 });
         expect(report.eraReachedAt[2]).toBeDefined();
         expect(report.refactors[0]?.commits).toBeGreaterThanOrEqual(3);
+    });
+
+    it('plays slower like a person with the human traits, and replays the same with the same seed', () => {
+        const human = { ...PROFILES.active, human: HUMAN };
+        const bot = simulate({ policy: PROFILES.active, maxSeconds: 3600, stopAtEra: 2 });
+        const first = simulate({ policy: human, maxSeconds: 3600, stopAtEra: 2 });
+        const again = simulate({ policy: human, maxSeconds: 3600, stopAtEra: 2 });
+        expect(first.eraReachedAt[2]).toBeGreaterThan(bot.eraReachedAt[2] ?? 0);
+        expect(again.eraReachedAt[2]).toBe(first.eraReachedAt[2]);
+        expect(again.final.money).toBe(first.final.money);
     });
 
     it('spends edit(gameData) levels: speed first, two tiers each', () => {

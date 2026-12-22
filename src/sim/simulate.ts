@@ -9,8 +9,16 @@ import { manualRun, tick } from '../core/engine/tick';
 import { currentEra } from '../core/formulas';
 import { createSeededRng } from '../core/rng';
 import { createInitialState } from '../core/state';
-import { type EraId, type GameState, UPGRADE_IDS, type UpgradeId } from '../core/types';
-import { type Policy, savingForGoal, shipGoals, shouldRefactor, spendCommits, spendMoney } from './policy';
+import { type EraId, type GameEvent, type GameState, type Rng, UPGRADE_IDS, type UpgradeId } from '../core/types';
+import {
+    type HumanTraits,
+    type Policy,
+    savingForGoal,
+    shipGoals,
+    shouldRefactor,
+    spendCommits,
+    spendMoney,
+} from './policy';
 
 /** Pacing of one era, to spot walls: long waits with nothing to buy. */
 export interface EraPacing {
@@ -98,6 +106,29 @@ function shop(state: GameState, policy: Policy, ctx: EngineContext, report: Simu
         spendCommits(state, ctx, policy);
         spendMoney(state, ctx);
     }
+}
+
+/** A factor of `1 ± share`, uniform: the unevenness of a human player. */
+function jitter(rng: Rng, share: number): number {
+    return 1 + share * (2 * rng() - 1);
+}
+
+/** Seconds a human player spends reading what this step brought: new cards, a new era, the story. */
+function readingSeconds(events: readonly GameEvent[], human: HumanTraits, firstRefactor: boolean): number {
+    let seconds = 0;
+    for (const event of events) {
+        if (event.type === 'purchase' && !event.auto && event.level === 1 && event.target in UPGRADES) {
+            seconds += human.readInstallSeconds;
+        } else if (event.type === 'released') {
+            const opened = UPGRADE_IDS.filter((id) => UPGRADES[id].era === event.era).length;
+            seconds += human.readEraInstructionSeconds * opened;
+        } else if (event.type === 'lore') {
+            seconds += human.readLoreSeconds;
+        } else if (event.type === 'refactor' && firstRefactor) {
+            seconds += human.readFirstRefactorSeconds;
+        }
+    }
+    return seconds;
 }
 
 /** Follows purchases, Refactorings and release unlocks tick by tick to fill `report.pacing`. */
@@ -208,14 +239,27 @@ export function simulate({
     let clickDebt = 0;
     let nextShopAt = 0;
     const pacing = new PacingTracker(report);
+    const { human } = policy;
+    // Its own stream, so the game's rolls keep their seed whatever the human traits draw.
+    const humanRng = createSeededRng(seed + 1000);
+    /** A human player reads or looks away until then: no clicks, no shop visits. */
+    let busyUntil = 0;
     while (played < maxSeconds) {
         clock += step;
         played += step;
-        const visiting = clock >= nextShopAt;
-        if (!policy.clicksAtVisits) {
-            clickDebt += policy.clicksPerSecond * step;
+        const busy = clock < busyUntil;
+        if (human && !busy && humanRng() < human.lookAwayChance * step) {
+            const [shortest, longest] = human.lookAwaySeconds;
+            busyUntil = clock + shortest + (longest - shortest) * humanRng();
+        }
+        const visiting = !busy && clock >= nextShopAt;
+        const clickRate = policy.clicksPerSecond * (human ? jitter(humanRng, human.clickJitter) : 1);
+        if (busy) {
+            // Away from the keyboard: no clicks.
+        } else if (!policy.clicksAtVisits) {
+            clickDebt += clickRate * step;
         } else if (visiting) {
-            clickDebt += policy.clicksPerSecond * policy.shopEvery;
+            clickDebt += clickRate * policy.shopEvery;
         }
         for (; clickDebt >= 1; clickDebt--) {
             manualRun(state, ctx);
@@ -227,7 +271,7 @@ export function simulate({
         patchDue(state, policy, ctx);
         fixIncidentDue(state, policy, ctx, visiting);
         if (visiting) {
-            nextShopAt = clock + policy.shopEvery;
+            nextShopAt = clock + policy.shopEvery * (human ? jitter(humanRng, human.shopJitter) : 1);
             shipGoals(state, ctx);
             if (!savingForGoal(state)) {
                 shop(state, policy, ctx, report, clock);
@@ -239,6 +283,11 @@ export function simulate({
         report.eraReachedAt[era] ??= clock;
         report.singularityAt ??= state.singularityAt === null ? null : clock;
         pacing.observe(state, clock);
+        if (human) {
+            const firstRefactor =
+                report.refactors.length === 1 && ctx.events.some((event) => event.type === 'refactor');
+            busyUntil = Math.max(busyUntil, clock) + readingSeconds(ctx.events, human, firstRefactor);
+        }
         ctx.events.length = 0;
         if ((stopAtEra !== undefined && era >= stopAtEra) || (stopAtEnding && report.singularityAt !== null)) {
             break;
