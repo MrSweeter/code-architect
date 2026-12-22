@@ -14,6 +14,7 @@ describe('shortcutFor', () => {
         expect(press('g')).toEqual({ type: 'tab', tab: 'git' });
         expect(press('d')).toEqual({ type: 'tab', tab: 'debug' });
         expect(press('X')).toEqual({ type: 'buyUpgrade', id: 'var_x' });
+        expect(press('l')).toEqual({ type: 'buyUpgrade', id: 'while_loop' });
         expect(press('0')).toBeNull();
         expect(press('z')).toBeNull();
     });
@@ -27,7 +28,8 @@ describe('shortcutFor', () => {
 
     it('names the letter of an instruction that keeps one in every era', () => {
         expect(upgradeKey('var_x')).toBe('X');
-        expect(upgradeKey('while_loop')).toBeNull();
+        expect(upgradeKey('while_loop')).toBe('L');
+        expect(upgradeKey('sleep_time')).toBeNull();
     });
 
     it('ignores a held run key so it cannot autoclick', () => {

@@ -148,7 +148,7 @@ export const fr: Messages = {
     },
     script: {
         runHint: 'Cliquer pour lancer',
-        keys: 'Touches : Espace lancer | X let x | 1-4 acheter | P patcher | I G S panneaux',
+        keys: 'Touches : Espace lancer | X let x | L boucle | 1-4 acheter | P patcher | I G S panneaux',
         speedComment: 'SCRIPT PRINCIPAL - {speed} cycles/s | RAM : {ram}',
         qubitsComment: '+{count} qubits/s',
         packagesComment: '{count} paquets',

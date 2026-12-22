@@ -43,12 +43,12 @@ export interface UpgradeRow {
     notFound: boolean;
 }
 
-/** The instructions of one era in the shop, or the unlimited ones pinned above every era. */
+/** The instructions of one era in the shop, or those pinned above every era: unlimited, or lettered and not bought. */
 export interface ShopGroup {
     /** `null` for the pinned group, which belongs to no era. */
     era: EraId | null;
     rows: UpgradeRow[];
-    /** The unlimited instructions on top, the era being played, the locked teaser of the next one, or an earlier era. */
+    /** The pinned instructions on top, the era being played, the locked teaser of the next one, or an earlier era. */
     kind: 'always' | 'current' | 'next' | 'past';
     /** Every instruction of the era is maxed; never true for the pinned group, which has no cap. */
     completed: boolean;
@@ -197,8 +197,10 @@ export function skillRows(state: GameState, fmt: Formatter): SkillRow[] {
 
 /**
  * The shop by era: the unlimited instructions (`let x`) pinned on top, as they matter in every era and
- * would keep their era from ever completing; then the era being played, the next era's teaser, and
- * earlier eras from the newest. An earlier era stays open until completed, so unfinished instructions
+ * would keep their era from ever completing. A one-shot with a letter key (`while (true)`, see
+ * `UPGRADE_KEYS`) is pinned only until bought, then goes back to its era: on top it would be dead space
+ * for the rest of the run, but a Refactoring resets it and locks its children, so it comes back then.
+ * Then the era being played, the next era's teaser, and earlier eras from the newest. An earlier era stays open until completed, so unfinished instructions
  * are not forgotten; the player's own choice wins. With 42 instructions a flat list buried the new ones.
  */
 export function shopGroups(
@@ -212,7 +214,7 @@ export function shopGroups(
     const always: UpgradeRow[] = [];
     const byEra = new Map<EraId, UpgradeRow[]>();
     for (const row of upgradeRows(state, fmt, language, amount)) {
-        if (UPGRADES[row.id].maxLevel === null) {
+        if (UPGRADES[row.id].maxLevel === null || (upgradeKey(row.id) !== null && row.status !== 'maxed')) {
             always.push(row);
         } else {
             byEra.set(row.era, [...(byEra.get(row.era) ?? []), row]);
