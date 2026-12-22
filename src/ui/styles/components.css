@@ -818,19 +818,12 @@
     font-size: 0.85em;
 }
 
-select,
-.save-text {
+select {
     width: 100%;
     padding: 6px 8px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface-2);
-}
-
-.save-text {
-    resize: vertical;
-    font-family: var(--font-code);
-    font-size: 0.8em;
 }
 
 .stats {

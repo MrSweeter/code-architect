@@ -11,7 +11,7 @@ import { applyRewrite } from '../core/engine/rewrite';
 import { manualRun, tick, tickLive } from '../core/engine/tick';
 import { currentEra } from '../core/formulas';
 import { defaultRng } from '../core/rng';
-import { deserializeState, exportSave, importSave, SaveError, serializeState } from '../core/save/save';
+import { deserializeState, importSave, SaveError, serializeState } from '../core/save/save';
 import { createInitialState } from '../core/state';
 import {
     BUY_AMOUNTS,
@@ -33,6 +33,7 @@ import { createFormatter, type Formatter } from './lib/formatter';
 import type { Celebration } from './lib/goal';
 import { activeHint, type StuckSince, updateStuck } from './lib/hints';
 import { type LogDraft, type LogEntry, languagesUnlockedLog, logForEvent } from './lib/log';
+import { type SaveDownload, saveDownload } from './lib/save-file';
 import { type EraFolds, type ShopGroup, shopGroups, shortcutRows } from './lib/shop';
 import type { ShortcutAction, ShortcutTab } from './lib/shortcuts';
 import type { SoundCue, SoundPlayer } from './sound';
@@ -406,8 +407,9 @@ export class GameController {
         this.#storage.setItem(STORAGE_KEYS.save, serializeState($state.snapshot(this.state)));
     }
 
-    exportSave(): string {
-        return exportSave($state.snapshot(this.state));
+    /** The save as a file to download, dated by the game clock. */
+    exportSave(): SaveDownload {
+        return saveDownload($state.snapshot(this.state), __APP_RELEASE__, new Date(this.#now()));
     }
 
     importSave(text: string): boolean {

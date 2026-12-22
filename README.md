@@ -66,7 +66,7 @@ src/
     engine/      State changes: tick, purchases, anomalies, criticals, refactoring, releases and Singularity,
                  offline progress, AI optimizer.
                  They mutate the state and report what happened through `ctx.emit(event)`.
-    save/        Versioned JSON save with migrations, repair of damaged values, export text.
+    save/        Versioned JSON save, repair of damaged values, the exported save file.
   i18n/          English (reference) and French catalogs, typed keys, locale-aware number formats.
   ui/
     game.svelte.ts   GameController: Svelte 5 runes state, game loop, autosave, console log, juice.
@@ -128,11 +128,14 @@ be read is kept under `code-architect/save-broken` and a new game starts. Settin
 design, code language, buy amount) have their own keys and are not part of the save. All keys are
 `code-architect/…` and listed in `src/ui/storage.ts`.
 
-Saves are versioned (`SAVE_VERSION` in `src/core/state.ts`, now 6). A change of the state format bumps it and
-adds a migration in `src/core/save/save.ts` (4 to 5 added the story and the hints, 5 to 6 the new Era 1
-instructions). Saves of the four-era game
-(v1 to v3, below `OLDEST_SUPPORTED_SAVE`) cannot be migrated: they are kept as the broken save and a new game
-starts. Settings offer an export text (`ADC1:` + base64 JSON) and its import.
+Loading rebuilds a fresh state and copies in every known field it can check: a field or id the save lacks starts at
+its fresh-game value. `SAVE_VERSION` (`src/core/state.ts`) stays 1 until the first release, and saves are not
+migrated: a save of another version is kept as the broken save and a new game starts. Migrations start with the
+first release, for a renamed, removed or redefined saved field.
+
+Settings download the save as a readable `.json` file and import it back. The file says what it is
+(`format: "code-architect-save"`, `formatVersion`), which release wrote it and when (`release`, from `package.json`
+through Vite's `define`, and `exportedAt`), and holds the state under `state`. Import takes only such a file.
 
 ## Balance
 
@@ -227,7 +230,7 @@ One-time setup on GitHub:
 5. Optional: create a `balance` label, which the balance feedback issue form applies.
 
 PRs get a template (`[TAG] scope: header`, why, checklist), and issues have two forms: bug report and balance
-feedback. Both forms ask for the `ADC1:` save export.
+feedback. Both forms ask for the save file, which also tells the release the player was on.
 
 ## Docs
 

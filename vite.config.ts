@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import type { Plugin } from 'vite';
@@ -39,8 +40,12 @@ const ARTBOARDS = {
     'artboard-desk': 'artboards/desk.html',
 };
 
+/** The game release, written into exported save files (`src/ui/release.d.ts`). */
+const RELEASE: string = JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8')).version;
+
 export default defineConfig(({ mode }) => ({
     plugins: [svelte(), debugPanel()],
+    define: { __APP_RELEASE__: JSON.stringify(RELEASE) },
     base: './',
     build: {
         rollupOptions: {

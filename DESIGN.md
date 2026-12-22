@@ -81,8 +81,8 @@ What each area holds, from `GameScreen.svelte`. Every design keeps all of it; on
     is pending), the buy amount, then the instructions ([Shop](#shop)).
   - **Git:** the Refactoring card, the goal card, the Grand Refactoring after the ending, the skills with the
     Commits left, and the git log.
-  - **Settings:** language, design, code language (Auto follows the era), sound, key hints, hints, save export and
-    import, stats, reset, and "Trigger an incident" to practise the fix.
+  - **Settings:** language, design, code language (Auto follows the era), sound, key hints, hints, save download
+    and import (a `.json` file), stats, reset, and "Trigger an incident" to practise the fix.
   - **Debug** (debug builds only): the debug panel, opened by its toggle next to the title.
 - **Celebration** (`CelebrationScreen.svelte`): a modal on each release and on the ending. The command that was run,
   a title and text, a quote from the story, the run's stats, and one button to go on. The ending adds the Grand

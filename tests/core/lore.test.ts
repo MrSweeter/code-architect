@@ -70,20 +70,6 @@ describe('lore', () => {
 });
 
 describe('lore in saves', () => {
-    it('backfills what a save from before the story already earned, silently', () => {
-        const restored = deserializeState(
-            JSON.stringify({ version: 4, era: 6, refactorCount: 40, lifetimeCommits: 2000, stats: { manualRuns: 5 } }),
-            NOW,
-        );
-        expect(restored.version).toBe(6);
-        expect(restored.lore.slice(0, 3)).toEqual(['p1_init', 's1_ok', 'p1_faster']);
-        expect(restored.lore).toContain('p5_green');
-        expect(restored.lore).toContain('s6_machines');
-        expect(restored.lore).not.toContain('s6_spike');
-        expect(restored.lore).not.toContain('p_reveal');
-        expect(restored.hintsShown).toEqual([]);
-    });
-
     it('keeps the saved order and drops unknown or repeated ids', () => {
         const state = makeState();
         const saved = JSON.parse(serializeState(state));

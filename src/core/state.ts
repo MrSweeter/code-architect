@@ -9,7 +9,11 @@ import {
     type UpgradeId,
 } from './types';
 
-export const SAVE_VERSION = 6;
+/**
+ * Shape of the saved state. Stays 1 until the first release: before it, saves are not migrated and a save of
+ * another version starts a new game.
+ */
+export const SAVE_VERSION = 1;
 
 export function initialUpgradeLevels(): Record<UpgradeId, number> {
     const levels = {} as Record<UpgradeId, number>;

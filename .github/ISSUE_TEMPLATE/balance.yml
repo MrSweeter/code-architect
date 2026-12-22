@@ -48,5 +48,4 @@ body:
     id: save
     attributes:
       label: Save
-      description: Settings → Export save, then paste the `ADC1:` text, if you can.
-      render: text
+      description: Settings → Download save, then drag the `.json` file here, if you can.

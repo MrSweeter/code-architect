@@ -11,7 +11,8 @@ When reviewing a pull request, check first:
 - A new instruction, a changed `requires` or era data updates GAME.md (Instruction tree, Eras) and the era file in
   `docs/eras/`.
 - Player text has its key in both `src/i18n/messages/en.ts` and `fr.ts`, with the same placeholders.
-- A change of the saved state bumps `SAVE_VERSION` and adds a migration and its test.
+- A new state field goes in the `everyFieldSet` fixture of `tests/core/save.test.ts`. Until the first release,
+  `SAVE_VERSION` stays 1 and saves are not migrated.
 - UI changes use tokens, keep the `data-upgrade` / `data-skill` / `data-rewrite` attributes, and were checked in the
   three designs (Classic, Dashboard, Desk).
 - Nothing from `src/ui/debug/` reaches the shipped build except through `virtual:debug-panel`.
