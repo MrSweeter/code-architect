@@ -106,12 +106,17 @@ function levelLabel(fmt: Formatter, level: number, max: number | null): string {
     return max === null ? fmt.t('shop.level', { level }) : fmt.t('shop.levelMax', { level, max });
 }
 
-function statusLabel(fmt: Formatter, status: RowStatus, id: UpgradeId): string {
+function statusLabel(fmt: Formatter, status: RowStatus, id: UpgradeId, language: CodeLanguageId): string {
+    const parent = UPGRADES[id].requires;
     switch (status) {
         case 'maxed':
             return fmt.t('shop.maxed');
         case 'locked':
             return fmt.t('shop.locked', { era: UPGRADES[id].era });
+        case 'requires':
+            return parent
+                ? fmt.t('shop.requires', { name: signatureLine(parent, CODE_LANGUAGES[language], fmt.locale) })
+                : '';
         case 'ram':
             return fmt.t('shop.needRam', { ram: UPGRADES[id].ramCost });
         default:
@@ -164,7 +169,7 @@ export function upgradeRows(
             costLabel: costLabel(fmt, def.currency, cost),
             ramLabel: fmt.t('shop.ramCost', { ram: def.ramCost }),
             status,
-            statusLabel: statusLabel(fmt, status, id),
+            statusLabel: statusLabel(fmt, status, id, language),
             notFound: disabledUpgrade(state) === id,
         });
     }

@@ -35,6 +35,10 @@ export function upgradeBlocker(state: GameState, id: UpgradeId, count = 1): Purc
     if (isUpgradeMaxed(state, id)) {
         return 'maxed';
     }
+    // The bought level, not `level()`: a 404 or a critical on the parent never locks the shop.
+    if (def.requires !== undefined && state.upgrades[def.requires] === 0) {
+        return 'requires';
+    }
     if (state.upgrades[id] === 0 && def.ramCost > ramFree(state)) {
         return 'ram';
     }

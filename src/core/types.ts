@@ -232,6 +232,11 @@ export interface UpgradeDef {
     maxLevel: number | null;
     currency: Currency;
     initialLevel: number;
+    /**
+     * Instruction without which this one has no effect (`sleep()` needs `while (true)`): it cannot be bought
+     * until the parent is installed. GAME.md "Instruction tree" draws them all.
+     */
+    requires?: UpgradeId;
 }
 
 export interface SkillDef {
@@ -404,7 +409,8 @@ export type GameEvent =
 
 export type Rng = () => number;
 
-export type PurchaseFailure = 'locked' | 'maxed' | 'ram' | 'funds';
+/** `requires`: the instruction's parent (`UpgradeDef.requires`) is not installed yet. */
+export type PurchaseFailure = 'locked' | 'maxed' | 'requires' | 'ram' | 'funds';
 /** How many levels one click on an instruction buys; `max` is as many as the player can afford. */
 export type BuyAmount = 1 | 10 | 100 | 'max';
 export const BUY_AMOUNTS: readonly BuyAmount[] = [1, 10, 100, 'max'];

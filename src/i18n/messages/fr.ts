@@ -128,6 +128,7 @@ export const fr: Messages = {
         maxed: 'Max',
         needRam: 'Requiert {ram} RAM',
         locked: 'Ère {era}',
+        requires: 'Requiert {name}',
         free: 'Gratuit',
         ramCost: '{ram} RAM',
         qubits: '{value} Qubits',
