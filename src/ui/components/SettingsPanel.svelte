@@ -25,36 +25,30 @@
         game.codeLanguage === 'auto' || game.language !== game.codeLanguage ? 'auto' : game.codeLanguage,
     );
 
-    let exported = $state('');
-    let importText = $state('');
     let notice = $state('');
     let confirmingReset = $state(false);
+    let fileInput: HTMLInputElement | undefined = $state();
 
-    function showExport() {
-        exported = game.exportSave();
+    function download() {
+        const file = game.exportSave();
+        const url = URL.createObjectURL(new Blob([file.text], { type: file.mime }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = file.name;
+        link.click();
+        URL.revokeObjectURL(url);
     }
 
-    async function copyExport() {
-        try {
-            await navigator.clipboard.writeText(exported);
-            notice = fmt.t('settings.copied');
-        } catch (error) {
-            // Clipboard can be refused (permissions, insecure context): the text stays selectable.
-            console.warn('[code-architect] Clipboard unavailable.', error);
+    async function importFile(event: Event & { currentTarget: HTMLInputElement }) {
+        const input = event.currentTarget;
+        const file = input.files?.[0];
+        // Cleared, so picking the same file again still fires `change`.
+        input.value = '';
+        if (!file) {
+            return;
         }
-    }
-
-    function runImport() {
-        const imported = game.importSave(importText);
+        const imported = game.importSave(await file.text());
         notice = fmt.t(imported ? 'settings.importDone' : 'settings.importError');
-        if (imported) {
-            importText = '';
-        }
-    }
-
-    function save() {
-        game.save();
-        notice = fmt.t('settings.saved');
     }
 
     function reset() {
@@ -120,20 +114,10 @@
             <p class="card-hint notice" role="status">{notice}</p>
         {/if}
         <div class="button-row">
-            <Button onclick={save}>{fmt.t('settings.save')}</Button>
-            <Button onclick={showExport}>{fmt.t('settings.export')}</Button>
+            <Button onclick={download}>{fmt.t('settings.export')}</Button>
+            <Button onclick={() => fileInput?.click()}>{fmt.t('settings.importFile')}</Button>
         </div>
-        {#if exported}
-            <p class="card-hint">{fmt.t('settings.exportHint')}</p>
-            <textarea class="save-text" readonly rows="3" value={exported}></textarea>
-            <Button variant="ghost" onclick={copyExport}>{fmt.t('settings.copy')}</Button>
-        {/if}
-        <label class="field">
-            <span class="field-label">{fmt.t('settings.import')}</span>
-            <textarea class="save-text" rows="3" placeholder={fmt.t('settings.importPlaceholder')} bind:value={importText}
-            ></textarea>
-        </label>
-        <Button disabled={!importText.trim()} onclick={runImport}>{fmt.t('settings.import')}</Button>
+        <input bind:this={fileInput} type="file" accept=".json,application/json" hidden onchange={importFile} />
     </section>
 
     <section class="card">

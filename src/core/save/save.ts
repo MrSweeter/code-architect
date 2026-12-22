@@ -1,6 +1,5 @@
 import { CRITICALS } from '../data/criticals';
 import { MAX_REWRITE_TIER } from '../data/rewrites';
-import { dueLore } from '../engine/lore';
 import { createInitialState, SAVE_VERSION } from '../state';
 import {
     type ActiveCritical,
@@ -19,49 +18,25 @@ export class SaveError extends Error {
     override name = 'SaveError';
 }
 
-type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
+/** The top-level numbers of the state that only need to be finite and not negative; the other three have their own checks. */
+type RestoredNumber = Exclude<
+    { [K in keyof GameState]-?: GameState[K] extends number ? K : never }[keyof GameState],
+    'version' | 'era' | 'criticalEra'
+>;
+const CHECKED_APART: readonly (keyof GameState)[] = ['version', 'era', 'criticalEra'];
 
 /**
- * Saves of the 4-era game (v1 to v3) are not migrated: eras, costs and the ending all moved, and the
- * game is not released yet, so they start a new game. The player's storage keeps
- * them aside as a broken save.
+ * The plain numbers of a fresh state, so a new field is restored without being listed here.
+ * `tests/core/save.test.ts` checks that every field survives a reload.
  */
-export const OLDEST_SUPPORTED_SAVE = 4;
-
-/**
- * Index n migrates a save of version n to version n + 1.
- * 4 -> 5: the story and the hints. `lore` stays missing, so `normalizeState` backfills the beats the
- * save already earned.
- * 5 -> 6: Era 1 gains printf(x), #define K and fork(). Nothing to move: `normalizeState` starts the
- * upgrades a save lacks at their initial level.
- */
-const MIGRATIONS: Record<number, Migration> = {
-    4: (raw) => ({ ...raw, version: 5, hintsShown: [] }),
-    5: (raw) => ({ ...raw, version: 6 }),
-};
+function restoredNumbers(state: GameState): RestoredNumber[] {
+    return (Object.keys(state) as (keyof GameState)[]).filter(
+        (key): key is RestoredNumber => typeof state[key] === 'number' && !CHECKED_APART.includes(key),
+    );
+}
 
 function finiteOr(value: unknown, fallback: number): number {
     return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
-}
-
-function migrate(raw: Record<string, unknown>): Record<string, unknown> {
-    let current = raw;
-    let version = finiteOr(current.version, 1);
-    if (version > SAVE_VERSION) {
-        throw new SaveError(`Save version ${version} is newer than this game (${SAVE_VERSION}).`);
-    }
-    if (version < OLDEST_SUPPORTED_SAVE) {
-        throw new SaveError(`Save version ${version} comes from the 4-era game and cannot be loaded.`);
-    }
-    while (version < SAVE_VERSION) {
-        const migration = MIGRATIONS[version];
-        if (!migration) {
-            throw new SaveError(`No migration from save version ${version}.`);
-        }
-        current = migration(current);
-        version += 1;
-    }
-    return current;
 }
 
 /**
@@ -72,34 +47,13 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState {
     if (typeof raw !== 'object' || raw === null) {
         throw new SaveError('Save is not an object.');
     }
-    const data = migrate(raw as Record<string, unknown>);
+    const data = raw as Record<string, unknown>;
+    // Not migrated before the first release: a save of another shape starts a new game.
+    if (data.version !== SAVE_VERSION) {
+        throw new SaveError(`Save version ${String(data.version)} is not this game's (${SAVE_VERSION}).`);
+    }
     const state = createInitialState(now);
-    const numericKeys = [
-        'money',
-        'runMoneyEarned',
-        'lifetimeMoneyEarned',
-        'commits',
-        'commitProgress',
-        'lifetimeCommits',
-        'refactorCount',
-        'eraRefactors',
-        'runPatches',
-        'qubits',
-        'visitors',
-        'stars',
-        'time',
-        'cycleProgress',
-        'aiTimer',
-        'replicateTimer',
-        'lastPurchaseAt',
-        'lastActionAt',
-        'paradoxesPatched',
-        'ngPlus',
-        'nextAnomalyUid',
-        'offlineIncomePerSec',
-        'lastSavedAt',
-    ] as const;
-    for (const key of numericKeys) {
+    for (const key of restoredNumbers(state)) {
         state[key] = Math.max(0, finiteOr(data[key], state[key]));
     }
     const upgrades = (data.upgrades ?? {}) as Record<string, unknown>;
@@ -129,12 +83,8 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState {
     state.criticalEra = (ERA_IDS as readonly number[]).includes(criticalEra) ? (criticalEra as EraId) : 0;
     state.critical = normalizeCritical(data.critical, state.time);
     state.hintsShown = knownIds(data.hintsShown, HINT_IDS);
-    if (Array.isArray(data.lore)) {
-        state.lore = knownIds(data.lore, LORE_IDS);
-    } else {
-        // A save from before the story: the beats it already earned, silently, so its git log is not empty.
-        state.lore = [...state.lore, ...dueLore(state)];
-    }
+    // A save without its story keeps a fresh game's: the git log is never empty.
+    state.lore = Array.isArray(data.lore) ? knownIds(data.lore, LORE_IDS) : state.lore;
     // Live anomalies and buffs are short-lived and tied to the run clock: they are not restored.
     // A critical anomaly is: reloading the page must not skip its incident fix.
     return state;
@@ -181,29 +131,48 @@ export function deserializeState(json: string, now = Date.now()): GameState {
     return normalizeState(raw, now);
 }
 
-const EXPORT_PREFIX = 'ADC1:';
+/** What marks an exported file as a save of this game. */
+export const SAVE_FILE_FORMAT = 'code-architect-save';
+/** Version of the file around the save; the save inside has its own, `SAVE_VERSION`. */
+export const SAVE_FILE_VERSION = 1;
 
-/** Text a player can copy and paste: a prefixed base64 of the JSON save. */
-export function exportSave(state: GameState): string {
-    const bytes = new TextEncoder().encode(serializeState(state));
-    let binary = '';
-    for (const byte of bytes) {
-        binary += String.fromCharCode(byte);
-    }
-    return EXPORT_PREFIX + btoa(binary);
+/** The exported save file: the state, and what a bug report needs to know about it. */
+export interface SaveFile {
+    format: typeof SAVE_FILE_FORMAT;
+    formatVersion: number;
+    /** The game release that wrote it (`package.json` version). */
+    release: string;
+    /** ISO date of the export. */
+    exportedAt: string;
+    state: GameState;
 }
 
+/** The save file to download, as readable JSON. */
+export function exportSave(state: GameState, release: string, exportedAt: Date): string {
+    const file: SaveFile = {
+        format: SAVE_FILE_FORMAT,
+        formatVersion: SAVE_FILE_VERSION,
+        release,
+        exportedAt: exportedAt.toISOString(),
+        state,
+    };
+    return JSON.stringify(file, null, 2);
+}
+
+/** Loads an exported save file; anything else, a bare state included, is refused. */
 export function importSave(text: string, now = Date.now()): GameState {
-    const trimmed = text.trim();
-    if (!trimmed.startsWith(EXPORT_PREFIX)) {
-        throw new SaveError('Unknown save format.');
-    }
-    let binary: string;
+    let file: unknown;
     try {
-        binary = atob(trimmed.slice(EXPORT_PREFIX.length));
+        file = JSON.parse(text);
     } catch {
-        throw new SaveError('Save text is damaged.');
+        throw new SaveError('Save file is not valid JSON.');
     }
-    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-    return deserializeState(new TextDecoder().decode(bytes), now);
+    if (typeof file !== 'object' || file === null || (file as Partial<SaveFile>).format !== SAVE_FILE_FORMAT) {
+        throw new SaveError('Not a Code Architect save file.');
+    }
+    const formatVersion = finiteOr((file as Partial<SaveFile>).formatVersion, 0);
+    if (formatVersion > SAVE_FILE_VERSION) {
+        throw new SaveError(`Save file format ${formatVersion} is newer than this game (${SAVE_FILE_VERSION}).`);
+    }
+    return normalizeState((file as Partial<SaveFile>).state, now);
 }

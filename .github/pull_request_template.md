@@ -46,6 +46,7 @@ Touches:
 - [ ] **Rules:** covered by a test in `tests/core`; GAME.md and `docs/eras/` match `src/core/data/`
 - [ ] **Balance:** `npm run sim -- all 20 --runs=8 --eras` before and after; GAME.md "Pacing" updated (CI posts
       the report here)
-- [ ] **Save format:** `SAVE_VERSION` bumped, migration in `src/core/save/save.ts`, test in `tests/core/save.test.ts`
+- [ ] **Save format:** a new field is in the `everyFieldSet` fixture of `tests/core/save.test.ts` (no `SAVE_VERSION`
+      bump or migration before the first release)
 - [ ] **Text:** keys in both `en.ts` and `fr.ts`, same placeholders
 - [ ] **UI:** `npm run play:smoke` passes; checked in the three designs, the eras touched, and below 860 px

@@ -211,5 +211,5 @@ that touch `src/core/` or `src/sim/`.
 | A number (cost, effect, threshold) | `src/core/data/` | Update the tests that pin it, then run the simulator and update [Pacing](#pacing). |
 | A derived value | `src/core/formulas.ts`, pure function of the state | `tests/core/formulas.test.ts` |
 | A state change | `src/core/engine/`, reporting through `ctx.emit(event)` | The matching `tests/core/*.test.ts` |
-| A new state field | `src/core/state.ts` + migration in `src/core/save/save.ts` | `tests/core/save.test.ts` |
+| A state field | `src/core/state.ts` (no migration before the first release: loading fills it in) | The `everyFieldSet` fixture of `tests/core/save.test.ts` |
 | An instruction, its `requires` or era data | `src/core/data/`, then the tree above and the era file in `docs/eras/` | `tests/core/purchase.test.ts`, `tests/docs/docs.test.ts` |

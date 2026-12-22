@@ -1,31 +1,107 @@
 import { describe, expect, it } from 'vitest';
-import { deserializeState, exportSave, importSave, SaveError, serializeState } from '../../src/core/save/save';
+import {
+    deserializeState,
+    exportSave,
+    importSave,
+    SAVE_FILE_FORMAT,
+    SAVE_FILE_VERSION,
+    SaveError,
+    serializeState,
+} from '../../src/core/save/save';
+import { createInitialState, SAVE_VERSION } from '../../src/core/state';
+import type { GameState } from '../../src/core/types';
 import { makeState, NOW } from '../helpers';
 
+/** Fields a reload leaves at a fresh game's value on purpose. */
+const NOT_RESTORED: readonly (keyof GameState)[] = ['version', 'anomalies', 'buffs'];
+
+/**
+ * A save where every field differs from a fresh game. Typed in full, so a new `GameState` field must
+ * be added here, and the tests below then check that a reload keeps it.
+ */
+function everyFieldSet(): GameState {
+    const fresh = createInitialState(NOW);
+    return {
+        version: SAVE_VERSION,
+        money: 1234.5,
+        runMoneyEarned: 2000,
+        lifetimeMoneyEarned: 9000,
+        commits: 7,
+        commitProgress: 0.5,
+        lifetimeCommits: 12,
+        refactorCount: 3,
+        eraRefactors: 2,
+        runPatches: 4,
+        qubits: 5,
+        visitors: 420,
+        stars: 12,
+        upgrades: { ...fresh.upgrades, var_x: 12, while_loop: 1 },
+        skills: { ...fresh.skills, jit_compiler: 3 },
+        time: 600,
+        cycleProgress: 0.25,
+        aiTimer: 1.5,
+        replicateTimer: 2.5,
+        lastPurchaseAt: 590,
+        rewrites: { ...fresh.rewrites, base_delay: 2, crit_base: 1 },
+        paradoxesPatched: 2,
+        ngPlus: 1,
+        anomalies: [],
+        nextAnomalyUid: 9,
+        critical: { kind: 'segfault', number: 2, spawnedAt: 580, step: 1, incomeBefore: 40 },
+        criticalEra: 1,
+        lastActionAt: 595,
+        buffs: [],
+        session: { earned: 300, seconds: 120 },
+        offlineIncomePerSec: 3,
+        lastSavedAt: NOW - 1000,
+        stats: { manualRuns: 50, crits: 6, quantumHits: 1, anomaliesPatched: 8, playSeconds: 3600, incidents: 2 },
+        era: 3,
+        singularityAt: 8520,
+        lore: ['p1_init', 's1_ok'],
+        hintsShown: ['start', 'anomaly'],
+    };
+}
+
 describe('save', () => {
-    it('round-trips a state through JSON', () => {
-        const state = makeState({
-            upgrades: { var_x: 12 },
-            skills: { jit_compiler: 3 },
-            patch: {
-                money: 1234.5,
-                commits: 7,
-                era: 3,
-                lifetimeCommits: 12,
-                singularityAt: 8520,
-                visitors: 420,
-                stars: 12,
-                ngPlus: 1,
-            },
-        });
-        expect(deserializeState(serializeState(state), NOW)).toEqual(state);
+    it('sets every field in the fixture of the next test', () => {
+        const fresh = createInitialState(NOW);
+        const fixture = everyFieldSet();
+        for (const key of Object.keys(fresh) as (keyof GameState)[]) {
+            if (!NOT_RESTORED.includes(key)) {
+                expect(fixture[key], key).not.toEqual(fresh[key]);
+            }
+        }
     });
 
-    it('round-trips through the export text', () => {
-        const state = makeState({ patch: { money: 42, lifetimeCommits: 150 } });
-        const text = exportSave(state);
-        expect(text.startsWith('ADC1:')).toBe(true);
-        expect(importSave(`  ${text}\n`, NOW)).toEqual(state);
+    it('keeps every field through a reload', () => {
+        const fixture = everyFieldSet();
+        expect(deserializeState(serializeState(fixture), NOW)).toEqual(fixture);
+    });
+
+    it('round-trips through the save file', () => {
+        const state = everyFieldSet();
+        expect(importSave(exportSave(state, '0.1.0', new Date(NOW)), NOW)).toEqual(state);
+    });
+
+    it('says in the save file what it is, which release wrote it and when', () => {
+        const file = JSON.parse(exportSave(makeState(), '0.1.0', new Date(NOW)));
+        expect(file).toMatchObject({
+            format: SAVE_FILE_FORMAT,
+            formatVersion: SAVE_FILE_VERSION,
+            release: '0.1.0',
+            exportedAt: new Date(NOW).toISOString(),
+            state: { version: SAVE_VERSION },
+        });
+    });
+
+    it('imports only a save file of this game', () => {
+        const file = (patch: object) =>
+            JSON.stringify({ ...JSON.parse(exportSave(makeState(), '0.1.0', new Date(NOW))), ...patch });
+        expect(() => importSave('{oops', NOW)).toThrow(SaveError);
+        expect(() => importSave(serializeState(makeState()), NOW)).toThrow(SaveError);
+        expect(() => importSave(file({ format: 'other-game' }), NOW)).toThrow(SaveError);
+        expect(() => importSave(file({ formatVersion: SAVE_FILE_VERSION + 1 }), NOW)).toThrow(SaveError);
+        expect(() => importSave(file({ state: 42 }), NOW)).toThrow(SaveError);
     });
 
     it('drops live anomalies and buffs', () => {
@@ -47,7 +123,7 @@ describe('save', () => {
     it('repairs damaged values instead of crashing', () => {
         const restored = deserializeState(
             JSON.stringify({
-                version: 4,
+                version: SAVE_VERSION,
                 money: 'lots',
                 commits: -5,
                 upgrades: { var_x: 3.7, unknown: 9 },
@@ -65,22 +141,26 @@ describe('save', () => {
         expect('extra' in restored).toBe(false);
     });
 
-    it.each([1, 2, 3])('refuses a save of the 4-era game (version %i): it starts a new game', (version) => {
+    it.each([0, 2, 99, undefined])('refuses a save of another version (%s): it is not migrated', (version) => {
         expect(() => deserializeState(JSON.stringify({ version, era: 2, lifetimeCommits: 150 }), NOW)).toThrow(
             SaveError,
         );
     });
 
-    it('starts missing fields of a save at zero', () => {
-        const restored = deserializeState(JSON.stringify({ version: 4, era: 1 }), NOW);
-        expect(restored).toMatchObject({ visitors: 0, stars: 0, paradoxesPatched: 0, ngPlus: 0 });
+    it("starts a save's missing fields and ids at a fresh game's value", () => {
+        const restored = deserializeState(
+            JSON.stringify({ version: SAVE_VERSION, era: 2, upgrades: { var_x: 12, while_loop: 1 } }),
+            NOW,
+        );
+        expect(restored).toMatchObject({ visitors: 0, stars: 0, paradoxesPatched: 0, ngPlus: 0, lore: ['p1_init'] });
+        expect(restored.upgrades).toMatchObject({ var_x: 12, while_loop: 1, printf_x: 0, fork_proc: 0 });
         expect(Object.values(restored.rewrites)).toEqual([0, 0, 0, 0, 0]);
     });
 
     it('repairs damaged rewrite tiers and New Game+ counts', () => {
         const restored = deserializeState(
             JSON.stringify({
-                version: 4,
+                version: SAVE_VERSION,
                 rewrites: { base_delay: 7, crit_base: -1, milestone_every: 1.6 },
                 ngPlus: 2.5,
             }),
@@ -91,23 +171,15 @@ describe('save', () => {
     });
 
     it('repairs damaged version counters', () => {
-        const restored = deserializeState(JSON.stringify({ version: 4, eraRefactors: 'x', runPatches: -2 }), NOW);
+        const restored = deserializeState(
+            JSON.stringify({ version: SAVE_VERSION, eraRefactors: 'x', runPatches: -2 }),
+            NOW,
+        );
         expect(restored).toMatchObject({ eraRefactors: 0, runPatches: 0 });
     });
 
-    it('loads a version 5 save without the new Era 1 instructions', () => {
-        const restored = deserializeState(
-            JSON.stringify({ version: 5, era: 2, upgrades: { var_x: 12, while_loop: 1, sleep_time: 4 } }),
-            NOW,
-        );
-        expect(restored.upgrades).toMatchObject({ var_x: 12, printf_x: 0, define_k: 0, fork_proc: 0 });
-    });
-
-    it('rejects garbage and saves from a newer game', () => {
+    it('rejects garbage', () => {
         expect(() => deserializeState('{oops', NOW)).toThrow(SaveError);
         expect(() => deserializeState('42', NOW)).toThrow(SaveError);
-        expect(() => deserializeState(JSON.stringify({ version: 99 }), NOW)).toThrow(SaveError);
-        expect(() => importSave('hello', NOW)).toThrow(SaveError);
-        expect(() => importSave('ADC1:%%%', NOW)).toThrow(SaveError);
     });
 });

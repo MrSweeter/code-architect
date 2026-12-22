@@ -47,7 +47,8 @@ describe('GameController', () => {
     it('imports an exported save and refuses garbage', () => {
         const game = new GameController(options());
         expect(game.importSave('nope')).toBe(false);
-        expect(game.importSave(exportSave(makeState({ patch: { money: 77 } })))).toBe(true);
+        expect(game.importSave(game.exportSave().text)).toBe(true);
+        expect(game.importSave(exportSave(makeState({ patch: { money: 77 } }), '0.1.0', new Date(NOW)))).toBe(true);
         expect(game.state.money).toBe(77);
     });
 

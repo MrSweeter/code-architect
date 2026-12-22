@@ -55,5 +55,4 @@ body:
     id: save
     attributes:
       label: Save
-      description: Settings → Export save, then paste the `ADC1:` text, so we can load your exact game.
-      render: text
+      description: Settings → Download save, then drag the `.json` file here, so we can load your exact game.

@@ -40,8 +40,9 @@ Node 24 (`.nvmrc`). Run from the repo root.
   tests and the simulator replay with a seed.
 - **No hard-coded player text.** Add the key to `src/i18n/messages/en.ts`, then `fr.ts`, with the same `{placeholder}`
   names. Only the debug panel (`src/ui/debug/`) may hard-code English.
-- **A change of the state format** bumps `SAVE_VERSION` (`src/core/state.ts`) and adds a migration in
-  `src/core/save/save.ts`, with a test in `tests/core/save.test.ts`.
+- **A new state field goes in the `everyFieldSet` fixture** of `tests/core/save.test.ts`, which fails until it is
+  there. Loading fills a missing field or id from `createInitialState`. Until the first release, `SAVE_VERSION`
+  stays 1 and saves are not migrated: don't bump it or add a migration.
 - **Debug code stays out of the shipped build.** It sits behind `DEBUG_ENABLED` (`src/ui/debug/flag.ts`) and the
   `virtual:debug-panel` module resolved in `vite.config.ts`. Never import `src/ui/debug/*` from shipped code directly.
 - **Keep the `data-upgrade`, `data-skill` and `data-rewrite` attributes** on shop buttons:
@@ -59,7 +60,7 @@ Node 24 (`.nvmrc`). Run from the repo root.
 | Rule or number (`src/core`) | A test in `tests/core` covers it. `sim -- all 20 --runs=8 --eras` before and after, compared with the targets in GAME.md, whose "Pacing" table is updated. |
 | Instruction, `requires` or era data | `GAME.md` (Instruction tree, Eras) and the era file in `docs/eras/` say the same as `src/core/data/`. `tests/docs` checks the tables. |
 | Player text | Keys in `en.ts` and `fr.ts`. |
-| State format | `SAVE_VERSION` bumped, migration and test added. |
+| State format | New field in the `everyFieldSet` fixture of `tests/core/save.test.ts`. No `SAVE_VERSION` bump or migration before the first release. |
 | UI | `npm run play:smoke` passes. Checked in the three designs (Classic, Dashboard, Desk), the eras it touches, and below 860 px. |
 
 The CI runs lint, check, tests and the game build on every PR, plus a simulator report on PRs that touch `src/core/`
