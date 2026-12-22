@@ -4,16 +4,17 @@ import type { EraDef, EraId } from '../types';
  * The 10 eras of plan/ERA_00_OVERVIEW.md. Up to v4.0.0 a release costs 25 x threshold^3 $, rounded: the
  * rule behind the first build's 25 k$ / 25 M$ / 25 Md$. From v6.0.0 on that rule grew
  * 200-600x per era, faster than income, and each late era became one run of 1-2.5 h saving for its
- * release; those prices are tuned with the simulator instead.
+ * release; those prices are tuned with the simulator instead. Base RAM fits the instructions of Era 1, then
+ * leaves each later era the same shortfall as before Era 1 grew to seven.
  */
 export const ERAS: Record<EraId, EraDef> = {
-    1: { id: 1, unlockLifetimeCommits: 0, releaseCost: 0, baseRam: 4, ramUnit: 'KB', languages: ['c', 'fortran'] },
-    2: { id: 2, unlockLifetimeCommits: 3, releaseCost: 700, baseRam: 8, ramUnit: 'KB', languages: ['basic', 'asm'] },
+    1: { id: 1, unlockLifetimeCommits: 0, releaseCost: 0, baseRam: 8, ramUnit: 'KB', languages: ['c', 'fortran'] },
+    2: { id: 2, unlockLifetimeCommits: 3, releaseCost: 700, baseRam: 12, ramUnit: 'KB', languages: ['basic', 'asm'] },
     3: {
         id: 3,
         unlockLifetimeCommits: 10,
         releaseCost: 25_000,
-        baseRam: 14,
+        baseRam: 18,
         ramUnit: 'MB',
         languages: ['javascript', 'perl'],
     },
@@ -21,7 +22,7 @@ export const ERAS: Record<EraId, EraDef> = {
         id: 4,
         unlockLifetimeCommits: 50,
         releaseCost: 3e6,
-        baseRam: 24,
+        baseRam: 28,
         ramUnit: 'MB',
         languages: ['java', 'csharp'],
     },
@@ -29,7 +30,7 @@ export const ERAS: Record<EraId, EraDef> = {
         id: 5,
         unlockLifetimeCommits: 250,
         releaseCost: 4e8,
-        baseRam: 34,
+        baseRam: 38,
         ramUnit: 'GB',
         languages: ['python', 'ruby'],
     },
@@ -37,7 +38,7 @@ export const ERAS: Record<EraId, EraDef> = {
         id: 6,
         unlockLifetimeCommits: 1500,
         releaseCost: 8.5e10,
-        baseRam: 50,
+        baseRam: 54,
         ramUnit: 'GB',
         languages: ['go', 'scala'],
     },
@@ -45,7 +46,7 @@ export const ERAS: Record<EraId, EraDef> = {
         id: 7,
         unlockLifetimeCommits: 10_000,
         releaseCost: 2.5e12,
-        baseRam: 68,
+        baseRam: 72,
         ramUnit: 'TB',
         languages: ['prompt', 'rust'],
     },
@@ -53,7 +54,7 @@ export const ERAS: Record<EraId, EraDef> = {
         id: 8,
         unlockLifetimeCommits: 75_000,
         releaseCost: 1e15,
-        baseRam: 88,
+        baseRam: 92,
         ramUnit: 'PB',
         languages: ['qasm', 'qsharp'],
     },
@@ -61,7 +62,7 @@ export const ERAS: Record<EraId, EraDef> = {
         id: 9,
         unlockLifetimeCommits: 600_000,
         releaseCost: 2e17,
-        baseRam: 102,
+        baseRam: 106,
         ramUnit: 'EB',
         languages: ['helix', 'synapse'],
     },
@@ -69,7 +70,7 @@ export const ERAS: Record<EraId, EraDef> = {
         id: 10,
         unlockLifetimeCommits: 5_000_000,
         releaseCost: 6e19,
-        baseRam: 128,
+        baseRam: 132,
         ramUnit: 'YB',
         languages: ['typescript', 'lisp'],
     },

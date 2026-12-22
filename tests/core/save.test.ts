@@ -95,6 +95,14 @@ describe('save', () => {
         expect(restored).toMatchObject({ eraRefactors: 0, runPatches: 0 });
     });
 
+    it('loads a version 5 save without the new Era 1 instructions', () => {
+        const restored = deserializeState(
+            JSON.stringify({ version: 5, era: 2, upgrades: { var_x: 12, while_loop: 1, sleep_time: 4 } }),
+            NOW,
+        );
+        expect(restored.upgrades).toMatchObject({ var_x: 12, printf_x: 0, define_k: 0, fork_proc: 0 });
+    });
+
     it('rejects garbage and saves from a newer game', () => {
         expect(() => deserializeState('{oops', NOW)).toThrow(SaveError);
         expect(() => deserializeState('42', NOW)).toThrow(SaveError);

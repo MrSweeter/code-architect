@@ -26,6 +26,12 @@ export function upgradeDescriptionParams(fmt: Formatter, id: UpgradeId): Message
             return { factor: num(B.milestoneVarX), every: REWRITES.milestone_every[0] };
         case 'sleep_time':
             return { pct: pct(1 - B.sleepFactor) };
+        case 'printf_x':
+            return { share: num(B.printfXPerLevel) };
+        case 'define_k':
+            return { value: num(B.defineGainPerLevel) };
+        case 'fork_proc':
+            return { value: num(B.forkCyclesPerLevel) };
         case 'goto_loop':
             return { rate: pct(B.momentumPerSecond), cap: pct(B.momentumCapPerLevel) };
         case 'peek_poke':

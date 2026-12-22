@@ -229,6 +229,9 @@ describe('shopGroups', () => {
         expect(groups.find((group) => group.era === 1)?.rows.map((row) => row.id)).toEqual([
             'while_loop',
             'sleep_time',
+            'printf_x',
+            'define_k',
+            'fork_proc',
         ]);
     });
 
@@ -236,7 +239,17 @@ describe('shopGroups', () => {
     const played = () =>
         makeState({
             patch: { era: 4, lifetimeCommits: 50 },
-            upgrades: { while_loop: 1, sleep_time: 100, goto_loop: 25, gosub: 25, peek_poke: 20, data_read: 19 },
+            upgrades: {
+                while_loop: 1,
+                sleep_time: 100,
+                printf_x: 10,
+                define_k: 10,
+                fork_proc: 1,
+                goto_loop: 25,
+                gosub: 25,
+                peek_poke: 20,
+                data_read: 19,
+            },
         });
 
     it('marks an era completed when every instruction is maxed', () => {
@@ -266,6 +279,9 @@ describe('shopGroups', () => {
         expect(shortcutRows(shopGroups(makeState(), en, 'c')).map((row) => row.id)).toEqual([
             'while_loop',
             'sleep_time',
+            'printf_x',
+            'define_k',
+            'fork_proc',
         ]);
     });
 });

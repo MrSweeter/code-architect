@@ -9,7 +9,7 @@ import {
     type UpgradeId,
 } from './types';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export function initialUpgradeLevels(): Record<UpgradeId, number> {
     const levels = {} as Record<UpgradeId, number>;

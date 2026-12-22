@@ -37,6 +37,7 @@ const set = (name: string, op: '=' | '*=' | '+=', value: Value): Construct[] => 
 ];
 
 const DEFINITIONS: Partial<Record<UpgradeId, Definition>> = {
+    fork_proc: { params: [], body: () => set('speed', '+=', BALANCE.forkCyclesPerLevel) },
     goto_loop: {
         params: ['level'],
         body: () =>

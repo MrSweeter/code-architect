@@ -36,7 +36,7 @@ import {
 import { type ActiveAnomaly, type AnomalyKind, type GameState, UPGRADE_IDS } from '../../src/core/types';
 import { makeContext, makeState, sequenceRng, withoutLore } from '../helpers';
 
-/** Installs all 39 instructions: 154 RAM slots, far above the anomaly cap without it. */
+/** Installs all 42 instructions: 158 RAM slots, far above the anomaly cap without it. */
 function installEverything(state: GameState): void {
     for (const id of UPGRADE_IDS) {
         state.upgrades[id] = Math.max(1, state.upgrades[id]);
@@ -57,6 +57,25 @@ function showAnomaly(state: GameState, kind: AnomalyKind, extra: Partial<ActiveA
     state.anomalies.push(anomaly);
     return anomaly;
 }
+
+describe('Era 1, Terminal', () => {
+    it('adds a share of x to each run() click with printf(x), outside the multipliers', () => {
+        const state = makeState({ upgrades: { var_x: 3, printf_x: 2, gosub: 1 } });
+        expect(manualRun(state, makeContext())).toBeCloseTo(3 * 2 + BALANCE.printfXPerLevel * 2 * 3);
+    });
+
+    it('adds #define K to the gain of x, outside its milestone bonus', () => {
+        const state = makeState({ upgrades: { var_x: 25, define_k: 3 } });
+        expect(gainPerCycle(state)).toBeCloseTo(25 * BALANCE.milestoneVarX + BALANCE.defineGainPerLevel * 3);
+    });
+
+    it('adds the cycles of fork() after the speed-ups, so the JIT compiler leaves them alone', () => {
+        const state = makeState({ upgrades: { while_loop: 1 }, skills: { jit_compiler: 4 } });
+        const before = cyclesPerSecond(state);
+        state.upgrades.fork_proc = 1;
+        expect(cyclesPerSecond(state)).toBeCloseTo(before + BALANCE.forkCyclesPerLevel);
+    });
+});
 
 describe('Era 2, 8-bit', () => {
     it('builds GOTO momentum until the player buys, up to +10% per level', () => {
@@ -82,8 +101,8 @@ describe('Era 2, 8-bit', () => {
 
     it('pays POKE for every free RAM slot', () => {
         const state = makeState({ upgrades: { peek_poke: 2 }, patch: { era: 2 } });
-        expect(ramFree(state)).toBe(4);
-        expect(pokeFactor(state)).toBeCloseTo(1 + BALANCE.pokePerFreeSlot * 2 * 4);
+        expect(ramFree(state)).toBe(8);
+        expect(pokeFactor(state)).toBeCloseTo(1 + BALANCE.pokePerFreeSlot * 2 * 8);
     });
 
     it('speeds the loop up with DATA tables, GPUs and the Dyson sphere', () => {
@@ -194,7 +213,7 @@ describe('Era 8, Quantum', () => {
 
 describe('Era 9, Organic', () => {
     it('adds 2 RAM slots per DNA storage level', () => {
-        expect(ramMax(makeState({ upgrades: { dna_store: 3 }, patch: { era: 9 } }))).toBe(102 + 6);
+        expect(ramMax(makeState({ upgrades: { dna_store: 3 }, patch: { era: 9 } }))).toBe(106 + 6);
     });
 
     it('replicates instructions every 10 s, never past their max', () => {

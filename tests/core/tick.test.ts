@@ -129,7 +129,7 @@ describe('anomalies', () => {
 
     it('lock half of the free RAM during a DDoS', () => {
         const state = makeState({ patch: { era: 6, lifetimeCommits: 1500 } });
-        expect(spawnAnomaly(state, 'ddos_attack', makeContext()).lockedSlots).toBe(24);
+        expect(spawnAnomaly(state, 'ddos_attack', makeContext()).lockedSlots).toBe(26);
     });
 
     it('are patched by the Garbage Collector after 3 s with half the reward', () => {

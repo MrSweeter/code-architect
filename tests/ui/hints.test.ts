@@ -38,7 +38,7 @@ describe('hint rules', () => {
 
     it('notices an instruction held back by RAM alone', () => {
         const state = makeState({
-            upgrades: { while_loop: 1, sleep_time: 1, gosub: 1, peek_poke: 1 },
+            upgrades: { while_loop: 1, sleep_time: 1, printf_x: 1, define_k: 1, fork_proc: 1, gosub: 1, peek_poke: 1 },
             patch: { era: 2, money: 1e6 },
         });
         expect(upgradeBlocker(state, 'goto_loop')).toBe('ram');

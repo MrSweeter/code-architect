@@ -7,6 +7,7 @@ import {
     gainPerCycle,
     incomePerSecond,
     neuralLinkBonus,
+    printfBonus,
     quantumChance,
     quantumMultiplier,
 } from '../formulas';
@@ -45,14 +46,15 @@ export function runOneCycle(state: GameState, ctx: EngineContext, manual: boolea
 }
 
 /**
- * A click on run(): one rolled cycle, the GOSUB cycles at their expected value, and the neural link's
- * share of the income. One `cycle` event carries the whole click, for its floating number.
+ * A click on run(): one rolled cycle, the GOSUB cycles at their expected value, the printf(x) bonus and the
+ * neural link's share of the income. One `cycle` event carries the whole click, for its floating number.
  */
 export function runClick(state: GameState, ctx: EngineContext): number {
     const extraCycles = cyclesPerClick(state) - 1;
     const amount =
         rollCycle(state, ctx, true) +
         gainPerCycle(state) * expectedRollMultiplier(state) * extraCycles +
+        printfBonus(state) +
         neuralLinkBonus(state);
     addMoney(state, amount);
     ctx.emit({ type: 'cycle', amount, manual: true });

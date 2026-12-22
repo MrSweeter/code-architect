@@ -47,6 +47,17 @@ export const BALANCE = {
     autoPatchDelay: 3,
     autoPatchRewardShare: 0.5,
     aiOptimizerPeriod: 10,
+    /*
+     * Era 1, Terminal: flat bonuses, outside every multiplier, so they carry Era 1 and fade after it.
+     * As multipliers (+50 % per click and level, x1.5 speed) they lasted all game, compounded through
+     * the Commit bonus and cut the ending from about 10 h to 6 h.
+     */
+    /** printf(x): each manual run() click also earns this share of x per level. */
+    printfXPerLevel: 0.5,
+    /** #define K: flat base gain per level, added after the milestone bonus of x. */
+    defineGainPerLevel: 2,
+    /** fork(): a second process adds these cycles per second, outside the speed multipliers. */
+    forkCyclesPerLevel: 0.5,
     // Era 2, 8-bit: momentum, free-RAM bonus, precomputed tables.
     momentumPerSecond: 0.005,
     momentumCapPerLevel: 0.1,

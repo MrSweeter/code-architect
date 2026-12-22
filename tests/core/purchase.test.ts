@@ -81,7 +81,7 @@ describe('buyUpgrade', () => {
 
     it('refuses a new instruction when the RAM is full, but still levels installed ones', () => {
         const state = makeState({
-            upgrades: { while_loop: 1, sleep_time: 1 },
+            upgrades: { while_loop: 1, sleep_time: 1, printf_x: 1, define_k: 1, fork_proc: 1 },
             patch: { money: 1e9, era: 2, lifetimeCommits: 3 },
         });
         state.upgrades.goto_loop = 1;

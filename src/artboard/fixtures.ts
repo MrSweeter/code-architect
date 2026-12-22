@@ -37,8 +37,18 @@ interface EraFixture {
 }
 
 /** Instruction levels of a mid-era snapshot: each era keeps raising the instructions of the previous ones. */
-const ERA1 = { var_x: 14, while_loop: 1, sleep_time: 9 };
-const ERA2 = { var_x: 30, while_loop: 1, sleep_time: 25, goto_loop: 6, gosub: 4, peek_poke: 3, data_read: 10 };
+const ERA1 = { var_x: 14, while_loop: 1, sleep_time: 9, printf_x: 3, define_k: 2, fork_proc: 1 };
+const ERA2 = {
+    ...ERA1,
+    var_x: 30,
+    sleep_time: 25,
+    printf_x: 6,
+    define_k: 5,
+    goto_loop: 6,
+    gosub: 4,
+    peek_poke: 3,
+    data_read: 10,
+};
 const ERA3 = { ...ERA2, var_x: 48, sleep_time: 38, html_page: 20, marquee: 5, hit_counter: 3, cgi_form: 2 };
 const ERA4 = { ...ERA3, var_x: 70, sleep_time: 52, var_mult: 22, if_crit: 8, func_compress: 2, try_catch: 3 };
 const ERA5 = { ...ERA4, var_x: 95, import_lib: 6, publish_pkg: 12, pull_request: 9, ci_pipeline: 5 };
