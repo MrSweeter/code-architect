@@ -65,9 +65,11 @@ describe('GameController', () => {
         game.shortcut({ type: 'run' });
         expect(game.state.money).toBe(1);
         game.state.money = 30;
-        game.shortcut({ type: 'buy', index: 0 });
+        game.shortcut({ type: 'buyUpgrade', id: 'while_loop' });
         expect(game.state.upgrades.while_loop).toBe(1);
         game.state.money = 1000;
+        game.shortcut({ type: 'buy', index: 0 });
+        expect(game.state.upgrades.sleep_time).toBe(1);
         const x = game.state.upgrades.var_x;
         game.shortcut({ type: 'buyUpgrade', id: 'var_x' });
         expect(game.state.upgrades.var_x).toBe(x + 1);

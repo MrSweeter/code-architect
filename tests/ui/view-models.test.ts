@@ -215,7 +215,7 @@ describe('logForEvent', () => {
 describe('shopGroups', () => {
     const state = () => makeState({ patch: { era: 4, lifetimeCommits: 50 } });
 
-    it('pins let x on top, then the current era, the next teaser, and earlier eras from the newest', () => {
+    it('pins let x and the loop on top, then the current era, the next teaser, and earlier eras from the newest', () => {
         const groups = shopGroups(state(), en, 'c');
         expect(groups.map((group) => [group.era, group.kind])).toEqual([
             [null, 'always'],
@@ -225,9 +225,8 @@ describe('shopGroups', () => {
             [2, 'past'],
             [1, 'past'],
         ]);
-        expect(groups[0]?.rows.map((row) => row.id)).toEqual(['var_x']);
+        expect(groups[0]?.rows.map((row) => row.id)).toEqual(['var_x', 'while_loop']);
         expect(groups.find((group) => group.era === 1)?.rows.map((row) => row.id)).toEqual([
-            'while_loop',
             'sleep_time',
             'printf_x',
             'define_k',
@@ -235,12 +234,20 @@ describe('shopGroups', () => {
         ]);
     });
 
-    /** Era 4 reached with Era 1 completed (var_x sits above the eras), Era 2 short of one level, Era 3 untouched. */
+    it('pins the loop only until bought, and again once a refactor resets it', () => {
+        const bought = makeState({ patch: { era: 4, lifetimeCommits: 50 }, upgrades: { while_loop: 1 } });
+        const groups = shopGroups(bought, en, 'c');
+        expect(groups[0]?.rows.map((row) => row.id)).toEqual(['var_x']);
+        expect(groups.find((group) => group.era === 1)?.rows.map((row) => row.id)).toContain('while_loop');
+        bought.upgrades.while_loop = 0;
+        expect(shopGroups(bought, en, 'c')[0]?.rows.map((row) => row.id)).toEqual(['var_x', 'while_loop']);
+    });
+
+    /** Era 4 reached with Era 1 completed (x and the loop sit above the eras), Era 2 short of one level, Era 3 untouched. */
     const played = () =>
         makeState({
             patch: { era: 4, lifetimeCommits: 50 },
             upgrades: {
-                while_loop: 1,
                 sleep_time: 100,
                 printf_x: 10,
                 define_k: 10,
@@ -277,7 +284,6 @@ describe('shopGroups', () => {
 
     it('leaves out instructions with a letter of their own', () => {
         expect(shortcutRows(shopGroups(makeState(), en, 'c')).map((row) => row.id)).toEqual([
-            'while_loop',
             'sleep_time',
             'printf_x',
             'define_k',

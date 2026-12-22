@@ -29,10 +29,10 @@ const TAB_KEYS: Record<string, ShortcutTab> = {
 };
 
 /**
- * Instructions bought all game long keep one letter in every era, outside the 1-4 keys that follow
- * the current era's instructions.
+ * The script's own core, `let x` and its loop, keeps one letter in every era, outside the 1-4 keys that
+ * follow the current era's instructions. The shop pins them on top.
  */
-export const UPGRADE_KEYS: Readonly<Record<string, UpgradeId>> = { x: 'var_x' };
+export const UPGRADE_KEYS: Readonly<Record<string, UpgradeId>> = { x: 'var_x', l: 'while_loop' };
 
 /** The letter of an instruction in `UPGRADE_KEYS`, as its key cap shows it. */
 export function upgradeKey(id: UpgradeId): string | null {
