@@ -5,7 +5,7 @@ description: Change a Svelte component, a style or a visual effect of The Code A
 
 # Change the UI
 
-Read DESIGN.md part 2 first: the token list, the load order of the style files, and the three designs.
+Read DESIGN.md first: the token list, the load order of the style files, the three designs, and the UX rules.
 
 ## Where the change goes
 

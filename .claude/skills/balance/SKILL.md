@@ -5,7 +5,7 @@ description: Tune the game's pacing with the balance simulator. Use when changin
 
 # Balance a change
 
-The pacing targets are in DESIGN.md ("Pacing targets"). Today's results are in README.md ("Current pacing").
+The pacing targets and today's results are in GAME.md ("Pacing"), in one table.
 
 ## 1. Measure the base
 
@@ -24,7 +24,12 @@ SIM_BALANCE='{"marqueePerLevel":0.3}' SIM_UPGRADES='{"var_mult":{"costMult":1.45
 ```
 
 `SIM_BALANCE` overrides keys of `BALANCE` (`src/core/data/balance.ts`). `SIM_UPGRADES` overrides fields of `UPGRADES`
-entries (`src/core/data/upgrades.ts`). Iterate on `active` first (one bot, a few seconds), then confirm on `all`.
+entries (`src/core/data/upgrades.ts`). `SIM_ERAS` overrides fields of `ERAS` entries (`src/core/data/eras.ts`), keyed by
+era number: `SIM_ERAS='{"4":{"unlockLifetimeCommits":80}}'`. Iterate on `active` first (one bot, a few seconds), then
+confirm on `all`.
+
+Add `--human` to see the same profile played like a first-time player (reading pauses, look-aways, uneven clicks).
+Early-era times are best judged on it: a bot never reads.
 
 ## 3. Apply and confirm
 
@@ -38,7 +43,8 @@ entries (`src/core/data/upgrades.ts`). Iterate on `active` first (one bot, a few
 
 ## 4. Record it
 
-- If the active or casual ending, or an era's time, moved, update README.md "Current pacing".
+- If the active or casual ending, or an era's time, moved, update the "Pacing" table of GAME.md (bot and `--human`
+  columns) and its status column.
 - Commit as `[IMP] balance: ...`, with the before and after times in the body.
 
 On the PR, the `balance.yml` workflow posts the same `--runs=8` report for the PR only. The before and after

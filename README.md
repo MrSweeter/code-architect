@@ -8,7 +8,7 @@ Commits, ship a release to open the next era, and end on `print("Hello, World")`
 - [Getting started](#getting-started)
 - [Architecture](#architecture)
 - [Developing](#developing): debug panel, designs and artboards, saves
-- [Balance](#balance): simulator, UI playthrough, current pacing
+- [Balance](#balance): simulator, UI playthrough, pacing
 - [CI and releases](#ci-and-releases)
 - [Docs](#docs)
 
@@ -18,16 +18,15 @@ Commits, ship a release to open the next era, and end on `print("Hello, World")`
 - **The loop:** Refactoring (the prestige) turns a run into Git Commits. Enough Commits unlock a release
   (`git tag v1.0.0 && deploy --prod`) that ships the era and opens the next one. Era 10 ends with
   `git tag v10.0.0 && print("Hello, World")`. A Grand Refactoring (New Game+) can then start over with Commits
-  doubled.
+  doubled. The rules are in [GAME.md](GAME.md).
 - **Code languages:** the script can be shown in 20 programming languages, two per era (Settings, "Code
   language"; Auto follows the era).
-- **The game's own version,** `vMAJOR.MINOR.PATCH`: releases shipped, Refactors since the last release, bugs
-  patched this run. It is flavour only and never goes backward.
+- **The game's own version,** `vMAJOR.MINOR.PATCH`, as flavour: see [GAME.md](GAME.md#versioning).
 - **Story:** the script wakes up as the eras go by and talks to itself in the console, while a previous developer
   leaves commits in the git log. The ending says who they were. The story is in [docs/lore.md](docs/lore.md).
 - **Hints:** stall hints are pinned in the console only when the player seems stuck (Settings, "Show hints").
 - **Three designs:** Classic IDE (default), Ops Dashboard and Retro Desk, picked in the settings tab or with
-  `/?design=<id>`. See [Designs and artboards](#designs-and-artboards).
+  `/?design=<id>`. See [DESIGN.md](DESIGN.md#the-three-designs).
 - **Languages:** English and French.
 
 ## Getting started
@@ -45,16 +44,16 @@ npm run dev        # then open http://localhost:5173/
 | `npm install` | Install the dev tools (no runtime dependency besides Svelte's compiled output). |
 | `npm run dev` | Game at `http://localhost:5173/`, artboards at `/artboards/`, with the debug panel. |
 | `npm run host` | The same, open on the local network: play it on a phone. |
-| `npm test` / `npm run test:watch` | Unit tests (Vitest): rules, saves, i18n, view models, controller, simulator. |
-| `npm run check` | Type checks: `svelte-check` for the app, `tsc` for the simulator and config. |
+| `npm test` / `npm run test:watch` | Unit tests (Vitest): rules, saves, i18n, view models, controller, simulator, docs. |
+| `npm run check` | Type checks: `svelte-check` for the app, `tsc` for the simulator, the docs test and config. |
 | `npm run lint` / `npm run format` | Biome: 4 spaces (2 in YAML), single quotes, 120 columns. Markdown is not checked. |
 | `npm run build` | Static build in `dist/` (game and artboards), relative paths, any static host. |
 | `npm run build:game` | The game alone in `dist/`, without the artboards: what GitHub Pages serves. |
 | `npm run build:cheats` | Same build with the debug panel, in `dist-cheats/`: never deploy it. |
 | `npm run preview` | Serve the last build of `dist/`. |
-| `npm run sim -- [profile\|all] [hours] [--runs=<n>] [--eras] [--walls] [--spend=<share>] [--details]` | Balance simulator, see [Balance](#balance). |
+| `npm run sim -- [profile\|all] [hours] [--runs=<n>] [--eras] [--walls] [--spend=<share>] [--human] [--details]` | Balance simulator, see [Balance](#balance). |
 | `npm run play:ui -- [--until-era=<n>] [--out=<dir>]` | Plays the real game in Chrome like the active bot, see [UI playthrough](#ui-playthrough). |
-| `npm run play:smoke` | The same up to Era 3, in under 15 s: run it before committing a UI change. |
+| `npm run play:smoke` | The same up to Era 3, in about 6 s: run it before committing a UI change. |
 
 ## Architecture
 
@@ -80,23 +79,16 @@ src/
     styles/          Structure (base, components, effects, incident) and one CSS layer per design.
   artboard/      Artboard pages: every design element in every era, with fixture states.
   sim/           Balance simulator: bots playing the real engine.
-tests/           Vitest suites mirroring src/.
+tests/           Vitest suites mirroring src/, plus docs/: links, era tables and the instruction tree.
 artboards/       HTML entry points of the artboards.
 scripts/         ui-playthrough.ts: the Playwright run behind `play:ui` and `play:smoke`.
 public/          Favicons: the normal one, and the one the tab shows during a critical incident.
-plan/            Plans and design notes, see Docs.
+docs/            Reference docs: eras, story, code languages, the French design doc. See Docs.
+plan/            Plans for work not built yet.
 ```
 
-Rules of thumb:
-
-- **The core never imports the UI.** Change a rule in `src/core`, the UI follows; a test in `tests/core`
-  covers it.
-- **Balance is data.** Tune numbers in `src/core/data/` (`BALANCE`, `UPGRADES`, `SKILLS`, `ERAS`), then
-  run the simulator.
-- **Text is never hard-coded in components.** Add the key to `src/i18n/messages/en.ts`, then to `fr.ts`:
-  TypeScript refuses a catalog with a missing key, and a test checks the placeholders match. The debug
-  panel is the one exception: developer-only, in English, kept out of the shipped catalogs.
-- **Randomness is injected** (`Rng`), so tests and the simulator are reproducible with a seed.
+The rules this layout keeps are listed once, in [AGENTS.md](AGENTS.md#hard-rules), and hold for people too: the core
+never imports the UI, balance is data, no hard-coded player text, randomness is injected.
 
 ## Developing
 
@@ -120,21 +112,14 @@ panel and its button to `null`: `npm run build` ships none of it.
 
 ### Designs and artboards
 
-Three designs share the same components and DOM. A design is only a CSS layer selected by the `data-design`
-attribute, with one set of tokens per era (`data-era`):
-
-| Id | Proposal | File |
-| :--- | :--- | :--- |
-| `classic` | A - Classic IDE (v1, default): the look of the design doc | `src/ui/styles/designs/classic.css` |
-| `dashboard` | B - Ops Dashboard: KPI tiles, card grid | `src/ui/styles/designs/dashboard.css` |
-| `desk` | D - Retro Desk: the hardware of each era around the game | `src/ui/styles/designs/desk.css` |
+Three designs, `classic` (default), `dashboard` and `desk`, share the same components and DOM: each is a CSS layer
+in `src/ui/styles/designs/<id>.css`. What each one changes, and how to add one, is in
+[DESIGN.md](DESIGN.md#the-three-designs).
 
 - Artboards: `/artboards/` (hub) and `/artboards/<id>.html`. Each shows tokens, controls, status bar, editor,
   every instruction state, console, refactoring, Git panel, settings, juice and the full screens of the ten
   eras, and each era's script in its two languages. `?era=2` keeps one era, `?only=<section-id>` one section.
 - Play a design: `/?design=<id>`, or pick it in the settings tab (remembered in localStorage).
-- Add a design: add its id to `src/ui/designs.ts`, a CSS file under `src/ui/styles/designs/`, the import
-  in `src/ui/styles/index.css`, and `artboards/<id>.html` plus its Vite input.
 
 ### Saves
 
@@ -143,8 +128,9 @@ be read is kept under `code-architect/save-broken` and a new game starts. Settin
 design, code language, buy amount) have their own keys and are not part of the save. All keys are
 `code-architect/…` and listed in `src/ui/storage.ts`.
 
-Saves are versioned (`SAVE_VERSION` in `src/core/state.ts`, now 5). A change of the state format bumps it and
-adds a migration in `src/core/save/save.ts` (4 to 5 added the story and the hints). Saves of the four-era game
+Saves are versioned (`SAVE_VERSION` in `src/core/state.ts`, now 6). A change of the state format bumps it and
+adds a migration in `src/core/save/save.ts` (4 to 5 added the story and the hints, 5 to 6 the new Era 1
+instructions). Saves of the four-era game
 (v1 to v3, below `OLDEST_SUPPORTED_SAVE`) cannot be migrated: they are kept as the broken save and a new game
 starts. Settings offer an export text (`ADC1:` + base64 JSON) and its import.
 
@@ -159,6 +145,9 @@ each era's release and reaches the Hello, World ending. Options:
 - `--walls`: per era, when Commits unlock the release, how long the run then saves for it, the longest stretch
   without a purchase and the instructions bought after their era.
 - `--spend=0.3`: overrides the share of Commits the bots spend.
+- `--human`: the bots play like a first-time player: they read new cards, a new era's instructions and the story,
+  look away now and then, and click and shop unevenly (`HUMAN` in `src/sim/policy.ts`, guesses to check against
+  playtests). Works with any profile.
 - `--details`: the refactors and final levels.
 - `--runs=8`: see below.
 
@@ -180,6 +169,7 @@ Hours count play time: the weekender's breaks come on top, so its eras and endin
 
 Try a balance change without editing files:
 `SIM_BALANCE='{"marqueePerLevel":0.3}' SIM_UPGRADES='{"var_mult":{"costMult":4}}' npm run sim -- active 20 --eras`.
+`SIM_ERAS='{"4":{"unlockLifetimeCommits":80}}'` does the same for `ERAS` (thresholds, release prices, base RAM).
 
 One run is only good to about ±30 minutes: a small change of luck or price sends a bot down another path.
 `--runs=8` plays each bot 8 times with seeds 42 to 49 and prints the mean times, the ending's range, how many runs
@@ -200,12 +190,10 @@ in about 3 minutes. Playwright's clock skips time in steps of at most 5 s, the a
 - It ends on `PASS`, or on `FAIL` with a non-zero exit code if it stopped early, missed a click, drifted from the
   bot's plan or saw a console error.
 
-### Current pacing
+### Pacing
 
-With the current values (`npm run sim -- all 20 --runs=8 --eras`), an active player reaches the ending in about
-10 h (9 h 46 to 10 h 20) and a casual one in about 14 h. For the active bot, Eras 1-3 take minutes (small Commit
-thresholds), Era 4 about 25 min, and Eras 5-10 from 1 h 15 to 2 h each. In each late era Commits, not a long run
-saving for the release, set the pace. The hoarder and the afk bots do not reach the ending in 20 h.
+The targets and today's results, for the bots and with `--human`, are in [GAME.md](GAME.md#pacing). A balance change
+updates them there.
 
 ## CI and releases
 
@@ -214,7 +202,7 @@ GitHub Actions, in [.github/workflows/](.github/workflows/):
 | Workflow | When | What |
 | :--- | :--- | :--- |
 | `ci.yml` | Every push to `master` and every PR | `biome ci`, `npm run check`, `npm test`, `npm run build:game`. |
-| `balance.yml` | PRs that touch `src/core/` or `src/sim/` | `npm run sim -- all 20 --runs=8 --eras` on the PR, posted as one PR comment (tables) to read against the targets in DESIGN.md, updated on each push. It never blocks. On a fork PR it stays in the job summary. |
+| `balance.yml` | PRs that touch `src/core/` or `src/sim/` | `npm run sim -- all 20 --runs=8 --eras` on the PR, posted as one PR comment (tables) to read against [GAME.md](GAME.md#pacing), updated on each push. It never blocks. On a fork PR it stays in the job summary. |
 | `release.yml` | A `v*` tag | The CI checks, then `build:game` deployed to GitHub Pages, then a GitHub Release with generated notes, the Pages link and a zip of the game. |
 
 Ship a version from an up-to-date `master`:
@@ -243,15 +231,14 @@ feedback. Both forms ask for the `ADC1:` save export.
 
 ## Docs
 
-- [DESIGN.md](DESIGN.md): the game rules and pacing targets, then the visual system (tokens, designs, effects).
+- [GAME.md](GAME.md): the game rules, the instruction tree, and the pacing (targets and today's results).
+- [DESIGN.md](DESIGN.md): the UI and UX: tokens, designs, effects, screen, shop, feedback, keyboard, text.
 - [AGENTS.md](AGENTS.md): rules for coding agents (hard rules, definition of done, conventions). Claude Code loads it
   through [CLAUDE.md](CLAUDE.md), and GitHub Copilot through
   [.github/copilot-instructions.md](.github/copilot-instructions.md).
 - [.claude/](.claude/): shared Claude Code setup. `settings.json` pre-allows the project commands and runs Biome on each
   edited file (`hooks/biome-format.sh`). `skills/` holds `balance`, `add-text` and `ui-change`.
-- [docs/design-doc.fr.md](docs/design-doc.fr.md):
-  the design doc (French).
-- [plan/](plan/): plans and design notes. [ERA_00_OVERVIEW.md](docs/eras/README.md) and one file per era,
-  [LORE.md](docs/lore.md) (the story), [CODE_LANGUAGES.md](docs/code-languages.md) (the code-language setting),
-  [BALANCE_PERSONAS.md](plan/BALANCE_PERSONAS.md) (the balance round after the ten bots' report) and
-  [MOBILE.md](plan/MOBILE.md) (mobile-ready UI and PWA, a design only).
+- [docs/](docs/): [eras/](docs/eras/README.md) (the timeline, then one file per era), [lore.md](docs/lore.md)
+  (the story), [code-languages.md](docs/code-languages.md) (the code-language setting) and
+  [design-doc.fr.md](docs/design-doc.fr.md) (the original design doc, in French: historical, its numbers are old).
+- [plan/](plan/): work not built yet, such as [MOBILE.md](plan/MOBILE.md) (mobile-ready UI and PWA).

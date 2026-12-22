@@ -1,20 +1,51 @@
-<!--
-Title: [TAG] scope: what it does, in the imperative (e.g. "[IMP] shop: buy x1, x10, x100 or Max at once").
-Tags: [ADD] new feature, [IMP] improvement, [FIX] bug fix, [REF] refactoring, [REM] removal, [REL] release.
--->
+<!-- Title: [TAG] scope: what it does, in the imperative. e.g. [IMP] shop: buy x1, x10, x100 or Max at once -->
 
-## Why
+## Summary
 
-<!-- The problem or the need, and what the player (or we) get out of it. -->
+<!-- Why this change: the problem or the need, and what the player (or we) get out of it. Then the main moves. -->
 
-## What changes
+## Related issue
 
-<!-- The main moves; anything a reviewer could miss. Screenshots for UI changes, in each design touched. -->
+<!-- Closes #123, or "None". -->
+
+## Type of change
+
+- [ ] `[ADD]` New feature
+- [ ] `[IMP]` Improvement
+- [ ] `[FIX]` Bug fix
+- [ ] `[REF]` Refactoring, no change in behaviour
+- [ ] `[REM]` Removal
+
+Touches:
+
+- [ ] Rules or numbers (`src/core`)
+- [ ] Save format
+- [ ] UI
+- [ ] Player text
+- [ ] Docs or tooling only
+
+## How to test
+
+<!-- Steps a reviewer can follow in `npm run dev`: era, debug panel actions, what to look for. -->
+
+1.
+
+## Screenshots
+
+<!-- UI changes: before and after, in each design touched (Classic, Dashboard, Desk). Delete if not relevant. -->
+
+| Before | After |
+| :--- | :--- |
+|  |  |
 
 ## Checklist
 
+<!-- Tick what applies; strike through or delete the rest. Details: AGENTS.md, "Definition of done". -->
+
 - [ ] `npm run lint`, `npm run check` and `npm test` pass
-- [ ] New text has its key in `en.ts` and `fr.ts`
-- [ ] Balance change: `npm run sim -- all 20 --runs=8 --eras` checked (CI posts the report on this PR)
-- [ ] State format change: `SAVE_VERSION` bumped with a migration in `src/core/save/save.ts`
-- [ ] UI change: checked in Classic, Dashboard and Desk, and at a phone width
+- [ ] **Rules:** covered by a test in `tests/core`; GAME.md and `docs/eras/` match `src/core/data/`
+- [ ] **Balance:** `npm run sim -- all 20 --runs=8 --eras` before and after; GAME.md "Pacing" updated (CI posts
+      the report here)
+- [ ] **Save format:** `SAVE_VERSION` bumped, migration in `src/core/save/save.ts`, test in `tests/core/save.test.ts`
+- [ ] **Text:** keys in both `en.ts` and `fr.ts`, same placeholders
+- [ ] **UI:** `npm run play:smoke` passes; checked in the three designs, the eras touched, and below 860 px

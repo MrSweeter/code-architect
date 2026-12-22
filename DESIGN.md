@@ -1,100 +1,24 @@
 # DESIGN.md
 
-How the game works and how it looks, for whoever changes either. Part 1 is the game design, a digest of the French
-design doc and [docs/eras/README.md](docs/eras/README.md). Part 2 is the visual
-system. The numbers quoted here come from `src/core/data/`. If they disagree, the code wins: fix this file.
+How the game looks and behaves for the player, for whoever changes a component, a style or an interaction. The rules
+behind what the screen shows (eras, instructions, Refactoring, releases, pacing) are in [GAME.md](GAME.md). The code
+wins over this file: if they disagree, fix this file.
 
-- [Part 1: Game design](#part-1-game-design)
-- [Part 2: Visual system](#part-2-visual-system)
+- Visual system: [Model](#model), [Tokens](#tokens), [Layout](#layout), [The three designs](#the-three-designs)
+- Interaction: [Screen map](#screen-map), [Shop](#shop), [Feedback and guidance](#feedback-and-guidance),
+  [Keyboard](#keyboard), [Text](#text)
+- Polish: [Effects and incident](#effects-and-incident), [Small screens](#small-screens),
+  [Accessibility](#accessibility), [Rules for a UI change](#rules-for-a-ui-change)
 
-## Part 1: Game design
-
-### The loop
-
-1. **The script runs.** The player starts with `let x = 1;` installed and a `run();` to click. Each cycle of the
-   script earns money, and a click runs one full cycle.
-2. **Instructions are lines of code.** Each one is bought in the shop, costs RAM slots to install and money to level
-   up, and shows up as a line in the editor. RAM is the hard choice: an era never has room for everything.
-3. **Refactoring is the prestige.** It resets the run and turns the money it earned into Git Commits (a cube root of
-   the run's money, `BALANCE.prestigeExponent`). Unspent Commits raise income. Spent Commits buy skills.
-4. **Releases change era.** Enough lifetime Commits unlock the era's release (`git tag vN.0.0 && deploy --prod`).
-   Paying for it ships the era and opens the next one, with new instructions, RAM and code languages.
-5. **The ending.** Era 10 ends with `git tag v10.0.0 && print("Hello, World")`. A Grand Refactoring (New Game+) then
-   resets everything with Commits doubled for good.
-
-The game's own version, `vMAJOR.MINOR.PATCH`, counts releases shipped, Refactors since the last release and bugs patched
-this run. It is flavour and never goes backward.
-
-### Eras
-
-From `ERAS` (`src/core/data/eras.ts`). The two languages are the ones the script can be shown in (Settings, "Code
-language"; Auto follows the era).
-
-| Era | Theme | Unlocks at (lifetime Commits) | Base RAM | Languages | Critical |
-| :--- | :--- | ---: | :--- | :--- | :--- |
-| 1 | Terminal | 0 | 4 KB | C, Fortran | `segfault` |
-| 2 | 8-bit | 3 | 8 KB | BASIC, assembly | `out_of_memory` |
-| 3 | Web 1.0 | 10 | 14 MB | JavaScript, Perl | `y2k` |
-| 4 | Dark IDE | 50 | 24 MB | Java, C# | `kernel_panic` |
-| 5 | Open Source | 250 | 34 GB | Python, Ruby | `supply_chain` |
-| 6 | Cloud | 1,500 | 50 GB | Go, Scala | `region_down` |
-| 7 | AI | 10,000 | 68 TB | Prompt, Rust | `rogue_model` |
-| 8 | Quantum | 75,000 | 88 PB | QASM, Q# | `decoherence` |
-| 9 | Organic | 600,000 | 102 EB | Helix, Synapse | `autoimmune` |
-| 10 | Singularity | 5,000,000 | 128 YB | TypeScript, Lisp | `entropy` |
-
-Per-era plans, with every instruction and its intent, are in `docs/eras/<nn>-*.md`.
-
-### Events and helpers
-
-- **Anomalies** (`src/core/data/anomalies.ts`): bugs that spawn more often with more RAM in use, one of each kind at a
-  time, from `syntax_err` (Era 2) to `paradox` (Era 10). Each applies a penalty while it is shown. Patching it gives a
-  reward, such as a hotfix of production or an overclock. The Garbage Collector skill patches them on its own, with
-  half the reward.
-- **Criticals** (`src/core/data/criticals.ts`): one per era, listed above. Production stops, the screen turns to the
-  danger colour, and the player follows the fix steps in the incident card. Refactoring and releases wait for the fix.
-- **Skills** (`src/core/data/skills.ts`), bought with Commits: JIT Compiler (speed), Garbage Collector (auto-patch),
-  Code Legacy (keeps instruction levels across a Refactoring), Cloud Deployment (offline income), Memory Expansion
-  (RAM), Git Optimization (more Commits per Refactoring).
-- **Offline:** income only with Cloud Deployment, capped at 8 h, at a share of the last session's average. A hidden tab
-  catches up at full rate on return, capped at 8 h, without anomalies.
-- **AI optimizer** (`aiOptimizer()`, Era 7): every 10 s it buys the cheapest next level of an instruction already
-  installed. It never installs a new one (that is the player's RAM choice) and never spends Qubits.
-- **`edit(gameData)`** (Era 10): each level rewrites one game constant one tier up (`src/core/data/rewrites.ts`).
-- **Story and hints:** the script talks to itself in the console and a previous developer leaves commits in the git log
-  ([docs/lore.md](docs/lore.md)). Stall hints are pinned only when the player seems stuck.
-
-### Pacing targets
-
-The simulator's bots play the real engine (`npm run sim`). Targets for the active bot, from `src/sim/cli.ts`:
-
-| Eras | Time in each |
-| :--- | :--- |
-| 1-2 | ~2 min (a tutorial: set by the 3 and 10 Commit thresholds) |
-| 3-4 | 20-30 min |
-| 5 | ~1 h |
-| 6-10 | 1-1.75 h |
-| Ending | 10-12 h in all |
-
-One run is only good to about ±30 min. Judge a target on `npm run sim -- all 20 --runs=8 --eras`. The README's
-"Current pacing" gives today's results. Some misses are accepted, for example Era 3 runs short.
-
-### Changing a rule
-
-| What | Where | Test |
-| :--- | :--- | :--- |
-| A number (cost, effect, threshold) | `src/core/data/` | Update the tests that pin it, then run the simulator. |
-| A derived value | `src/core/formulas.ts`, pure function of the state | `tests/core/formulas.test.ts` |
-| A state change | `src/core/engine/`, reporting through `ctx.emit(event)` | The matching `tests/core/*.test.ts` |
-| A new state field | `src/core/state.ts` + migration in `src/core/save/save.ts` | `tests/core/save.test.ts` |
-
-## Part 2: Visual system
-
-### Model
+## Model
 
 All designs share one DOM and one set of Svelte components. A **design** is a CSS layer selected by `data-design` on
 the `.screen` element (`src/ui/components/GameScreen.svelte`). An **era** is a set of token values on
 `[data-design="<id>"][data-era="<n>"]`. Components read tokens. They never name a design or an era colour.
+
+Components are presentational: props in, callbacks out. Game state and the loop live in the `GameController`
+(`src/ui/game.svelte.ts`). What a component shows is computed by a pure view model in `src/ui/lib/` (`shop.ts`,
+`goal.ts`, `hints.ts`, ...), tested in `tests/ui` without a DOM.
 
 Load order (`src/ui/styles/index.css`), later wins:
 
@@ -105,7 +29,7 @@ Load order (`src/ui/styles/index.css`), later wins:
    own layout.
 5. `incident.css`: the critical incident, which overrides every era palette.
 
-### Tokens
+## Tokens
 
 Defined with neutral defaults on `[data-design]` in `base.css`. Every design sets them per era.
 
@@ -121,13 +45,13 @@ Defined with neutral defaults on `[data-design]` in `base.css`. Every design set
 | Optional | `--scrollbar-thumb` (else `--border`), `--backdrop` (era backdrop, `effects.css`) |
 | Layout | `--viewport-h` (artboard frames override it) |
 
-### Layout
+## Layout
 
 `.bezel` is a grid with four areas: `status` across the top, `editor` and `console` on the left, `panel` (shop, Git,
-settings tabs) on the right. Below 860 px it becomes one column: status, editor, panel, console. Long lists scroll
-inside their panel, never the page.
+settings tabs) on the right. Long lists scroll inside their panel, never the page. Below 860 px, see
+[Small screens](#small-screens).
 
-### The three designs
+## The three designs
 
 | Id | Proposal | What it changes |
 | :--- | :--- | :--- |
@@ -136,9 +60,115 @@ inside their panel, never the page.
 | `desk` | D - Retro Desk | The screen is a wooden desk and the bezel is the era's hardware: beige CRT, home computer, tower, LCD, laptop, triple monitors, workstation, hologram, petri dish, porthole. |
 
 Classic's Era 1 is the one structural exception: no button chrome (`> label` text, inverse video on hover), no RAM bar,
-no line numbers, because the design doc says "no graphic button".
+no line numbers, because the design doc says "no graphic button". The era themes are listed in
+[GAME.md](GAME.md#eras).
 
-### Effects and incident
+## Screen map
+
+What each area holds, from `GameScreen.svelte`. Every design keeps all of it; only the placement and the look change.
+
+- **Status bar** (`StatusBar.svelte`): the title, the era and the game version; money and income per second; cycles
+  per second; RAM used and free, with locked RAM flagged; Commits and their income bonus. Visitors show from Era 3,
+  Stars from Era 5, Qubits from Era 8, GOTO momentum once `GOTO 10` is bought. During an incident, a downtime counter.
+- **Editor** (`ScriptEditor.svelte`): the script as code, in the chosen code language. Five file tabs, named by the
+  language (main, library, manifest, data, `stdout.log`); Era 1, the terminal, shows the main file alone. The
+  `run()` line is the button the player clicks. Other files show a run button below them instead. A purchase that
+  changes the main file while another one is open puts a dot on the main tab until it is opened.
+- **Console** (`ConsolePanel.svelte`), top to bottom: the incident card, the pinned hint, the anomalies (each a patch
+  button with its timer), then the log, newest first, 30 lines at most.
+- **Panel**, one tab at a time:
+  - **Shop:** an incident notice, the [goal card](#feedback-and-guidance), the rewrite card (Era 10, while a rewrite
+    is pending), the buy amount, then the instructions ([Shop](#shop)).
+  - **Git:** the Refactoring card, the goal card, the Grand Refactoring after the ending, the skills with the
+    Commits left, and the git log.
+  - **Settings:** language, design, code language (Auto follows the era), sound, key hints, hints, save export and
+    import, stats, reset, and "Trigger an incident" to practise the fix.
+  - **Debug** (debug builds only): the debug panel, opened by its toggle next to the title.
+- **Celebration** (`CelebrationScreen.svelte`): a modal on each release and on the ending. The command that was run,
+  a title and text, a quote from the story, the run's stats, and one button to go on. The ending adds the Grand
+  Refactoring.
+- **Floating numbers** (`FloatingLayer.svelte`): over everything, where the player clicked.
+
+## Shop
+
+The view model is `shopGroups` and `upgradeRows` in `src/ui/lib/shop.ts`.
+
+**Groups, top to bottom.** The pinned group: instructions with no level cap (`let x`), as they matter in every era,
+and a one-shot with a letter key (`while (true)`) until it is bought; it goes back to its era then, and comes back on
+top when a Refactoring resets it. Then the era being played, then the next era as a locked teaser, then
+earlier eras from the newest. An earlier era folds away once all its instructions are maxed, and shows "completed". The
+player can open or fold any earlier era, and that choice wins.
+
+**A row** (`UpgradeRow.svelte`) shows the signature in the code language, the level (or the RAM it takes before it is
+installed), the description, the action (Install or Upgrade, with `xN` when one click buys more than one level) and
+the price or why it can't be bought. Anything but `ready` disables the button. Statuses, in the order
+`upgradeBlocker` checks them:
+
+| Status | When | Shown |
+| :--- | :--- | :--- |
+| `locked` | A later era | "Era N" |
+| `maxed` | No level left | "Maxed" |
+| `requires` | Its parent is not installed ([GAME.md](GAME.md#instruction-tree)) | "Needs" and the parent's signature. Once the parent is installed, the row plays a reveal animation |
+| `ram` | Not installed, not enough free RAM | "Needs N RAM" |
+| `funds` | Not enough of its currency | The price, in money, Stars or Qubits |
+| `ready` | It can be bought | The price |
+
+A bought instruction that a 404 anomaly disables keeps its row and gets a "404: patch to restore" tag until the
+anomaly is patched.
+
+**Buy amount** (`BuyAmount.svelte`): 1, 10, 100 or Max, a radio group above the groups. Installing always buys one
+level. Max buys as many levels as the money allows. A batch the player can't pay in full shows as `funds`.
+
+## Feedback and guidance
+
+- **A purchase** pulses its shop row and its lines in the editor. The editor scrolls its own pane (never the page) to
+  bring those lines into view, and leaves a line already in view where it is.
+- **A run** throws a floating number from the click. A lucky cycle (`crit`) and a quantum hit (`quantum`) get their
+  own floater, at most one of each every 2 s; a clicked quantum hit also flashes and shakes the screen.
+- **The log** (`src/ui/lib/log.ts`) has tones: `info`, `success`, `bonus`, `warn`, `error`, `crit`, `incident`,
+  `lore`, coloured through the state tokens in `components.css` (`incident` in `incident.css`).
+- **The story.** The script speaks in the console, in lowercase and the first person. A previous developer leaves
+  commits in the git log, written as `[TAG] scope: message`. Beats and triggers are in [docs/lore.md](docs/lore.md).
+- **Stall hints** (`src/ui/lib/hints.ts`): one at a time, pinned above the log as `// hint: ...`, with a "Got it"
+  button. A hint shows only after its condition has held for its delay (`HINTS`, 5 to 60 s of play). It never shows
+  twice, and it is done once the player gets past it. Settings can turn hints off. A new hint is a rule in `HINTS`, an
+  id in `HINT_IDS` (the priority order), and its text in both catalogs.
+- **The goal card** (`src/ui/lib/goal.ts`), on top of the shop and in Git: the next release once enough lifetime
+  Commits unlock it, then the Singularity. It shows money against the price, and the command to run as its button.
+  During an incident it says that releases wait for the fix. While the Shop tab is closed, a badge on it flags a
+  waiting release (the Singularity only once the player can afford it).
+- **An incident** (a critical anomaly): the incident card tops the console with the downtime, what is blocked and the
+  fix steps (`✓` done, `▶` current, `·` to come), and a fix button that runs one step. The status bar counts the
+  downtime. The shop shows a notice, and every instruction greys out except `run()`. The browser tab gets a flagged
+  title and the red favicon (`src/ui/lib/tab.ts`).
+
+## Keyboard
+
+From `shortcutFor` in `src/ui/lib/shortcuts.ts`. Keys with a modifier, or typed in a text field, are left alone.
+
+| Key | Action |
+| :--- | :--- |
+| Space, Enter | `run()`. A held key does not repeat. On a focused button they press the button instead |
+| 1-4 | Buy the current era's instructions in shop order. A maxed row keeps its number; lettered rows take none |
+| X, L | Buy `let x`, `while (true)` |
+| P | Run the next incident fix step, else patch the oldest anomaly |
+| I, G, S | Shop, Git, Settings tabs |
+| D | Debug panel, in debug builds only |
+
+Buttons carry `aria-keyshortcuts`. Key caps (`.key-cap`) and the editor's key line show only with a pointer that can
+hover and while the "keyboard shortcuts" setting is on (`data-key-hints` on `.screen`).
+
+## Text
+
+- **No hard-coded player text.** Every string is a key in `src/i18n/messages/en.ts` and `fr.ts`, with the same
+  `{placeholder}` names (the `/add-text` skill). Only the debug panel may hard-code English.
+- **Code is not translated.** Signatures, commands and file names come from the code language
+  (`src/ui/lib/code/`, [docs/code-languages.md](docs/code-languages.md)), and comments in the script come from i18n.
+- **Numbers, money and durations** go through the `Formatter` (`src/ui/lib/formatter.ts`), which follows the locale.
+- **Tone:** UI labels and shop descriptions are plain and factual: what it does, with its numbers. The humour goes
+  in the console, the git log, the hints and the celebrations.
+
+## Effects and incident
 
 - **Juice** (`effects.css`): floating numbers (`.floater`, `.floater-crit`, `.floater-quantum`), `.screen-shake`,
   `.screen-flash-quantum`, `.code-line-pulse`, `.upgrade-pulse`, plus the era backdrops of Eras 7, 9 and 10.
@@ -146,15 +176,25 @@ no line numbers, because the design doc says "no graphic button".
 - **Incident** (`.incident` on `.screen`, `incident.css`): `--accent` and `--tok-keyword` turn to `--danger`, the bezel
   pulses, and every instruction greys out except `run()`. Each design adds its own touch.
 
-### Accessibility
+## Small screens
+
+Below 860 px (`base.css`), the bezel becomes one column (status, editor, panel, console) and the page scrolls. Touch
+screens hide the key caps and the key line. The Dashboard and Desk designs have their own 860 px rules.
+
+A phone app shell with a bottom nav, touch wording and a PWA is planned in [plan/MOBILE.md](plan/MOBILE.md). It is
+not built yet: don't describe it as the current behaviour.
+
+## Accessibility
 
 - `prefers-reduced-motion: reduce` must stop every animation. Add each new animation to the reduced-motion blocks at
-  the end of `effects.css` and `incident.css`.
+  the end of `effects.css` and `incident.css`. Scrolls in the editor turn instant.
 - `:focus-visible` draws a 2 px `--accent` outline. Don't remove it.
 - `[hidden]` always wins over a design's `display`.
 - Keyboard hints show unless the player turns them off. Touch screens hide them.
+- Live regions: the log is `polite`, the incident downtime `assertive`, the incident card a `role="alert"`, the pinned
+  hint a `role="status"`. The celebration is a modal dialog that takes the focus.
 
-### Rules for a UI change
+## Rules for a UI change
 
 1. Style through tokens. A colour that only one design or era needs belongs in that design's file, on the
    `[data-design][data-era]` selector.
@@ -164,4 +204,10 @@ no line numbers, because the design doc says "no graphic button".
 4. Keep the `data-upgrade`, `data-skill` and `data-rewrite` attributes (the UI playthrough clicks by them).
 5. Run `npm run play:smoke`. A PR needs screenshots of each design touched.
 
-To add a design, follow the README ("Designs and artboards").
+**To add a design:**
+
+1. Add its id to `src/ui/designs.ts`.
+2. Write its CSS file under `src/ui/styles/designs/`, with a token set for each of the ten eras, and import it in
+   `src/ui/styles/index.css`.
+3. Add `artboards/<id>.html` and its Vite input in `vite.config.ts`.
+4. Add a row to [The three designs](#the-three-designs), and check every era on its artboard.

@@ -14,7 +14,8 @@ const FIRST_SEED = 42;
 
 const USAGE = `Usage: npm run sim -- [profile|all] [hours] [--runs=<n>] [--eras] [--walls] [--spend=<share>] [--human] [--details]
 Profiles: ${Object.keys(PROFILES).join(', ')}
---eras: time spent in each era, to compare with the targets (Eras 1-2 ~2 min, 3-4 20-30 min, 5 ~1 h, 6-10 1-1.75 h).
+--eras: time spent in each era, to compare with the targets in GAME.md (Eras 1-2 ~2 min, 3-4 20-30 min, 5 ~1 h,
+  6-10 1-1.75 h, ending 10-12 h).
 --walls: per era, release unlocked after / release wall / longest stretch without a purchase / all instructions installed after.
 --runs=8: plays each profile 8 times (seeds 42-49) and prints means, the ending's range and how many runs finished.
   One run is only good to about ±30 min: judge a balance target on --runs=8.
