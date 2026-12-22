@@ -230,7 +230,9 @@ export const en = {
         title: 'Release {version}',
         description: 'Ship {version} to open the {era} era: new instructions and more RAM. Nothing is reset.',
         cost: '{money} / {cost} this run',
-        badge: 'A release is waiting',
+        locked: 'Needs {commits} Commits earned in total. A Refactoring (Git tab) turns this run into Commits: +{gain} now.',
+        commits: '{current} / {commits} Commits',
+        openGit: 'Open the Git tab (G)',
     },
     singularity: {
         title: 'Hello, World',

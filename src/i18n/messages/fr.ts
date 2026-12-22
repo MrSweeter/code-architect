@@ -235,7 +235,9 @@ export const fr: Messages = {
         description:
             "Livrer la {version} pour ouvrir l'ère {era} : nouvelles instructions et plus de RAM. Rien n'est réinitialisé.",
         cost: '{money} / {cost} sur cette partie',
-        badge: 'Une release vous attend',
+        locked: 'Requiert {commits} Commits gagnés au total. Un Refactoring (onglet Git) convertit cette partie en Commits : +{gain} maintenant.',
+        commits: '{current} / {commits} Commits',
+        openGit: "Ouvrir l'onglet Git (G)",
     },
     singularity: {
         title: 'Hello, World',

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../../src/core/data/balance';
 import { ERAS } from '../../src/core/data/eras';
-import { upgradeBatchCost } from '../../src/core/formulas';
+import { moneyForCommits, upgradeBatchCost } from '../../src/core/formulas';
 import { CODE_LANGUAGES } from '../../src/ui/lib/code/languages';
 import { tokenize } from '../../src/ui/lib/code/tokenize';
 import { createFormatter } from '../../src/ui/lib/formatter';
-import { goalCard, goalNeedsAttention } from '../../src/ui/lib/goal';
+import { goalCard } from '../../src/ui/lib/goal';
 import { logForEvent } from '../../src/ui/lib/log';
 import { buildScript } from '../../src/ui/lib/script';
 import { shopGroups, shortcutRows, skillRows, upgradeRows } from '../../src/ui/lib/shop';
@@ -126,8 +126,20 @@ describe('upgradeRows buy amount', () => {
 });
 
 describe('goalCard', () => {
-    it('stays hidden until the Commits unlock the next release', () => {
-        expect(goalCard(makeState({ patch: { lifetimeCommits: 2, money: 1e30 } }), en, 'c')).toBeNull();
+    it('shows the next release locked while it needs Commits, with what a Refactoring would give', () => {
+        const locked = goalCard(makeState({ patch: { lifetimeCommits: 1, money: 1e30 } }), en, 'c');
+        expect(locked).toMatchObject({
+            kind: 'locked',
+            title: 'Release v1.0.0',
+            value: 1,
+            max: 3,
+            progressLabel: '1 / 3 Commits',
+            ready: false,
+        });
+        expect(locked?.description).toContain('+0 now');
+        const state = makeState({ patch: { lifetimeCommits: 1 } });
+        state.runMoneyEarned = moneyForCommits(state, 2);
+        expect(goalCard(state, en, 'c')?.description).toContain('This Refactoring unlocks release v1.0.0');
     });
 
     it('offers the release of the current era, ready once the run can pay it', () => {
@@ -146,14 +158,6 @@ describe('goalCard', () => {
             ready: true,
         });
         expect(goalCard(makeState({ patch: { ...era10, singularityAt: 100 } }), en, 'c')).toBeNull();
-    });
-
-    it('asks for attention from a release unlock, but for the Singularity only once affordable', () => {
-        const release = goalCard(makeState({ patch: { lifetimeCommits: 3, money: 0 } }), en, 'c');
-        expect(goalNeedsAttention(release)).toBe(true);
-        const saving = goalCard(makeState({ patch: { era: 10, lifetimeCommits: 5e6, money: 0 } }), en, 'c');
-        expect(goalNeedsAttention(saving)).toBe(false);
-        expect(goalNeedsAttention(null)).toBe(false);
     });
 });
 

@@ -7,7 +7,7 @@
     import type { GameController, PanelTab } from '../game.svelte';
     import type { FileRole } from '../lib/code/types';
     import { buildFile } from '../lib/files';
-    import { goalCard, goalNeedsAttention } from '../lib/goal';
+    import { goalCard } from '../lib/goal';
     import { hintText } from '../lib/hints';
     import { rewriteRows } from '../lib/rewrite';
     import { shopGroups } from '../lib/shop';
@@ -61,12 +61,7 @@
     const paradox = $derived(game.state.anomalies.some((anomaly) => anomaly.kind === 'paradox'));
     const goal = $derived(goalCard(game.state, fmt, game.language));
     const tabs = $derived<{ id: PanelTab; label: string; badge?: string; key?: string }[]>([
-        {
-            id: 'shop',
-            label: fmt.t('tab.shop'),
-            key: 'I',
-            badge: game.tab !== 'shop' && goalNeedsAttention(goal) ? fmt.t('release.badge') : undefined,
-        },
+        { id: 'shop', label: fmt.t('tab.shop'), key: 'I' },
         { id: 'git', label: fmt.t('tab.git'), key: 'G' },
         { id: 'settings', label: fmt.t('tab.settings'), key: 'S' },
     ]);
@@ -122,14 +117,20 @@
             />
         </section>
         <aside class="area-panel">
+            <!-- Above the tabs: the next goal stays in sight from every panel, so no tab repeats it. -->
+            {#if goal}
+                <GoalCard
+                    {goal}
+                    {fmt}
+                    onship={() => game.ship()}
+                    onopengit={game.tab === 'git' ? undefined : () => game.setTab('git')}
+                />
+            {/if}
             <Tabs {tabs} active={game.tab} onselect={(tab) => game.setTab(tab)} label={fmt.t('app.title')} />
             <div class="panel-body">
                 {#if game.tab === 'shop'}
                     {#if game.state.critical}
                         <p class="incident-notice">{fmt.t('incident.shopNotice')}</p>
-                    {/if}
-                    {#if goal}
-                        <GoalCard {goal} {fmt} onship={() => game.ship()} />
                     {/if}
                     <ShopPanel
                         {groups}
@@ -147,8 +148,6 @@
                     <GitPanel
                         state={game.state}
                         {fmt}
-                        {goal}
-                        onship={() => game.ship()}
                         ongrand={() => game.grandRefactor()}
                         onrefactor={() => game.refactor()}
                         onbuyskill={(id) => game.buySkill(id)}

@@ -81,14 +81,25 @@
 
     const freshState = createInitialState(0);
 
-    /** The goal of each era, saving then ready: the next release, or the ending in the last era. */
+    /** The goal of each era, locked, saving then ready: the next release, or the ending in the last era. */
     function goalStates(era: EraId) {
         const base = gameFor(era).state;
         const cost = era < LAST_ERA ? ERAS[(era + 1) as EraId].releaseCost : BALANCE.singularityCost;
         const unlocked = { ...base, lifetimeCommits: Math.max(base.lifetimeCommits, 1000) };
         const fmt = gameFor(era).fmt;
         const language = gameFor(era).language;
+        const locked =
+            era < LAST_ERA
+                ? [
+                      goalCard(
+                          { ...base, lifetimeCommits: ERAS[(era + 1) as EraId].unlockLifetimeCommits - 1 },
+                          fmt,
+                          language,
+                      ),
+                  ]
+                : [];
         return [
+            ...locked,
             goalCard({ ...unlocked, money: cost * 0.35 }, fmt, language),
             goalCard({ ...unlocked, money: cost }, fmt, language),
         ].filter((goal) => goal !== null);
@@ -114,7 +125,7 @@
 
     const noop = () => {};
     const demoTabs = [
-        { id: 'shop', label: 'instructions', badge: 'A release is waiting' },
+        { id: 'shop', label: 'instructions' },
         { id: 'git', label: 'git' },
         { id: 'settings', label: 'settings' },
     ];
@@ -285,7 +296,6 @@
         <GitPanel
             state={gameFor(era).state}
             fmt={gameFor(era).fmt}
-            goal={goalStates(era)[0] ?? null}
             onrefactor={noop}
             onbuyskill={noop}
         />
@@ -297,8 +307,8 @@
     {/snippet}
 
     {#snippet goals(era: EraId)}
-        {#each goalStates(era) as goal (goal.ready)}
-            <GoalCard {goal} fmt={gameFor(era).fmt} onship={noop} />
+        {#each goalStates(era) as goal (`${goal.kind}-${goal.ready}`)}
+            <GoalCard {goal} fmt={gameFor(era).fmt} onship={noop} onopengit={noop} />
         {/each}
         {#each celebrationsOf(era) as celebration (celebration.kind)}
             <div class="celebration-box">
@@ -334,7 +344,7 @@
     {/snippet}
 
     {@render eraColumns('Tokens and typography', 'Colour tokens resolved for each era, syntax colours and the three type roles.', tokens)}
-    {@render eraColumns('Controls', 'Buttons, tabs (with the release badge), RAM meters (normal, full, DDoS-locked) and form fields.', controls)}
+    {@render eraColumns('Controls', 'Buttons, tabs, RAM meters (normal, full, DDoS-locked) and form fields.', controls)}
     {@render eraColumns('Status bar', 'Money, income, speed, RAM, Commits; Visitors appear in era 3, stars in era 5, Qubits in era 8.', status)}
     {@render eraColumns('Script editor', 'The generated script; the run() line is clickable, the let x line shows the purchase pulse.', editor)}
     {@render eraColumns('Instruction states', 'Every state a shop row can take.', shopStates)}

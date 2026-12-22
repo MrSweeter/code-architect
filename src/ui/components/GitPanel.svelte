@@ -3,10 +3,8 @@
     import { commitBonus } from '../../core/formulas';
     import type { GameState, SkillId } from '../../core/types';
     import type { Formatter } from '../lib/formatter';
-    import type { GoalCard as Goal } from '../lib/goal';
     import { skillRows } from '../lib/shop';
     import GitLogCard from './GitLogCard.svelte';
-    import GoalCard from './GoalCard.svelte';
     import GrandRefactorCard from './GrandRefactorCard.svelte';
     import RefactorCard from './RefactorCard.svelte';
     import SkillCard from './SkillCard.svelte';
@@ -14,19 +12,14 @@
     let {
         state,
         fmt,
-        goal = null,
         onrefactor,
         onbuyskill,
-        onship = () => {},
         ongrand = () => {},
     }: {
         state: GameState;
         fmt: Formatter;
-        /** Repeated from the shop: a Refactoring is often what unlocks it, and the player is here then. */
-        goal?: Goal | null;
         onrefactor: () => void;
         onbuyskill: (id: SkillId) => void;
-        onship?: () => void;
         ongrand?: () => void;
     } = $props();
 
@@ -35,9 +28,6 @@
 
 <div class="git">
     <RefactorCard {state} {fmt} {onrefactor} />
-    {#if goal}
-        <GoalCard {goal} {fmt} {onship} />
-    {/if}
     {#if state.singularityAt !== null}
         <GrandRefactorCard {fmt} {ongrand} held={state.critical !== null} />
     {/if}
