@@ -1,6 +1,6 @@
 name: Balance
 
-# Plays the simulator's bots on the PR and posts the report, to read against the pacing targets in DESIGN.md.
+# Plays the simulator's bots on the PR and posts the report, to read against the pacing targets in GAME.md.
 # It informs, it never blocks: judge a target on these --runs=8 means.
 on:
   pull_request:
@@ -43,7 +43,7 @@ jobs:
             echo '<!-- balance-report -->'
             echo '## Balance report'
             echo
-            echo "\`npm run sim -- $SIM_ARGS\` on ${HEAD_SHA:0:7}, to read against the pacing targets in DESIGN.md."
+            echo "\`npm run sim -- $SIM_ARGS\` on ${HEAD_SHA:0:7}, to read against the pacing targets in GAME.md."
             echo
             cat sim.txt
           } > report.md

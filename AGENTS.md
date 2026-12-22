@@ -7,11 +7,13 @@ localStorage.
 Read more only as the task needs:
 
 - [README.md](README.md): commands, architecture, debug panel, simulator, CI and releases.
-- [DESIGN.md](DESIGN.md): the game rules and pacing targets (part 1), the visual system (part 2). Read it before
-  changing a rule, a number, a component or a style.
-- [plan/](plan/): era plans, lore, code languages, mobile. The design doc
-  ([docs/design-doc.fr.md](docs/design-doc.fr.md))
-  is the French original.
+- [GAME.md](GAME.md): the game rules, the instruction tree and the pacing. Read it before changing a rule or a
+  number.
+- [DESIGN.md](DESIGN.md): the UI and UX: tokens, designs, screen, shop, feedback, keyboard, text. Read it before
+  changing a component, a style or an interaction.
+- [docs/](docs/): the eras one by one, the lore, the code languages, and the French original design doc
+  ([design-doc.fr.md](docs/design-doc.fr.md), historical: its numbers are old).
+- [plan/](plan/): plans for work not built yet (mobile).
 
 ## Commands
 
@@ -47,14 +49,15 @@ Node 24 (`.nvmrc`). Run from the repo root.
 - **Components are presentational:** props in, callbacks out. Game state and the loop live in the `GameController`
   (`src/ui/game.svelte.ts`); view models in `src/ui/lib/` are pure and tested without a DOM.
 - **Style through tokens.** A design is a CSS layer on `[data-design]`, an era a token set on
-  `[data-design][data-era]`. See DESIGN.md part 2.
+  `[data-design][data-era]`. See DESIGN.md.
 
 ## Definition of done
 
 | Change | Before calling it done |
 | :--- | :--- |
 | Any | `npm run lint`, `npm run check` and `npm test` pass. |
-| Rule or number (`src/core`) | A test in `tests/core` covers it. `sim -- all 20 --runs=8 --eras` before and after, compared with the targets in DESIGN.md. |
+| Rule or number (`src/core`) | A test in `tests/core` covers it. `sim -- all 20 --runs=8 --eras` before and after, compared with the targets in GAME.md, whose "Pacing" table is updated. |
+| Instruction, `requires` or era data | `GAME.md` (Instruction tree, Eras) and the era file in `docs/eras/` say the same as `src/core/data/`. `tests/docs` checks the tables. |
 | Player text | Keys in `en.ts` and `fr.ts`. |
 | State format | `SAVE_VERSION` bumped, migration and test added. |
 | UI | `npm run play:smoke` passes. Checked in the three designs (Classic, Dashboard, Desk), the eras it touches, and below 860 px. |
@@ -66,8 +69,9 @@ or `src/sim/`.
 
 - **Code style** is Biome's (`biome.json`): 4 spaces (2 in YAML), single quotes, semicolons, trailing commas,
   120 columns, no `forEach`. Markdown is not checked.
-- **Docs** are terse English, wrapped at 120 columns. Keep the README in step when a command, a path or a pacing
-  figure changes.
+- **Docs** are terse English, wrapped at 120 columns, tables with `| :--- |`. One home per topic: link to it rather
+  than repeat it. Keep the README in step when a command or a path changes, and GAME.md "Pacing" when a pacing
+  figure does.
 - **Commits:** `[TAG] scope: what it does`, imperative, with a body that starts with why. Tags: `[ADD]` feature,
   `[IMP]` improvement, `[FIX]` bug fix, `[REF]` refactoring, `[REM]` removal, `[REL]` release. `[REL]` commits come
   only from `npm version`, which also tags.

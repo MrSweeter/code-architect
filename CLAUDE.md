@@ -2,7 +2,8 @@
 
 ## Claude Code
 
-- **Read [DESIGN.md](DESIGN.md) before UI or rule work.** It is not imported here, to keep the context small.
+- **Read [GAME.md](GAME.md) before rule work and [DESIGN.md](DESIGN.md) before UI work.** They are not imported
+  here, to keep the context small.
 - **Project skills** in `.claude/skills/`: `/balance` (tune pacing with the simulator), `/add-text` (player text in
   both catalogs), `/ui-change` (components and styles across the three designs).
 - **A PostToolUse hook** (`.claude/hooks/biome-format.sh`) runs `biome check --write` on every file you edit or write.

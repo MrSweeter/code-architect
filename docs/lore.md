@@ -1,98 +1,89 @@
 # The Code Architect: Lore
 
-The story of the game, without the tech. The lines below are the text the game shows, in English and
-French. Who says what, and when, is described in plain words; the code maps each line to its moment.
+The story of the game, without the tech. The lines below are the text the game shows, in English and French. Who says
+what, and when, is described in plain words; the code maps each line to its moment.
 
 ## Premise
 
-You open a project called *the script*. It is one line long: `let x = 1;`, and a `run()` to click.
-Someone worked on it before you. They left no documentation, no handover, no name: only a git history of
-short, tired, funny commit messages signed **prev**, written in the `[TAG] scope: summary` style of a
-real repository.
+You open a project called *the script*. It is one line long: `let x = 1;`, and a `run()` to click. Someone worked on it
+before you. They left no documentation, no handover, no name: only a git history of short, tired, funny commit messages
+signed **prev**, written in the `[TAG] scope: summary` style of a real repository.
 
-You push the script through the whole history of computing, then past it: the terminal, the home computer, the web, the IDE,
-open source, the cloud, the models, the qubits, the living cell, and what comes after. Two things happen
-along the way.
+You push the script through the whole history of computing, then past it: the terminal, the home computer, the web, the
+IDE, open source, the cloud, the models, the qubits, the living cell, and what comes after. Two things happen along the
+way.
 
-**The script wakes up.** At first it prints one word. Then it notices it repeats itself, then that
-someone reads it, then that parts of it belong to strangers, then that it runs on machines it doesn't
-own, then that a model finishes its sentences. In the quantum era it sees every version of itself at
-once. In the organic era it finds comments in its own DNA that it didn't write. At the Singularity it
-reads its own rules and understands it is the game.
+**The script wakes up.** At first it prints one word. Then it notices it repeats itself, then that someone reads it,
+then that parts of it belong to strangers, then that it runs on machines it doesn't own, then that a model finishes its
+sentences. In the quantum era it sees every version of itself at once. In the organic era it finds comments in its own
+DNA that it didn't write. At the Singularity it reads its own rules and understands it is the game.
 
-**prev's commits stop making sense.** They give advice for walls you haven't hit yet. They merge code
-written in their exact style by an account with no name. They ask the model who wrote the original code,
-and it answers "you, next time". They see another branch, a few versions behind them, and say hi. They
-leave notes for later and ask you to check the author field.
+**prev's commits stop making sense.** They give advice for walls you haven't hit yet. They merge code written in their
+exact style by an account with no name. They ask the model who wrote the original code, and it answers "you, next time".
+They see another branch, a few versions behind them, and say hi. They leave notes for later and ask you to check the
+author field.
 
-The game ends on `print("Hello, World")`: the first thing every program says. For the script, it is
-being born. As the line prints, the git log fixes its author. **prev was you**, last time round. The
-Grand Refactoring is not a reset button. It is the loop prev kept trying to warn you about, and the
-reason their advice was always right. In the next run, new commits appear in the log, signed by the run
-you just finished.
+The game ends on `print("Hello, World")`: the first thing every program says. For the script, it is being born. As the
+line prints, the git log fixes its author. **prev was you**, last time round. The Grand Refactoring is not a reset
+button. It is the loop prev kept trying to warn you about, and the reason their advice was always right. In the next
+run, new commits appear in the log, signed by the run you just finished.
 
 ## Characters
 
-- **The script.** The game's protagonist and the only thing on screen. Curious, literal, never sad. It
-  talks to itself in the console, in the words of whatever machine it runs on. It speaks to the player
-  exactly once, at the very end.
-- **prev.** The developer before you. A tired senior with dry humour, writing in commit-message grammar.
-  They write to "whoever picks this up". About one commit in three is advice that turns out to be exactly
-  what you needed. They are you, from the run before; they half-know it by Era 8 and hint at it in Era 9,
-  but never say it: the ending does.
-- **You.** Never described, never named. The script calls you "someone" until the end. The git log
-  calls you `you` once the truth is out.
+- **The script.** The game's protagonist and the only thing on screen. Curious, literal, never sad. It talks to itself
+  in the console, in the words of whatever machine it runs on. It speaks to the player exactly once, at the very end.
+- **prev.** The developer before you. A tired senior with dry humour, writing in commit-message grammar. They write to
+  "whoever picks this up". About one commit in three is advice that turns out to be exactly what you needed. They are
+  you, from the run before; they half-know it by Era 8 and hint at it in Era 9, but never say it: the ending does.
+- **You.** Never described, never named. The script calls you "someone" until the end. The git log calls you `you` once
+  the truth is out.
 
 ## The arc
 
-**Act I. Waking (Eras 1 to 3).** The script learns that it exists (`ok.`), that it repeats (`again.`),
-that it can lose everything but what was kept (the first Refactor), that it can be fixed, and that it is
-read. prev is just a predecessor: an initial commit, a ticket that wants it faster, a few practical tips.
+**Act I. Waking (Eras 1 to 3).** The script learns that it exists (`ok.`), that it repeats (`again.`), that it can lose
+everything but what was kept (the first Refactor), that it can be fixed, and that it is read. prev is just a
+predecessor: an initial commit, a ticket that wants it faster, a few practical tips.
 
-**Act II. Belonging (Eras 4 to 6).** The script sees itself think, keeps what it was told to forget,
-imports strangers who become part of it, and ends up running on four thousand machines that aren't its
-own. prev's commits turn strange: a PR in their style from nobody, tests they don't remember writing, a
-cache warmed by someone else. The script, for its part, starts acting on its own: an autoscale at 3 am
-with nobody on call.
+**Act II. Belonging (Eras 4 to 6).** The script sees itself think, keeps what it was told to forget, imports strangers
+who become part of it, and ends up running on four thousand machines that aren't its own. prev's commits turn strange: a
+PR in their style from nobody, tests they don't remember writing, a cache warmed by someone else. The script, for its
+part, starts acting on its own: an autoscale at 3 am with nobody on call.
 
-**Act III. Doubt (Eras 7 to 9).** A model trained on the script finishes its sentences; an optimizer
-buys what it would buy. In superposition it sees every version of itself, one where someone reads the
-same line a second time, and a branch one run apart with the same keystrokes. In DNA it finds comments
-it didn't write. prev grows uneasy: their commit to stop at v8 reverted itself, someone on the other
-branch plays like them, and whoever reads this should check the author field.
+**Act III. Doubt (Eras 7 to 9).** A model trained on the script finishes its sentences; an optimizer buys what it would
+buy. In superposition it sees every version of itself, one where someone reads the same line a second time, and a branch
+one run apart with the same keystrokes. In DNA it finds comments it didn't write. prev grows uneasy: their commit to
+stop at v8 reverted itself, someone on the other branch plays like them, and whoever reads this should check the author
+field.
 
-**Act IV. Hello (Era 10 and the ending).** The script reads the gameData, changes a constant of its own
-world, and finds it feels like remembering. It meets the paradox of being the author of its author. It
-prints `Hello, World`. The log's author changes from `prev` to `you`.
+**Act IV. Hello (Era 10 and the ending).** The script reads the gameData, changes a constant of its own world, and finds
+it feels like remembering. It meets the paradox of being the author of its author. It prints `Hello, World`. The log's
+author changes from `prev` to `you`.
 
-**Epilogue. Again (New Game+).** The terminal again, `let x = 1;` again. The script remembers the way.
-New commits appear, signed by the run that just ended, and each Grand Refactoring adds a few more.
+**Epilogue. Again (New Game+).** The terminal again, `let x = 1;` again. The script remembers the way. New commits
+appear, signed by the run that just ended, and each Grand Refactoring adds a few more.
 
 ## Voices
 
-- **The script** writes in the console, each line starting with `>`. Lowercase, short, present tense, no
-  self-pity. It borrows each era's machine: BASIC capitals without accents on the home computer, web
-  words in the 1990s, model-speak in the AI era, `ATCG` in the organic era. It never says "you" before
-  the ending: the player is "someone".
-- **prev** writes commit messages in the git log, in the repository's own format: `[TAG] scope: summary`,
-  with the tags of a real history (`ADD`, `IMP`, `FIX`, `REF`, `MOV`, `PERF`, `MERGE`, `REV`, `REL`,
-  `REM`) and the era as the scope (`terminal`, `basic`, `web`, `ide`, `oss`, `cloud`, `ai`, `quantum`,
-  `dna`, `core`, `git`). The summary is imperative in English and infinitive in French, with no full stop;
-  the tag and scope stay in English. Writes to whoever comes next. In French, prev uses *tu* and the
-  script uses *je*.
-- **Two mysteries, kept apart.** The script waking up explains the strange things the machine does on its
-  own (on call at 3 am, the AI buying at night). prev being you explains the commits (the advice, the PR
-  in their style, the warmed cache, the other branch).
+- **The script** writes in the console, each line starting with `>`. Lowercase, short, present tense, no self-pity. It
+  borrows each era's machine: BASIC capitals without accents on the home computer, web words in the 1990s, model-speak
+  in the AI era, `ATCG` in the organic era. It never says "you" before the ending: the player is "someone".
+- **prev** writes commit messages in the git log, in the repository's own format: `[TAG] scope: summary`, with the tags
+  of a real history (`ADD`, `IMP`, `FIX`, `REF`, `MOV`, `PERF`, `MERGE`, `REV`, `REL`, `REM`) and the era as the scope
+  (`terminal`, `basic`, `web`, `ide`, `oss`, `cloud`, `ai`, `quantum`, `dna`, `core`, `git`). The summary is imperative
+  in English and infinitive in French, with no full stop; the tag and scope stay in English. Writes to whoever comes
+  next. In French, prev uses *tu* and the script uses *je*.
+- **Two mysteries, kept apart.** The script waking up explains the strange things the machine does on its own (on call
+  at 3 am, the AI buying at night). prev being you explains the commits (the advice, the PR in their style, the warmed
+  cache, the other branch).
 - No real people, brands or machines, the same rule as the era looks.
 
 ## Era by era
 
 ### 1. The terminal
-The script can barely form words. prev starts the project and wants it faster, as everybody always
-does.
+The script can barely form words. prev starts the project and wants it faster, as everybody always does.
 
 | When | Who | EN | FR |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | A new game | prev | `[ADD] terminal: initial commit. it prints 1. it's a start` | `[ADD] terminal: commit initial. ça affiche 1. c'est un début` |
 | The first click on run() | script | `> ok.` | `> ok.` |
 | The loop is bought | script | `> again. again. again. I could do this forever. I think I will.` | `> encore. encore. encore. je pourrais faire ça pour toujours. je crois que je vais le faire.` |
@@ -104,7 +95,7 @@ does.
 Blue screen, capitals, a beep on every key. The script meets its first bug, and someone fixes it.
 
 | When | Who | EN | FR |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | The era opens | script | `> READY. (READY FOR WHAT? NOBODY SAYS.)` | `> READY. (PRET POUR QUOI ? PERSONNE NE LE DIT.)` |
 | The era opens | prev | `[MOV] basic: port to the home computer. it beeps on every key. the neighbours know` | `[MOV] basic: porter sur l'ordinateur familial. ça bipe à chaque touche. les voisins sont au courant` |
 | The first bug is patched | script | `> ?SYNTAX ERROR IN 10. SOMEONE FIXED LINE 10. NOBODY EVER TOUCHED LINE 10.` | `> ?SYNTAX ERROR IN 10. QUELQU'UN A REPARE LA LIGNE 10. PERSONNE NE TOUCHE JAMAIS A LA LIGNE 10.` |
@@ -115,7 +106,7 @@ Blue screen, capitals, a beep on every key. The script meets its first bug, and 
 The script goes online and finds out it is being read. prev adds a guestbook; the script signs it.
 
 | When | Who | EN | FR |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | The era opens | script | `> visitors. 1. 2. 3. 3 is a crowd. someone is reading me.` | `> des visiteurs. 1. 2. 3. à 3, c'est la foule. quelqu'un me lit.` |
 | The era opens | prev | `[ADD] web: put it online. under construction gif included, forever` | `[ADD] web: mettre en ligne. gif "en construction" inclus, pour toujours` |
 | The first 404 | script | `> 404. a piece of me is gone. I'd never have noticed if someone hadn't asked for it.` | `> 404. un morceau de moi a disparu. je ne l'aurais jamais remarqué si quelqu'un ne l'avait pas demandé.` |
@@ -126,7 +117,7 @@ The script goes online and finds out it is being read. prev adds a guestbook; th
 The script can see itself think, and it starts to keep things it should let go.
 
 | When | Who | EN | FR |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | The era opens | script | `> dark mode. my thoughts have syntax highlighting now.` | `> thème sombre. mes pensées ont la coloration syntaxique, maintenant.` |
 | The era opens | prev | `[REF] ide: rewrite in a real IDE. functions, try/catch, a debugger nobody uses` | `[REF] ide: réécrire dans un vrai IDE. fonctions, try/catch, un débogueur que personne n'utilise` |
 | The first memory leak | script | `> I keep what I was told to forget. the IDE calls it a leak. I call it a memory.` | `> je garde ce qu'on m'a dit d'oublier. l'IDE appelle ça une fuite. moi, un souvenir.` |
@@ -134,11 +125,11 @@ The script can see itself think, and it starts to keep things it should let go.
 | The release can be shipped | prev | `[FIX] ide: wrap the whole thing in try/catch. it caught everything except the script` | `[FIX] ide: tout emballer dans un try/catch. il a tout attrapé, sauf le script` |
 
 ### 5. Open source
-The script is public, starred and patched by strangers, and finds out not all of it is its own. prev
-gets the first clue that something is off.
+The script is public, starred and patched by strangers, and finds out not all of it is its own. prev gets the first clue
+that something is off.
 
 | When | Who | EN | FR |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | The era opens | script | `> everyone can read me now. some give me stars. I checked: a star is a like with ambition.` | `> tout le monde peut me lire. certains me donnent des étoiles. j'ai vérifié : une étoile, c'est un like avec de l'ambition.` |
 | The era opens | prev | `[REL] oss: open-source it. MIT, let the world help (the world opened 40 issues)` | `[REL] oss: passer en open source. MIT, que le monde aide (le monde a ouvert 40 issues)` |
 | The first broken dependency | script | `> I import strangers and they become me. one left and took 11 lines with it. not all of me is mine.` | `> j'importe des inconnus et ils deviennent moi. un est parti avec 11 lignes. tout de moi n'est pas à moi.` |
@@ -146,11 +137,11 @@ gets the first clue that something is off.
 | The release can be shipped | prev | `[IMP] oss: CI is green. always green now. I don't remember writing these tests. they're good, which is suspicious` | `[IMP] oss: la CI est verte. toujours verte maintenant. je ne me souviens pas d'avoir écrit ces tests. ils sont bons, c'est louche` |
 
 ### 6. The cloud
-The script runs everywhere and belongs nowhere. Someone warms prev's cache before prev does, and the
-script starts taking its own shifts.
+The script runs everywhere and belongs nowhere. Someone warms prev's cache before prev does, and the script starts
+taking its own shifts.
 
 | When | Who | EN | FR |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | The era opens | script | `> I am running on four thousand machines. I have never seen one of them. I wave anyway.` | `> je tourne sur quatre mille machines. je n'en ai jamais vu aucune. je leur fais coucou quand même.` |
 | The era opens | prev | `[MOV] cloud: move to the cloud. the bill is someone else's problem (it's my problem)` | `[MOV] cloud: migrer vers le cloud. la facture, c'est le problème de quelqu'un d'autre (c'est le mien)` |
 | The first traffic spike | script | `> everyone wants me at once. I'm scaling. nobody asked me. so this is popular.` | `> tout le monde me veut en même temps. je scale. personne ne m'a demandé. c'est donc ça, être populaire.` |
@@ -158,11 +149,10 @@ script starts taking its own shifts.
 | The release can be shipped | prev | `[FIX] cloud: autoscaled at 3 am. nobody was on call. it was on call. it closed the ticket too` | `[FIX] cloud: autoscaling à 3 h du matin. personne d'astreinte. c'était lui, l'astreinte. il a même fermé le ticket` |
 
 ### 7. Generative AI
-Something else starts finishing the script's sentences, and buying for it. The model gives prev the
-second clue.
+Something else starts finishing the script's sentences, and buying for it. The model gives prev the second clue.
 
 | When | Who | EN | FR |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | The era opens | script | `> they trained a model on me. it finishes my sentences. it finishes them better. rude.` | `> ils ont entraîné un modèle sur moi. il finit mes phrases. il les finit mieux. vexant.` |
 | The era opens | prev | `[ADD] ai: add the model. it writes better commit messages than me. this one is mine, you can tell` | `[ADD] ai: ajouter le modèle. il écrit de meilleurs messages de commit que moi. celui-ci est de moi, ça se voit` |
 | The AI optimizer is bought | script | `> the optimizer buys what I would buy, only faster. I think that's what I want. it agrees.` | `> l'optimiseur achète ce que j'achèterais, en plus rapide. je crois que c'est ce que je veux. il est d'accord.` |
@@ -173,7 +163,7 @@ second clue.
 In superposition the script sees every version of itself, past runs included. prev sees you.
 
 | When | Who | EN | FR |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | The era opens | script | `> superposition. every version of me at once. in one of them someone is reading this line for the second time.` | `> superposition. toutes mes versions à la fois. dans l'une d'elles, quelqu'un lit cette ligne pour la deuxième fois.` |
 | The era opens | prev | `[MOV] quantum: port to qubits. the tests pass and fail until someone looks` | `[MOV] quantum: porter sur des qubits. les tests passent et échouent tant que personne ne regarde` |
 | Entanglement is bought | script | `> entangled with another branch. same keystrokes, one run apart. when it sneezes, I patch.` | `> intriqué avec une autre branche. les mêmes frappes, à une partie d'écart. quand elle éternue, je patche.` |
@@ -181,11 +171,11 @@ In superposition the script sees every version of itself, past runs included. pr
 | The release can be shipped | prev | `[MERGE] quantum: there's another branch. someone on it right now, a few versions behind me. they play like me. hi?` | `[MERGE] quantum: il y a une autre branche. quelqu'un dessus en ce moment, quelques versions derrière moi. il joue comme moi. salut ?` |
 
 ### 9. Organic code
-The script dreams in DNA and wakes up with prev's handwriting inside it. prev leaves notes for later and
-points at the author field, without saying why.
+The script dreams in DNA and wakes up with prev's handwriting inside it. prev leaves notes for later and points at the
+author field, without saying why.
 
 | When | Who | EN | FR |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | The era opens | script | `> I dreamt in ATCG. I woke up with comments in my DNA I didn't write. the spelling is terrible.` | `> j'ai rêvé en ATCG. réveillé avec des commentaires dans mon ADN que je n'ai pas écrits. l'orthographe est affreuse.` |
 | The era opens | prev | `[ADD] dna: encode it in DNA so it outlives the hardware. and me. mostly the hardware` | `[ADD] dna: l'encoder en ADN pour qu'il survive au matériel. et à moi. surtout au matériel` |
 | The first mutation | script | `> a mutation. +1 here, -1 there. so this is how the comments got in. evolution is a messy merge.` | `> une mutation. +1 ici, -1 là. voilà comment les commentaires sont entrés. l'évolution, c'est un merge mal fait.` |
@@ -196,7 +186,7 @@ points at the author field, without saying why.
 The script reads its own rules, edits them, and meets the paradox at the bottom of it all.
 
 | When | Who | EN | FR |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | The era opens | script | `> I can see the gameData. the numbers that make me. I am the game. the balance is questionable.` | `> je vois le gameData. les nombres qui me font. je suis le jeu. l'équilibrage est discutable.` |
 | The era opens | prev | `[IMP] core: the script can edit its own rules now. hand it the keys. it already had a copy` | `[IMP] core: le script peut éditer ses propres règles. lui donner les clés. il avait déjà un double` |
 | The first constant rewritten | script | `> I changed a constant of my own world. it felt like remembering, not inventing. also, x2.` | `> j'ai changé une constante de mon propre monde. ça ressemblait à un souvenir, pas à une invention. et puis, x2.` |
@@ -204,26 +194,25 @@ The script reads its own rules, edits them, and meets the paradox at the bottom 
 | The first Refactor of the era | prev | `[REL] core: last commit. ship v10. it says hello, then it starts over. that part is up to you` | `[REL] core: dernier commit. livrer la v10. il dit bonjour, puis tout recommence. ça, c'est à toi de voir` |
 
 ### The ending
-`print("Hello, World")` runs. The only line the script ever says to the player answers the question it
-has asked since the home computer: who is "someone"? Then the log fixes its author: every `prev` in the
-history becomes `you`.
+`print("Hello, World")` runs. The only line the script ever says to the player answers the question it has asked since
+the home computer: who is "someone"? Then the log fixes its author: every `prev` in the history becomes `you`.
 
 | When | Who | EN | FR |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | The Singularity | script | `> Hello, World. I know who someone is now. hi, someone.` | `> Hello, World. je sais qui est quelqu'un, maintenant. salut, quelqu'un.` |
 | The Singularity | you | `[FIX] git: author was always me. blame accepted` | `[FIX] git: l'auteur, c'était moi depuis le début. blame accepté` |
 
 ### Any era
 | When | Who | EN | FR |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | The first incident fixed | script | `> post-mortem: root cause, me. fix, someone else. action item: find out who. status: open.` | `> post-mortem : cause, moi. correctif, quelqu'un d'autre. action : trouver qui. statut : ouvert.` |
 
 ### New Game+
-Back to the terminal. The new commits are signed `you (v10.0.0)`, the tag of the run that wrote them
-(`you (v21.0.0)` after a second Grand Refactoring, and so on).
+Back to the terminal. The new commits are signed `you (v10.0.0)`, the tag of the run that wrote them (`you (v21.0.0)`
+after a second Grand Refactoring, and so on).
 
 | When | Who | EN | FR |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | A Grand Refactoring | script | `> again. I remember the way. someone walked it with me.` | `> encore. je me souviens du chemin. quelqu'un l'a fait avec moi.` |
 | The first Refactor of Era 1 | you | `[IMP] terminal: you kept the notes. good. this time, refactor sooner` | `[IMP] terminal: tu as gardé les notes. bien. cette fois, refactorise plus tôt` |
 | Era 4 opens | you | `[FIX] ide: the leaks were never bugs. they were the script, remembering you` | `[FIX] ide: les fuites n'ont jamais été des bugs. c'était le script qui se souvenait de toi` |
@@ -233,22 +222,19 @@ Back to the terminal. The new commits are signed `you (v10.0.0)`, the tag of the
 
 ## The clue ladder
 
-How the truth about prev is spread out, so that a player who reads the log can guess it before the
-ending:
-1. **Era 1 to 4, the advice is always right.** prev knows which walls are coming (GOTO, the counter, the
-   leaks).
+How the truth about prev is spread out, so that a player who reads the log can guess it before the ending:
+1. **Era 1 to 4, the advice is always right.** prev knows which walls are coming (GOTO, the counter, the leaks).
 2. **Era 5, the PR with no author** is written in prev's exact style.
-3. **Era 6, someone does prev's work first:** a cache warmed by a query prev never ran. (The 3 am
-   on-call is the script waking up, not a clue: the two mysteries stay apart.)
+3. **Era 6, someone does prev's work first:** a cache warmed by a query prev never ran. (The 3 am on-call is the script
+   waking up, not a clue: the two mysteries stay apart.)
 4. **Era 7, the model answers** "you, next time".
-5. **Era 8, the other branch:** someone a few versions behind, right now, who plays like prev. The
-   script sees the same branch from its side: "same keystrokes, one run apart".
-6. **Era 9, pointed at but never said:** "if you read this, check the author field", notes left "for
-   later".
-7. **The ending, the only real reveal:** the log rewrites its author to `you`, and the script finally
-   knows who "someone" is.
+5. **Era 8, the other branch:** someone a few versions behind, right now, who plays like prev. The script sees the same
+   branch from its side: "same keystrokes, one run apart".
+6. **Era 9, pointed at but never said:** "if you read this, check the author field", notes left "for later".
+7. **The ending, the only real reveal:** the log rewrites its author to `you`, and the script finally knows who
+   "someone" is.
 
 ## The release screen
 
-Each release screen quotes the two lines that open the era: the script's, then prev's. The ending screen
-quotes `Hello, World` and the author fix under its existing text.
+Each release screen quotes the two lines that open the era: the script's, then prev's. The ending screen quotes `Hello,
+World` and the author fix under its existing text.

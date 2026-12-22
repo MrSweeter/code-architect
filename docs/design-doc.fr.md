@@ -1,5 +1,8 @@
 # Session de Conception : Jeux Incrémentaux & *L'Architecte du Code*
 
+> **Document historique.** C'est le document de conception d'origine : ses chiffres (45 améliorations, ~10 h) ne sont
+> plus tenus à jour. En cas de désaccord, le code (`src/core/data/`) fait foi, puis [GAME.md](../GAME.md).
+
 ---
 
 ## Partie 1 : Exploration de 5 Concepts de Jeux Incrémentaux
@@ -108,7 +111,7 @@ while (isRunning) {
 
 ### 5. La Narration et les Astuces
 
-L'histoire complète, réplique par réplique en anglais et en français, est dans [plan/LORE.md](plan/LORE.md).
+L'histoire complète, réplique par réplique en anglais et en français, est dans [docs/lore.md](lore.md).
 
 * **Deux voix.** Le **script** s'éveille ère après ère et se parle à lui-même dans la console (`ok.`, puis `READY.`, puis « quelqu'un me lit »...). Un **développeur précédent**, `prev`, écrit les commits d'une nouvelle carte **git log** (onglet Git), au format `[TAG] scope: résumé` d'un vrai dépôt ; un commit sur trois est un conseil qui tombe juste.
 * **Le retournement.** À la Singularité, le script dit son unique phrase au joueur (`Hello, World. I know who someone is now.`) et le log corrige son auteur : `prev` était **le joueur, à la partie précédente**. Le Grand Refactoring ajoute de nouveaux commits signés `you (v10.0.0)`. Le script qui s'éveille et `prev` qui est le joueur restent deux mystères distincts ; l'Ère 9 suggère sans dire.
@@ -497,4 +500,4 @@ Notation : $n_{\text{id}}$ = niveau de l'amélioration `id`. Le palier (*milesto
 | Équilibrage après les 10 profils (2026-12-19) | Déploiement Cloud à 25 % du gain moyen ; premier niveau d'une instruction à 5 % au plus de la release de son ère ; les bots dépensent enfin `edit(gameData)`, ce qui raccourcissait l'Ère 10 : la Singularité passe de 3 x 10²⁴ $ à 10²⁸ $. |
 | Version du jeu | `vMAJEUR.MINEUR.PATCH`, cosmétique : releases livrées, Refactorings depuis la dernière release, bugs patchés dans la partie en cours. Ne recule jamais ; le New Game+ ajoute 11 au MAJEUR. |
 | Langage du code | Réglage esthétique, deux langages par ère, cumulatifs, « Auto » par défaut (langage natif de l'ère). |
-| Narration et astuces | Deux voix (le script dans la console, `prev` dans le git log), révélation à la Singularité : `prev` était le joueur ; astuces seulement en cas de blocage, jamais répétées. Texte complet : `plan/LORE.md`. |
+| Narration et astuces | Deux voix (le script dans la console, `prev` dans le git log), révélation à la Singularité : `prev` était le joueur ; astuces seulement en cas de blocage, jamais répétées. Texte complet : `docs/lore.md`. |
