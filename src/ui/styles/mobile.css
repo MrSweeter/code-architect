@@ -1,5 +1,5 @@
 /*
- * The phone app shell (plan/MOBILE.md): status, the script or the panel, a console ticker, the run bar and a bottom
+ * The phone app shell: status, the script or the panel, a console ticker, the run bar and a bottom
  * nav, in one screen that never scrolls. Loaded last, so its selectors beat each design's era rules: they all start
  * with `.screen[data-view]`. Wider screens keep the desktop grid of base.css.
  */

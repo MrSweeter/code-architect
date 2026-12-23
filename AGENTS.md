@@ -13,7 +13,6 @@ Read more only as the task needs:
   changing a component, a style or an interaction.
 - [docs/](docs/): the eras one by one, the lore, the code languages, and the French original design doc
   ([design-doc.fr.md](docs/design-doc.fr.md), historical: its numbers are old).
-- [plan/](plan/): plans for work not built yet (mobile).
 
 ## Commands
 

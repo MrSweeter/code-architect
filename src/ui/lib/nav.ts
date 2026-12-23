@@ -1,6 +1,6 @@
 import type { ShortcutTab } from './shortcuts';
 
-/** What a phone shows between the status bar and the console (plan/MOBILE.md): the script or the panel. */
+/** What a phone shows between the status bar and the console: the script or the panel. */
 export type PhoneView = 'script' | 'panel';
 
 /** The items of the phone's bottom nav. The debug panel has none: its toggle stays by the game title. */

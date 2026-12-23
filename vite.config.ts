@@ -45,7 +45,7 @@ const ARTBOARDS = {
 const RELEASE: string = JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8')).version;
 
 /**
- * Installable and playable offline (plan/MOBILE.md). A new version waits for the next cold start (`prompt`), so it
+ * Installable and playable offline. A new version waits for the next cold start (`prompt`), so it
  * never reloads in the middle of a game: Settings offers a reload meanwhile.
  */
 const pwa = VitePWA({

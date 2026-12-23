@@ -88,7 +88,6 @@ scripts/         ui-playthrough.ts: the Playwright run behind `play:ui` and `pla
 public/          Favicons: the normal one, and the one the tab shows during a critical incident. icons/: the
                  PWA icons (generated, committed).
 docs/            Reference docs: eras, story, code languages, the French design doc. See Docs.
-plan/            Plans for work not built yet.
 ```
 
 The rules this layout keeps are listed once, in [AGENTS.md](AGENTS.md#hard-rules), and hold for people too: the core
@@ -259,4 +258,3 @@ feedback. Both forms ask for the save file, which also tells the release the pla
 - [docs/](docs/): [eras/](docs/eras/README.md) (the timeline, then one file per era), [lore.md](docs/lore.md)
   (the story), [code-languages.md](docs/code-languages.md) (the code-language setting) and
   [design-doc.fr.md](docs/design-doc.fr.md) (the original design doc, in French: historical, its numbers are old).
-- [plan/](plan/): plans, such as [MOBILE.md](plan/MOBILE.md) (the phone app shell, touch support and the PWA).

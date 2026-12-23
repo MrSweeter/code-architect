@@ -65,7 +65,7 @@
     }
 
     /**
-     * Phones show the script or the panel, never both (plan/MOBILE.md). UI state only, not saved. Above 860 px
+     * Phones show the script or the panel, never both. UI state only, not saved. Above 860 px
      * the CSS ignores it and shows both.
      */
     let view: PhoneView = $state('script');

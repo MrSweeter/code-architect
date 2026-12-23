@@ -186,7 +186,7 @@ whether the console is a ticker or a sheet over the view (always a sheet during 
 with `.screen[data-view]` to beat the design files, which have no narrow-screen rules of their own. While the script
 shows, the nav's shop item carries the release badge, since the goal card above the tabs is out of sight. Touch
 screens hide the key caps and the key line. The build is also an installable, offline PWA (README, "Phones and the
-PWA"). See [plan/MOBILE.md](plan/MOBILE.md).
+PWA").
 
 ## Accessibility
 
