@@ -8,6 +8,7 @@ Commits, ship a release to open the next era, and end on `print("Hello, World")`
 - [Getting started](#getting-started)
 - [Architecture](#architecture)
 - [Developing](#developing): debug panel, designs and artboards, saves
+- [Wall of fame](#wall-of-fame): how a player gets on it, how to add an entry
 - [Balance](#balance): simulator, UI playthrough, pacing
 - [CI and releases](#ci-and-releases)
 - [Docs](#docs)
@@ -19,6 +20,8 @@ Commits, ship a release to open the next era, and end on `print("Hello, World")`
   (`git tag v1.0.0 && deploy --prod`) that ships the era and opens the next one. Era 10 ends with
   `git tag v10.0.0 && print("Hello, World")`. A Grand Refactoring (New Game+) can then start over with Commits
   doubled. The rules are in [GAME.md](GAME.md).
+- **Wall of fame:** the ending makes a card of the player's numbers, to save and to send to the
+  [wall of fame](#wall-of-fame), a page next to the game.
 - **Code languages:** the script can be shown in 20 programming languages, two per era (Settings, "Code
   language"; Auto follows the era).
 - **The game's own version,** `vMAJOR.MINOR.PATCH`, as flavour: see [GAME.md](GAME.md#versioning).
@@ -79,14 +82,16 @@ src/
     components/      Presentational Svelte components: props in, callbacks out.
     styles/          Structure (base, components, effects, incident), one CSS layer per design, and the
                      phone app shell (mobile.css, at 860 px or less).
+  wall/          The wall of fame page and its entries.
   artboard/      Artboard pages: every design element in every era, with fixture states.
   sim/           Balance simulator: bots playing the real engine.
 tests/           Vitest suites mirroring src/, plus docs/: links, era tables and the instruction tree.
 artboards/       HTML entry points of the artboards.
+wall/            HTML entry point of the wall of fame.
 scripts/         ui-playthrough.ts: the Playwright run behind `play:ui` and `play:smoke`. make-icons.ts: the PWA
                  icons, rendered from the favicon.
 public/          Favicons: the normal one, and the one the tab shows during a critical incident. icons/: the
-                 PWA icons (generated, committed).
+                 PWA icons (generated, committed). wall/cards/: the end cards on the wall of fame.
 docs/            Reference docs: eras, story, code languages, the French design doc. See Docs.
 ```
 
@@ -132,8 +137,10 @@ nav (see [DESIGN.md](DESIGN.md#small-screens)). Touch screens get "Tap" wording 
 The build is a PWA ([vite-plugin-pwa](https://vite-pwa-org.netlify.app/)): installable, and playable offline once
 loaded. A service worker needs HTTPS or `localhost`, so the dev server on the network (`npm run host`) runs without
 it: try it with `npm run build:game && npx vite preview`, or on GitHub Pages. The dev server registers none. A new
-version waits for the next cold start, so it never reloads during play; Settings offers "Reload to update"
-meanwhile. Run `npx tsx scripts/make-icons.ts` after a change of `public/favicon.svg`.
+version waits for the next cold start, so it never reloads during play; Settings offers "Reload to update" meanwhile.
+The [wall of fame](#wall-of-fame) is not part of the app: `vite.config.ts` keeps it out of the offline files, and out
+of the pages the service worker answers with the game. Run `npx tsx scripts/make-icons.ts` after a change of
+`public/favicon.svg`.
 
 ### Saves
 
@@ -151,6 +158,24 @@ Migrations start with the first release, for a renamed, removed or redefined sav
 Settings download the save as a readable `.json` file and import it back. The file says what it is
 (`format: "code-architect-save"`, `formatVersion`), which release wrote it and when (`release`, from `package.json`
 through Vite's `define`, and `exportedAt`), and holds the state under `state`. Import takes only such a file.
+
+## Wall of fame
+
+`/wall/` lists the players who reached the ending, by the day they finished. After the ending, the end screen and the
+Git tab offer to make an end card (`src/ui/end-card/`) and to join the wall: the button opens the
+[wall-of-fame issue form](.github/ISSUE_TEMPLATE/wall-of-fame.yml) with the player's entry filled in. The game sends
+nothing itself.
+
+To add an entry from an issue:
+
+1. Compare the entry with the image, and with the save if there is one. None of them is proof: a save can be edited.
+2. Paste the entry into `src/wall/entries.ts`, at the place its date gives it. If the player changed the "Name on the
+   wall" field, that name wins. An empty name shows as "Anonymous", in the visitor's language.
+3. Save the image as `public/wall/cards/<id>.png`. If the id is taken, change it in both places.
+4. Run `npm test`: it checks the ids, the images and the order.
+
+The entry goes live with the next `v*` tag, like the rest of the site. The page downloads a card only when a visitor
+opens it.
 
 ## Balance
 
@@ -242,10 +267,12 @@ One-time setup on GitHub:
    only the default branch may deploy, which would reject the tag.
 4. Settings → Actions → General → Workflow permissions: leave "Read repository contents" (each workflow asks
    for what it needs). For the balance comment, PRs must come from branches of this repository.
-5. Optional: create a `balance` label, which the balance feedback issue form applies.
+5. Optional: create the `balance` and `wall-of-fame` labels, which the balance feedback and wall of fame issue forms
+   apply.
 
-PRs get a template (`[TAG] scope: header`, why, checklist), and issues have two forms: bug report and balance
-feedback. Both forms ask for the save file, which also tells the release the player was on.
+PRs get a template (`[TAG] scope: header`, why, checklist), and issues have three forms: bug report, balance
+feedback and [wall of fame](#wall-of-fame). All ask for the save file (optional on the last two), which also tells the
+release the player was on.
 
 ## Docs
 

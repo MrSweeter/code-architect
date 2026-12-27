@@ -1,0 +1,43 @@
+name: Wall of fame
+description: You reached the ending of The Code Architect. Join the wall.
+title: "Wall of fame: "
+labels: [wall-of-fame]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Congratulations! Open this form from the game (end screen or Git tab, "Make my end card", "Join the wall") and your numbers are already filled in. Entries are checked by hand and appear with the next release of the game.
+  - type: input
+    id: name
+    attributes:
+      label: Name on the wall
+      description: A pseudonym is fine. It will be public.
+    validations:
+      required: true
+  - type: textarea
+    id: card
+    attributes:
+      label: End card
+      description: Drag the image you saved from the game here.
+    validations:
+      required: true
+  - type: textarea
+    id: entry
+    attributes:
+      label: Entry
+      description: Filled in by the game. Please leave it as it is.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: save
+    attributes:
+      label: Save
+      description: Optional, it helps to check the entry. Settings → Download save, then drag the `.json` file here.
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Publication
+      options:
+        - label: I agree that this name, these numbers and this image are published on the wall of fame. To be removed later, I can comment on this issue.
+          required: true

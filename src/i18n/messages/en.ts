@@ -285,6 +285,21 @@ export const en = {
         grandButton: 'Grand Refactoring',
         grandConfirm: 'Reset everything and double Commits for good?',
     },
+    /** The image of the ending the player makes, and the wall of fame it can join. */
+    endCard: {
+        /** A player who gives no name, on the card, in the name field and on the wall. */
+        anonymous: 'Anonymous',
+    },
+    /** The wall of fame page. */
+    wall: {
+        title: 'Wall of fame',
+        intro: 'They typed let x = 1; and kept going until the script said Hello, World. In order of arrival.',
+        empty: 'Nobody yet. Be the first.',
+        join: 'Reach the ending, then make your end card from the end screen or the Git tab.',
+        showCard: 'End card',
+        cardOf: 'End card of {name}',
+        play: 'Play the game',
+    },
     /** The story of docs/lore.md: script lines without the `>` the console adds, commits with their tag. */
     lore: {
         p1_init: "[ADD] terminal: initial commit. it prints 1. it's a start",
