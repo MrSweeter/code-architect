@@ -30,7 +30,8 @@
     /** Focuses the button so Space and Enter close the screen instead of running the script behind it. */
     function focusButton(node: HTMLElement, enabled: boolean) {
         if (enabled) {
-            node.querySelector('button')?.focus();
+            // On a phone the button is below the fold: the screen must still open on its first line.
+            node.querySelector('button')?.focus({ preventScroll: true });
         }
     }
 

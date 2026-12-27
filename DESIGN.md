@@ -179,14 +179,15 @@ hover and while the "keyboard shortcuts" setting is on (`data-key-hints` on `.sc
 
 ## Small screens
 
-At 860 px or less (or a touch screen under 500 px tall), `mobile.css` turns the bezel into a phone app shell that
-never scrolls: status, the script or the panel, a two-line console ticker, a run bar and a bottom nav
-(`BottomNav.svelte`). `data-view` on `.screen` says which of the script or the panel shows; `data-console` says
-whether the console is a ticker or a sheet over the view (always a sheet during an incident). Its selectors start
-with `.screen[data-view]` to beat the design files, which have no narrow-screen rules of their own. While the script
-shows, the nav's shop item carries the release badge, since the goal card above the tabs is out of sight. Touch
-screens hide the key caps and the key line. The build is also an installable, offline PWA (README, "Phones and the
-PWA").
+At 860 px or less (or a touch screen under 500 px tall), `mobile.css` turns the bezel into a phone app shell that never
+scrolls: status, the script or the panel, a two-line console ticker, a run bar and a bottom nav (`BottomNav.svelte`).
+`data-view` on `.screen` says which of the script or the panel shows; `data-console` says whether the console is a
+ticker or a sheet over the view (always a sheet during an incident). Its selectors start with `.screen[data-view]` to
+beat the design files, which have no narrow-screen rules of their own. While the script shows, the nav's shop item
+carries the release badge, since the goal card above the tabs is out of sight. Touch screens hide the key caps and the
+key line. The page never scrolls, so anything taller than the screen (the ending) scrolls itself. Fields are 16 px on
+touch screens: under that, iOS zooms the page in on them. The build is also an installable, offline PWA (README, "Phones
+and the PWA").
 
 ## Accessibility
 

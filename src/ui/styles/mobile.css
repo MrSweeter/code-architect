@@ -334,6 +334,21 @@
     [data-design="dashboard"].screen[data-view] .git {
         grid-template-columns: minmax(0, 1fr);
     }
+
+    .screen[data-view] .celebration {
+        padding: max(12px, env(safe-area-inset-top, 0)) 12px max(12px, env(safe-area-inset-bottom, 0));
+    }
+
+    .screen[data-view] .celebration-panel {
+        padding: 16px;
+    }
+}
+
+/* iOS zooms the page in on a field whose text is under 16 px, and stays zoomed. */
+@media (pointer: coarse) {
+    .screen :is(select, input) {
+        font-size: 16px;
+    }
 }
 
 /* A phone on its side: one stats row, a shorter ticker, and the run bar beside the nav. */

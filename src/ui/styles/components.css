@@ -845,9 +845,19 @@
 
 select {
     width: 100%;
-    padding: 6px 8px;
+    padding: 6px 26px 6px 8px;
+    /* An arrow of our own: iOS draws its arrows black, whatever the background. */
+    appearance: none;
     border: 1px solid var(--border);
     border-radius: var(--radius);
+    background:
+        linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 14px center / 5px 5px no-repeat,
+        linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 9px center / 5px 5px no-repeat,
+        var(--surface-2);
+}
+
+/* The list some browsers open takes the select's colours, not its layers. */
+option {
     background: var(--surface-2);
 }
 
@@ -895,8 +905,10 @@ select {
     inset: 0;
     z-index: 20;
     display: grid;
-    /* Top-aligned and sticky: on narrow screens the page scrolls, and the panel must stay in view. */
     place-items: start center;
+    /* The ending is taller than a phone, and the page itself never scrolls. */
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: max(24px, calc(var(--viewport-h) * 0.12)) 24px 24px;
     background: color-mix(in srgb, var(--bg) 80%, transparent);
     backdrop-filter: blur(3px);
@@ -906,8 +918,6 @@ select {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    position: sticky;
-    top: 24px;
     width: min(480px, 100%);
     padding: 24px;
     background: var(--surface);
