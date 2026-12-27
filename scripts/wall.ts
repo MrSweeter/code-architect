@@ -1,17 +1,24 @@
 /**
- * The wall of fame, from GitHub issues to the site (`.github/workflows/wall.yml` and `release.yml`). `<data>` is a
- * checkout of the `wall` branch, which holds `<issue>.json` and `<issue>.png` for each player.
+ * Puts the player of a GitHub issue on the wall of fame, or takes them off (`.github/workflows/wall.yml`). `<data>` is
+ * a checkout of the `wall` branch, which the page reads: `entries.json`, and `<issue>.png` for each player.
  *
- *   npx tsx scripts/wall.ts add <data>            the issue of the event, or the reasons not to in `problems.md`
- *   npx tsx scripts/wall.ts remove <data>         the issue of the event
- *   npx tsx scripts/wall.ts build <data> <site>   writes the players into a built site
+ *   npx tsx scripts/wall.ts add <data>      the issue of the event, or the reasons not to in `problems.md`
+ *   npx tsx scripts/wall.ts remove <data>   the issue of the event
  */
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { WallEntry } from '../src/ui/lib/wall';
 import { imageProblem, inOrder, parseSubmission } from '../src/wall/submission';
 
-const [command, data = '', site = ''] = process.argv.slice(2);
+const [command, data = ''] = process.argv.slice(2);
+const list = join(data, 'entries.json');
+
+/** Writes the list without the player of this issue, then with their new entry if there is one. */
+function updateList(issue: number, entry?: WallEntry): void {
+    const entries: WallEntry[] = existsSync(list) ? JSON.parse(readFileSync(list, 'utf8')) : [];
+    const others = entries.filter((other) => other.issue !== issue);
+    writeFileSync(list, `${JSON.stringify(inOrder(entry ? [...others, entry] : others), null, 4)}\n`);
+}
 
 /** The issue comes from the event's file: its text never goes through a shell. */
 function eventIssue(): { number: number; body: string } {
@@ -50,36 +57,21 @@ async function add(): Promise<void> {
     if (problem) {
         refuse([problem]);
     }
-    writeFileSync(join(data, `${issue.number}.json`), `${JSON.stringify(submission.entry, null, 4)}\n`);
+    updateList(issue.number, submission.entry);
     writeFileSync(join(data, `${issue.number}.png`), image);
 }
 
 function remove(): void {
     const { number } = eventIssue();
-    for (const extension of ['json', 'png']) {
-        rmSync(join(data, `${number}.${extension}`), { force: true });
-    }
-}
-
-function build(): void {
-    const files = readdirSync(data).filter((file) => /^\d+\.json$/.test(file));
-    const entries = inOrder(files.map((file): WallEntry => JSON.parse(readFileSync(join(data, file), 'utf8'))));
-    const cards = join(site, 'wall/cards');
-    mkdirSync(cards, { recursive: true });
-    for (const { issue } of entries) {
-        copyFileSync(join(data, `${issue}.png`), join(cards, `${issue}.png`));
-    }
-    writeFileSync(join(site, 'wall/entries.json'), JSON.stringify(entries));
-    console.log(`${entries.length} on the wall.`);
+    updateList(number);
+    rmSync(join(data, `${number}.png`), { force: true });
 }
 
 if (command === 'add' && data) {
     await add();
 } else if (command === 'remove' && data) {
     remove();
-} else if (command === 'build' && data && site) {
-    build();
 } else {
-    console.error('Usage: wall.ts add <data> | remove <data> | build <data> <site>');
+    console.error('Usage: wall.ts add <data> | remove <data>');
     process.exit(2);
 }

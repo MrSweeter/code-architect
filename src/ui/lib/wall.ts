@@ -5,6 +5,8 @@ import type { Formatter } from './formatter';
 
 /** The wall of fame page (`wall/index.html`), next to the game. */
 export const WALL_URL = './wall/';
+/** The `wall` branch, where `.github/workflows/wall.yml` writes the players: a new one needs no new build. */
+export const WALL_DATA = 'https://raw.githubusercontent.com/MrSweeter/code-architect/wall';
 
 const NEW_ISSUE_URL = 'https://github.com/MrSweeter/code-architect/issues/new';
 export const WALL_FORM = 'wall-of-fame.yml';
@@ -14,9 +16,9 @@ export const WALL_FORM_FIELDS = { name: 'name', entry: 'entry' } as const;
 /** Longest name on a card and on the wall. */
 export const NAME_LENGTH = 24;
 
-/** One player on the wall, in `wall/entries.json`. */
+/** One player on the wall, in `entries.json` on the `wall` branch. */
 export interface WallEntry {
-    /** The GitHub issue the player sent. Also names the end card: `wall/cards/<issue>.png`. */
+    /** The GitHub issue the player sent. Also names the end card: `<issue>.png`. */
     issue: number;
     /** Empty for an anonymous player: the wall says so in the visitor's language. */
     name: string;
