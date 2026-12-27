@@ -2,6 +2,7 @@ import { LAST_ERA } from '../../core/data/eras';
 import { releaseVersion } from '../../core/engine/release';
 import type { EndingRecord } from '../../core/types';
 import type { Formatter } from './formatter';
+import { hash } from './hash';
 
 /** The wall of fame page (`wall/index.html`), next to the game. */
 export const WALL_URL = './wall/';
@@ -54,13 +55,24 @@ export function wallEntry(ending: EndingRecord, name: string): Omit<WallEntry, '
     };
 }
 
+/**
+ * Goes with the entry in the issue, where GitHub lets anyone edit it: a number changed by hand no longer matches. It
+ * proves nothing more, as this code is public. The name is left out: the player may change it in the form.
+ */
+export function entryCheck(entry: Omit<WallEntry, 'issue' | 'name' | 'player'>): string {
+    const { date, version, playSeconds, refactors, commits } = entry;
+    const text = ['code-architect-wall', date, version, playSeconds, refactors, commits].join('|');
+    return hash(text).toString(16).padStart(8, '0');
+}
+
 /** The submission form with the name and the entry filled in. Nothing is sent before the player submits it. */
 export function wallFormUrl(ending: EndingRecord, name: string, fmt: Formatter): string {
     const shownName = name || fmt.t('endCard.anonymous');
+    const entry = wallEntry(ending, name);
     const url = new URL(NEW_ISSUE_URL);
     url.searchParams.set('template', WALL_FORM);
     url.searchParams.set('title', `Wall of fame: ${shownName}`);
     url.searchParams.set(WALL_FORM_FIELDS.name, shownName);
-    url.searchParams.set(WALL_FORM_FIELDS.entry, JSON.stringify(wallEntry(ending, name)));
+    url.searchParams.set(WALL_FORM_FIELDS.entry, JSON.stringify({ ...entry, check: entryCheck(entry) }));
     return url.href;
 }

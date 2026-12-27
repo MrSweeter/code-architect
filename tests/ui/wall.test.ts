@@ -33,6 +33,7 @@ describe('wall of fame', () => {
             playSeconds: 36_720,
             refactors: 84,
             commits: 5_200_000,
+            check: 'e0f3120b',
         });
     });
 

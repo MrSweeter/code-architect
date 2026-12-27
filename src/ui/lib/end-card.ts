@@ -5,6 +5,7 @@ import { createInitialState } from '../../core/state';
 import { type EndingRecord, ERA_IDS, type EraId, UPGRADE_IDS } from '../../core/types';
 import { nativeLanguage } from './code/resolve';
 import type { Formatter } from './formatter';
+import { hash } from './hash';
 import { buildScript } from './script';
 
 export const END_CARD_DESIGNS = ['sphere', 'desk', 'machines', 'numbers', 'foil', 'tower'] as const;
@@ -80,15 +81,6 @@ function eraCode(era: EraId, fmt: Formatter): string {
         .join('')
         .replace(/\s+/g, ' ')
         .trim();
-}
-
-/** FNV-1a: any stable hash will do. */
-function hash(text: string): number {
-    let value = 2_166_136_261;
-    for (let index = 0; index < text.length; index++) {
-        value = Math.imul(value ^ text.charCodeAt(index), 16_777_619);
-    }
-    return value >>> 0;
 }
 
 export function endCardContent(ending: EndingRecord, name: string, fmt: Formatter): EndCardContent {

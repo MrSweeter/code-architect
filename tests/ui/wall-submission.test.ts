@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EndingRecord } from '../../src/core/types';
 import { createFormatter } from '../../src/ui/lib/formatter';
-import { WALL_FORM_FIELDS, type WallEntry, wallFormUrl } from '../../src/ui/lib/wall';
+import { entryCheck, WALL_FORM_FIELDS, type WallEntry, wallFormUrl } from '../../src/ui/lib/wall';
 import { inOrder, rank } from '../../src/wall/ranking';
 import { imageProblem, parseSubmission, playerOf } from '../../src/wall/submission';
 
@@ -82,8 +82,11 @@ describe('a wall of fame issue', () => {
 
     it('is refused with an entry the game did not write', () => {
         const entry = { date: '2026-12-27', version: 'v10.0.0', playSeconds: 1, refactors: 1, commits: 1 };
-        const refused = (change: object) =>
-            read(issueBody({ entry: JSON.stringify({ ...entry, ...change }) })).problems;
+        // With the right check code: only the format is wrong.
+        const refused = (change: object) => {
+            const changed = { ...entry, ...change };
+            return read(issueBody({ entry: JSON.stringify({ ...changed, check: entryCheck(changed) }) })).problems;
+        };
         expect(refused({})).toEqual([]);
         for (const change of [
             { commits: -1 },
@@ -98,6 +101,25 @@ describe('a wall of fame issue', () => {
         }
         expect(read(issueBody({ entry: 'not json' })).problems).toHaveLength(1);
         expect(read(issueBody({ entry: 'null' })).problems).toHaveLength(1);
+    });
+
+    it('is refused once a number of the entry is changed by hand', () => {
+        const filled = JSON.parse(
+            new URL(wallFormUrl(ENDING, 'Zoé', createFormatter('fr'))).searchParams.get(WALL_FORM_FIELDS.entry) ?? '',
+        );
+        const problems = (change: object) =>
+            read(issueBody({ entry: JSON.stringify({ ...filled, ...change }) })).problems;
+        expect(problems({})).toEqual([]);
+        for (const change of [
+            { date: '2026-12-26' },
+            { version: 'v21.0.0' },
+            { playSeconds: 60 },
+            { refactors: 1 },
+            { commits: 5_200_001 },
+            { check: undefined },
+        ]) {
+            expect(problems(change), JSON.stringify(change)).toHaveLength(1);
+        }
     });
 
     it('is refused with an image from another site, or none', () => {
