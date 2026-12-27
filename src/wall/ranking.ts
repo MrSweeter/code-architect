@@ -26,3 +26,16 @@ export function rank<T extends WallEntry>(entries: readonly T[], ranking: Rankin
         ? [...entries]
         : [...entries].sort((a, b) => grandRefactorings(b) - grandRefactorings(a) || a.playSeconds - b.playSeconds);
 }
+
+/**
+ * One entry per player, in order of their first ending: the best one, with all their endings, oldest first, in `runs`.
+ * Only `player` links two entries: a name is free text, and nothing makes one player of two anonymous ones.
+ */
+export function groupPlayers(entries: readonly WallEntry[]): (WallEntry & { runs: WallEntry[] })[] {
+    const players = new Map<number, WallEntry[]>();
+    for (const entry of inOrder(entries)) {
+        const player = entry.player ?? entry.issue;
+        players.set(player, [...(players.get(player) ?? []), entry]);
+    }
+    return [...players.values()].map((runs) => ({ ...(rank(runs, 'top')[0] as WallEntry), runs }));
+}

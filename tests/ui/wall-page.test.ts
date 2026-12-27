@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { releaseVersion } from '../../src/core/engine/release';
+import type { WallEntry } from '../../src/ui/lib/wall';
 import { EDITIONS, editionOf, nameSize, rosette } from '../../src/wall/foil';
 import type { Player } from '../../src/wall/player';
-import { grandRefactorings } from '../../src/wall/ranking';
+import { grandRefactorings, groupPlayers, rank } from '../../src/wall/ranking';
 import { RINGS, ringed, ringText } from '../../src/wall/sphere';
 
 describe("a collector's card", () => {
@@ -28,6 +29,61 @@ describe("a collector's card", () => {
     it('keeps the longest name on one line', () => {
         expect(nameSize('Ada')).toBe(46);
         expect(nameSize('W'.repeat(24)) * 0.61 * 24).toBeLessThanOrEqual(420);
+    });
+});
+
+describe('the endings of a player', () => {
+    const entry = (issue: number, date: string, ngPlus: number, playSeconds: number, player?: number) =>
+        ({
+            issue,
+            name: '',
+            date,
+            version: releaseVersion(10, ngPlus),
+            playSeconds,
+            ...(player && { player }),
+        }) as WallEntry;
+    const versions = (entries: WallEntry[]) => entries.map(({ version }) => version);
+    const issues = (entries: WallEntry[]) => entries.map(({ issue }) => issue);
+
+    it('are the ones on the wall, under the best, with none made up in between', () => {
+        const players = groupPlayers([
+            entry(4, '2026-12-27', 0, 900),
+            entry(6, '2027-01-02', 0, 500),
+            entry(8, '2027-02-14', 2, 2000, 4),
+        ]);
+        expect(versions(players)).toEqual(['v32.0.0', 'v10.0.0']);
+        expect(players.map(({ runs }) => versions(runs))).toEqual([['v10.0.0', 'v32.0.0'], ['v10.0.0']]);
+    });
+
+    it('go from the oldest to the newest, by issue on the same day', () => {
+        const [player] = groupPlayers([
+            entry(12, '2027-02-14', 2, 2000, 4),
+            entry(9, '2027-02-14', 1, 1500, 4),
+            entry(4, '2026-12-27', 0, 900),
+        ]);
+        expect(issues(player?.runs ?? [])).toEqual([4, 9, 12]);
+    });
+
+    it('stay together without the first one, which gave the player its number', () => {
+        const players = groupPlayers([entry(8, '2027-01-02', 1, 1500, 4), entry(9, '2027-02-14', 2, 2000, 4)]);
+        expect(players.map(({ runs }) => issues(runs))).toEqual([[8, 9]]);
+    });
+
+    it('never join two anonymous players', () => {
+        const players = groupPlayers([entry(4, '2026-12-27', 0, 900), entry(5, '2026-12-28', 1, 1800)]);
+        expect(players.map(({ runs }) => issues(runs))).toEqual([[4], [5]]);
+    });
+
+    it('rank the player by the best one, and a slower new game never replaces it', () => {
+        const players = groupPlayers([
+            entry(4, '2026-12-27', 0, 900),
+            entry(5, '2026-12-28', 0, 700),
+            entry(6, '2026-12-29', 1, 1800),
+            entry(7, '2026-12-30', 0, 600, 4),
+            entry(9, '2026-12-31', 0, 5000, 5),
+        ]);
+        expect(issues(rank(players, 'arrival'))).toEqual([7, 5, 6]);
+        expect(issues(rank(players, 'top'))).toEqual([6, 7, 5]);
     });
 });
 
