@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Formatter } from '../ui/lib/formatter';
-    import type { WallEntry } from '../ui/lib/wall';
+    import { WALL_DATA, type WallEntry } from '../ui/lib/wall';
 
     let { entries, fmt }: { entries: readonly WallEntry[] | null; fmt: Formatter } = $props();
 
@@ -42,7 +42,7 @@
                         <details ontoggle={(event) => (opened[entry.issue] ||= event.currentTarget.open)}>
                             <summary>{fmt.t('wall.showCard')}</summary>
                             {#if opened[entry.issue]}
-                                <img class="wall-card" src="./cards/{entry.issue}.png" alt={fmt.t('wall.cardOf', { name })} />
+                                <img class="wall-card" src="{WALL_DATA}/{entry.issue}.png" alt={fmt.t('wall.cardOf', { name })} />
                             {/if}
                         </details>
                     </li>

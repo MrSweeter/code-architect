@@ -90,9 +90,9 @@ tests/           Vitest suites mirroring src/, plus docs/: links, era tables and
 artboards/       HTML entry points of the artboards.
 wall/            HTML entry point of the wall of fame.
 scripts/         ui-playthrough.ts: the Playwright run behind `play:ui` and `play:smoke`. make-icons.ts: the PWA
-                 icons, rendered from the favicon. wall.ts: the players of the wall of fame, from issue to site.
+                 icons, rendered from the favicon. wall.ts: the players of the wall of fame, from issue to branch.
 public/          Favicons: the normal one, and the one the tab shows during a critical incident. icons/: the
-                 PWA icons (generated, committed). wall/entries.json: the players, filled in at deployment.
+                 PWA icons (generated, committed).
 docs/            Reference docs: eras, story, code languages, the French design doc. See Docs.
 ```
 
@@ -179,10 +179,9 @@ the player is on the wall, and their issue is answered and closed.
 - **Change an entry:** take the label off, edit the issue, add the label again. The name on the wall is the one in the
   issue; "Anonymous" shows in the visitor's language.
 
-No version is needed: `wall.yml` keeps the players on the `wall` branch (`<issue>.json` and `<issue>.png`), and deploys
-the site of the last release with them (`scripts/wall.ts`). The game's files don't change, so nobody is offered an
-update. Running the workflow by hand (Actions, "Wall of fame") deploys the wall again. In the repository,
-`public/wall/entries.json` is empty: the dev server shows an empty wall. The page downloads a card only when a visitor
+No version and no deployment are needed: `wall.yml` writes the players on the `wall` branch (`scripts/wall.ts`), as
+`entries.json` and one `<issue>.png` each, and the page reads them from there through `raw.githubusercontent.com`, which
+can keep the old list for 5 minutes. The dev server shows the same players. An image is downloaded only when a visitor
 opens it.
 
 ## Balance
@@ -254,8 +253,8 @@ GitHub Actions, in [.github/workflows/](.github/workflows/):
 | :--- | :--- | :--- |
 | `ci.yml` | Every push to `master` and every PR | `biome ci`, `npm run check`, `npm test`, `npm run build:game`. |
 | `balance.yml` | PRs that touch `src/core/` or `src/sim/` | `npm run sim -- all 20 --runs=8 --eras` on the PR, posted as one PR comment (tables) to read against [GAME.md](GAME.md#pacing), updated on each push. It never blocks. On a fork PR it stays in the job summary. |
-| `release.yml` | A `v*` tag | The CI checks, then `build:game` and the wall's players deployed to GitHub Pages, then a GitHub Release with generated notes, the Pages link and a zip of the game (without the players). |
-| `wall.yml` | The label `on-the-wall` added or removed, or by hand | The player of the issue added to or removed from the `wall` branch, then the last release deployed again with the players: see [Wall of fame](#wall-of-fame). |
+| `release.yml` | A `v*` tag | The CI checks, then `build:game` deployed to GitHub Pages, then a GitHub Release with generated notes, the Pages link and a zip of the game. |
+| `wall.yml` | The label `on-the-wall` added or removed | The player of the issue added to or removed from the `wall` branch, which the page reads: see [Wall of fame](#wall-of-fame). |
 
 Ship a version from an up-to-date `master`:
 
@@ -272,13 +271,13 @@ One-time setup on GitHub:
 
 1. Create the repository, then `git remote add origin <url>` and `git push -u origin master`.
 2. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
-3. Settings → Environments → `github-pages` → Deployment branches and tags: add the tag rule `v*` and keep
-   `master`, which `wall.yml` deploys from. By default only the default branch may deploy, which would reject the tag.
+3. Settings → Environments → `github-pages` → Deployment branches and tags: add the tag rule `v*`. By default
+   only the default branch may deploy, which would reject the tag.
 4. Settings → Actions → General → Workflow permissions: leave "Read repository contents" (each workflow asks
    for what it needs). For the balance comment, PRs must come from branches of this repository.
 5. Create the labels `on-the-wall`, which publishes a player, and `balance` and `wall-of-fame`, which the issue forms
    apply.
-6. Create the empty `wall` branch, before the first release (a release stops without it):
+6. Create the empty `wall` branch, where `wall.yml` writes the players:
 
    ```sh
    git push origin "$(git commit-tree "$(git mktree </dev/null)" -m "[ADD] wall: start the list of players")":refs/heads/wall

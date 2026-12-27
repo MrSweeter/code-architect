@@ -1,11 +1,10 @@
 name: Wall of fame
 
-# The label `on-the-wall` puts the player of a "Wall of fame" issue on the wall, removing it takes them off. The
-# entries live on the `wall` branch; the site is redeployed from the last release, so nothing unreleased goes out.
+# The label `on-the-wall` puts the player of a "Wall of fame" issue on the wall, removing it takes them off. The page
+# reads the players from the `wall` branch, where this workflow writes them: nothing is deployed.
 on:
   issues:
     types: [labeled, unlabeled]
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,16 +13,15 @@ jobs:
   update:
     name: Update the players
     # A visitor can't add a label, a collaborator can: only the owner decides who is published.
-    if: >-
-      github.event_name == 'issues' && github.event.label.name == 'on-the-wall' &&
-      github.event.sender.login == github.repository_owner
+    if: github.event.label.name == 'on-the-wall' && github.event.sender.login == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
       issues: write
+    # One at a time, and none is dropped: they all write the same list.
     concurrency:
-      group: wall-issue-${{ github.event.issue.number }}
+      group: wall
       queue: max
     env:
       GH_TOKEN: ${{ github.token }}
@@ -61,69 +59,8 @@ jobs:
           git add --all
           if git diff --cached --quiet; then exit 0; fi
           git commit --quiet --message "[$VERB] wall: player of issue #$ISSUE"
-          # Another player can be saved at the same moment. Each has their own files, so a rebase never conflicts.
-          for _ in 1 2 3 4 5; do
-            if git push; then exit 0; fi
-            git pull --rebase --quiet
-          done
-          exit 1
-
-  deploy:
-    name: Deploy the wall
-    needs: update
-    if: >-
-      !cancelled() && (needs.update.result == 'success' ||
-      (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner))
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      issues: write
-      pages: write
-      id-token: write
-    # Shared with release.yml: one deployment at a time, and none is dropped.
-    concurrency:
-      group: pages
-      queue: max
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}wall/
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/checkout@v7
-        with:
-          ref: wall
-          path: wall-data
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - name: Get the site of the last release
+          git push
+      - name: Tell the player
+        if: github.event.action == 'labeled' && github.event.issue.state == 'open'
         run: |
-          tag=$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName')
-          gh release download "$tag" --pattern 'code-architect-*.zip' --output game.zip
-          unzip -q game.zip -d site
-          if [ ! -f site/wall/entries.json ]; then
-            echo "::error::The wall of $tag can't read its players from a file: release a newer version first."
-            exit 1
-          fi
-      - run: npx tsx scripts/wall.ts build wall-data site
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
-      - id: deployment
-        uses: actions/deploy-pages@v5
-      - name: Tell the players
-        env:
-          WALL_URL: ${{ steps.deployment.outputs.page_url }}wall/
-        run: |
-          for file in wall-data/*.json; do
-            [ -e "$file" ] || continue
-            issue=$(basename "$file" .json)
-            if [ "$(gh issue view "$issue" --json state --jq .state)" = OPEN ]; then
-              gh issue close "$issue" --comment "You are on the wall of fame: $WALL_URL (it can take a few minutes to show). To be removed later, comment here."
-            fi
-          done
+          gh issue close "$ISSUE" --comment "You are on the wall of fame: https://mrsweeter.github.io/code-architect/wall/ (it can take a few minutes to show). To be removed later, comment here."

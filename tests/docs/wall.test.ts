@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { WALL_FORM, WALL_FORM_FIELDS } from '../../src/ui/lib/wall';
+import { WALL_DATA, WALL_FORM, WALL_FORM_FIELDS } from '../../src/ui/lib/wall';
 import { FORM_TITLES } from '../../src/wall/submission';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -25,12 +25,13 @@ describe('wall of fame form', () => {
 
     it('never approves itself: only the owner puts the label that publishes', () => {
         expect(form).not.toContain('on-the-wall');
-        const conditions = workflow.replace(/\s+/g, ' ');
-        expect(conditions).toContain(
-            "github.event.label.name == 'on-the-wall' && github.event.sender.login == github.repository_owner",
+        expect(workflow).toContain(
+            "if: github.event.label.name == 'on-the-wall' && github.event.sender.login == github.repository_owner",
         );
-        expect(conditions).toContain(
-            "github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner",
-        );
+    });
+
+    it('is saved on the branch the page reads', () => {
+        const [, branch] = WALL_DATA.match(/\/code-architect\/(.+)$/) ?? [];
+        expect(workflow).toContain(`ref: ${branch}\n`);
     });
 });
