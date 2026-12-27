@@ -93,6 +93,8 @@ What each area holds, from `GameScreen.svelte`. Every design keeps all of it; on
   eras) and the format, which starts as the screen is held. Only its middle scrolls: Close, Save and Join stay in reach.
   The drawing (`src/ui/end-card/`) reads the Classic colours of each era from the tokens, whatever design the game is
   in. Every design shows the version of the ending: it also tells the Grand Refactorings (v21 is the first New Game+).
+  The Foil card is cut like a real card: its corners are transparent, so what shows a card lights it with
+  `filter: drop-shadow`, never a border or a `box-shadow`.
 - **Wall of fame** (`src/wall/`): a page of its own, always in the Singularity's look, opened in a new tab. It loads its
   players from GitHub, and says so when it can't.
 - **Floating numbers** (`FloatingLayer.svelte`): over everything, where the player clicked.

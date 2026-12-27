@@ -1040,10 +1040,9 @@ option {
     max-width: 100%;
     max-height: calc(var(--viewport-h) * 0.5);
     border-radius: 4px;
-    /* A card can have the very background of the page: the frame and the light set it apart. */
-    box-shadow:
-        0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent),
-        0 0 18px color-mix(in srgb, var(--accent) 30%, transparent);
+    /* A card can have the very background of the page: the light sets it apart. A filter, not a box-shadow: it follows the
+       cut corners of the Foil card, and a line would double its frame. */
+    filter: drop-shadow(0 0 9px color-mix(in srgb, var(--accent) 45%, transparent));
 }
 
 .end-card-options {
