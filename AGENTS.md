@@ -6,7 +6,9 @@ localStorage.
 
 Read more only as the task needs:
 
-- [README.md](README.md): commands, architecture, debug panel, simulator, CI and releases.
+- [README.md](README.md): the game presented to its players. Keep the maintainer's side out of it.
+- [docs/development.md](docs/development.md): commands, architecture, debug panel, saves, wall of fame, simulator, CI
+  and releases.
 - [GAME.md](GAME.md): the game rules, the instruction tree and the pacing. Read it before changing a rule or a
   number.
 - [DESIGN.md](DESIGN.md): the UI and UX: tokens, designs, screen, shop, feedback, keyboard, text. Read it before
@@ -70,8 +72,8 @@ or `src/sim/`.
 - **Code style** is Biome's (`biome.json`): 4 spaces (2 in YAML), single quotes, semicolons, trailing commas,
   120 columns, no `forEach`. Markdown is not checked.
 - **Docs** are terse English, wrapped at 120 columns, tables with `| :--- |`. One home per topic: link to it rather
-  than repeat it. Keep the README in step when a command or a path changes, and GAME.md "Pacing" when a pacing
-  figure does.
+  than repeat it. Keep docs/development.md in step when a command or a path changes, and GAME.md "Pacing" when a
+  pacing figure does. When the game looks different, `npx tsx scripts/make-screenshots.ts` updates the README images.
 - **Commits:** `[TAG] scope: what it does`, imperative, with a body that starts with why. Tags: `[ADD]` feature,
   `[IMP]` improvement, `[FIX]` bug fix, `[REF]` refactoring, `[REM]` removal, `[REL]` release. `[REL]` commits come
   only from `npm version`, which also tags.
