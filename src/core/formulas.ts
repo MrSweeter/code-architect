@@ -6,6 +6,7 @@ import { UPGRADES } from './data/upgrades';
 import {
     type AnomalyKind,
     type BuffKind,
+    type EndingRecord,
     ERA_IDS,
     type EraId,
     type GameState,
@@ -14,6 +15,28 @@ import {
     UPGRADE_IDS,
     type UpgradeId,
 } from './types';
+
+/** The ending was reached in this cycle or a previous one (the Grand Refactoring clears `singularityAt`). */
+export function hasEnded(state: GameState): boolean {
+    return state.singularityAt !== null || state.ngPlus >= 1;
+}
+
+/** The ending with the numbers of this moment, but the play time of the Singularity when it is known. */
+export function endingRecord(state: GameState): EndingRecord {
+    return {
+        ngPlus: state.ngPlus,
+        playSeconds: state.singularityAt ?? state.stats.playSeconds,
+        refactors: state.refactorCount,
+        commits: state.lifetimeCommits,
+        money: state.lifetimeMoneyEarned,
+        manualRuns: state.stats.manualRuns,
+        crits: state.stats.crits,
+        quantumHits: state.stats.quantumHits,
+        patched: state.stats.anomaliesPatched,
+        incidents: state.stats.incidents,
+        date: state.lastSavedAt,
+    };
+}
 
 //#region Levels, anomalies and buffs
 

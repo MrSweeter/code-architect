@@ -7,6 +7,7 @@ import {
     currentVersion,
     earnCommits,
     formatVersion,
+    grandRefactor,
     nextMinorVersion,
     reachSingularity,
     releaseBlocker,
@@ -15,7 +16,7 @@ import {
     singularityBlocker,
 } from '../../src/core/engine/release';
 import type { GameState } from '../../src/core/types';
-import { makeContext, makeState, withoutLore } from '../helpers';
+import { makeContext, makeState, NOW, withoutLore } from '../helpers';
 
 describe('releases', () => {
     it('are named after the era they complete', () => {
@@ -85,6 +86,43 @@ describe('singularity', () => {
         expect(withoutLore(ctx.events)).toEqual([{ type: 'singularity', playSeconds: 9180 }]);
         expect(reachSingularity(state, ctx)).toBe(false);
         expect(singularityBlocker(state)).toBe('done');
+    });
+
+    it("keeps the ending's own numbers through free play and New Game+", () => {
+        const state = makeState({
+            patch: { ...era10, refactorCount: 40, lifetimeMoneyEarned: 3e28, money: BALANCE.singularityCost },
+        });
+        state.stats = {
+            manualRuns: 900,
+            crits: 70,
+            quantumHits: 20,
+            anomaliesPatched: 30,
+            playSeconds: 9180,
+            incidents: 5,
+        };
+        const ctx = makeContext();
+        expect(state.ending).toBeNull();
+        reachSingularity(state, ctx);
+        const ending = {
+            ngPlus: 0,
+            playSeconds: 9180,
+            refactors: 40,
+            commits: 5e6,
+            money: 3e28,
+            manualRuns: 900,
+            crits: 70,
+            quantumHits: 20,
+            patched: 30,
+            incidents: 5,
+            date: NOW,
+        };
+        expect(state.ending).toEqual(ending);
+
+        state.stats.manualRuns++;
+        state.runMoneyEarned = 1e3 * BALANCE.prestigeMoneyDivisor;
+        expect(refactor(state, ctx)).toBeGreaterThan(0);
+        expect(grandRefactor(state, ctx)).toBe(true);
+        expect(state.ending).toEqual(ending);
     });
 });
 
