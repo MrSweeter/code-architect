@@ -11,6 +11,11 @@ export function grandRefactorings({ version }: Pick<WallEntry, 'version'>): numb
     return Math.max(0, Math.floor((major - LAST_ERA) / MAJORS_PER_CYCLE));
 }
 
+/** Order of arrival: by day, then by issue for the same day. */
+export function inOrder(entries: readonly WallEntry[]): WallEntry[] {
+    return [...entries].sort((a, b) => a.date.localeCompare(b.date) || a.issue - b.issue);
+}
+
 /**
  * `top` puts the most Grand Refactorings first, then the shortest play time, which adds up over all the runs and so
  * only compares players who did as many. Commits and Refactorings don't count: the first grow with idling and New

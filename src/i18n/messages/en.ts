@@ -315,7 +315,7 @@ export const en = {
         saveError: 'The image could not be made. Try the other format.',
         join: 'Join the wall',
         joinHint:
-            'Save the image first. The form opens on GitHub with your numbers filled in: drop the image there and submit it. You need a GitHub account.',
+            'Save the image first. The form opens on GitHub with your numbers filled in: drop the image there and submit it. You need a GitHub account. Already on the wall? Use the same one: this ending joins the others.',
         quantumHits: 'Quantum hits',
         lastUpdated: 'Last updated',
     },

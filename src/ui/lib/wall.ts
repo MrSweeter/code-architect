@@ -20,6 +20,11 @@ export const NAME_LENGTH = 24;
 export interface WallEntry {
     /** The GitHub issue the player sent. Also names the end card: `<issue>.png`. */
     issue: number;
+    /**
+     * The issue that stands for the player, on every entry they sent after their first one: the same GitHub account is
+     * the same player. The branch is public: it says which entries go together, never whose account they come from.
+     */
+    player?: number;
     /** Empty for an anonymous player: the wall says so in the visitor's language. */
     name: string;
     /** Day of the ending, `YYYY-MM-DD`. */

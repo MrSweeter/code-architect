@@ -318,7 +318,7 @@ export const fr: Messages = {
         saveError: "L'image n'a pas pu être créée. Essayez l'autre format.",
         join: 'Rejoindre le mur',
         joinHint:
-            "Enregistrez d'abord l'image. Le formulaire s'ouvre sur GitHub avec vos nombres déjà remplis : déposez-y l'image et envoyez-le. Il faut un compte GitHub.",
+            "Enregistrez d'abord l'image. Le formulaire s'ouvre sur GitHub avec vos nombres déjà remplis : déposez-y l'image et envoyez-le. Il faut un compte GitHub. Déjà sur le mur ? Prenez le même : cette fin rejoindra les autres.",
         quantumHits: 'Coups quantiques',
         lastUpdated: 'Mis à jour le',
     },

@@ -47,7 +47,7 @@ function isPastDay(value: unknown, now: number): value is string {
     return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value) && value <= isoDay(now + DAY);
 }
 
-function parseEntry(answer: string, now: number): Omit<WallEntry, 'issue' | 'name'> | null {
+function parseEntry(answer: string, now: number): Omit<WallEntry, 'issue' | 'name' | 'player'> | null {
     let raw: unknown;
     try {
         raw = JSON.parse(answer.replace(/^```\w*\n|\n```$/g, ''));
@@ -113,7 +113,11 @@ export function imageProblem(bytes: Uint8Array): string | null {
         : `The end card is not ${sizes.map((size) => `${size.width}x${size.height}`).join(' or ')}: drop the file saved from the game, as it is.`;
 }
 
-/** Order of arrival, which gives the rank on the wall. */
-export function inOrder(entries: readonly WallEntry[]): WallEntry[] {
-    return [...entries].sort((a, b) => a.date.localeCompare(b.date) || a.issue - b.issue);
+/**
+ * The player who already sent one of the issues in `sameAuthor`, or `undefined` for a new one. Their first entry may
+ * have been taken off the wall since: the others still name it.
+ */
+export function playerOf(entries: readonly WallEntry[], sameAuthor: readonly number[]): number | undefined {
+    const known = entries.find(({ issue }) => sameAuthor.includes(issue));
+    return known && (known.player ?? known.issue);
 }
