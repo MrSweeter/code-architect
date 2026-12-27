@@ -217,7 +217,7 @@ beat the design files, which have no narrow-screen rules of their own. While the
 carries the release badge, since the goal card above the tabs is out of sight. Touch screens hide the key caps and the
 key line. The page never scrolls, so anything taller than the screen (the ending) scrolls itself, and the end card
 dialog fills the screen. Fields are 16 px on touch screens: under that, iOS zooms the page in on them. The build is also
-an installable, offline PWA (README, "Phones and the PWA").
+an installable, offline PWA ([docs/development.md](docs/development.md#phones-and-the-pwa)).
 
 ## Accessibility
 

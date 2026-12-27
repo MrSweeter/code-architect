@@ -1,305 +1,86 @@
 # The Code Architect / L'Architecte du Code
 
-An incremental game where your upgrades are lines of code. You start with `let x = 1;` and a `run();` to click,
-then grow the script across ten eras of computing, from a 1970s terminal to the Singularity. Refactor to earn Git
-Commits, ship a release to open the next era, and end on `print("Hello, World")`.
+**An incremental game where your upgrades are lines of code.** You start with `let x = 1;` and a `run();` to click, then
+grow the script across ten eras of computing, from a 1970s terminal to the Singularity.
 
-- [The game](#the-game)
-- [Getting started](#getting-started)
-- [Architecture](#architecture)
-- [Developing](#developing): debug panel, designs and artboards, saves
-- [Wall of fame](#wall-of-fame): how a player gets on it, how to add an entry
-- [Balance](#balance): simulator, UI playthrough, pacing
-- [CI and releases](#ci-and-releases)
-- [Docs](#docs)
+**[Play in your browser](https://mrsweeter.github.io/code-architect/)**, on a computer or a phone, in English or French.
+It's free, with no account: your game is saved in your browser. Once loaded, it can be installed and played offline.
+
+[![Era 4, Dark IDE: the script in Java in an editor, the next release to reach, and the instructions to buy](docs/images/game.webp)](https://mrsweeter.github.io/code-architect/)
 
 ## The game
 
-- **Ten eras:** Terminal, 8-bit, Web 1.0, Dark IDE, Open Source, Cloud, AI, Quantum, Organic and Singularity.
-- **The loop:** Refactoring (the prestige) turns a run into Git Commits. Enough Commits unlock a release
-  (`git tag v1.0.0 && deploy --prod`) that ships the era and opens the next one. Era 10 ends with
-  `git tag v10.0.0 && print("Hello, World")`. A Grand Refactoring (New Game+) can then start over with Commits
-  doubled. The rules are in [GAME.md](GAME.md).
-- **Wall of fame:** the ending makes a card of the player's numbers, to save and to send to the
-  [wall of fame](#wall-of-fame), a page next to the game.
-- **Code languages:** the script can be shown in 20 programming languages, two per era (Settings, "Code
-  language"; Auto follows the era).
-- **The game's own version,** `vMAJOR.MINOR.PATCH`, as flavour: see [GAME.md](GAME.md#versioning).
-- **Story:** the script wakes up as the eras go by and talks to itself in the console, while a previous developer
-  leaves commits in the git log. The ending says who they were. The story is in [docs/lore.md](docs/lore.md).
-- **Hints:** stall hints are pinned in the console only when the player seems stuck (Settings, "Show hints").
-- **Three designs:** Classic IDE (default), Ops Dashboard and Retro Desk, picked in the settings tab or with
-  `/?design=<id>`. See [DESIGN.md](DESIGN.md#the-three-designs).
-- **Languages:** English and French.
+1. **Write the script.** Every instruction you buy appears in the code, and the code is what earns money. `while (true)`
+   makes it run by itself.
+2. **Refactor.** Start the script over and turn the run into Git Commits, which make the next one stronger.
+3. **Ship.** With enough Commits, `git tag v1.0.0 && deploy --prod` opens the next era, with its own look, language,
+   instructions and bugs to patch.
+4. **Say hello.** After about ten hours of play, the last release prints `Hello, World`. A Grand Refactoring (New Game+)
+   can then start it all again, with Commits doubled.
 
-## Getting started
+Along the way, the script wakes up and talks to itself in the console, while a previous developer leaves commits in the
+git log.
 
-Requirements: Node 24 (`.nvmrc`, the version CI uses), and a system Chrome for `play:ui` and `play:smoke`
-(Playwright drives the installed browser and downloads none).
+![The nine other eras: Terminal, 8-bit, Web 1.0, Open Source, Cloud, AI, Quantum, Organic and Singularity](docs/images/eras.webp)
+
+In the settings, you can also pick one of three designs (Classic IDE, Ops Dashboard, Retro Desk) and one of 20
+programming languages for the script.
+
+## Wall of fame
+
+Reach the ending, and the game draws a card of your numbers, in one of six designs. Save it, share it, or send it to
+join the **[wall of fame](https://mrsweeter.github.io/code-architect/wall/)**. Joining takes a GitHub account. The game
+itself sends nothing: it opens a form with your numbers filled in, and you choose to submit it.
+
+![The six designs: Dyson sphere, Retro desk, Ten machines, Ten numbers, Foil card and The tower](docs/images/cards-landscape.webp)
+
+![The wall of fame: a player's line, open on their end card, beside a Dyson sphere with one lit panel out of 40](docs/images/wall-sphere.webp)
+
+*These are examples: the name is the author's, the numbers are those of a bot.*
+
+<details>
+<summary>More images: the cards in portrait and how to make one</summary>
+
+![The same six designs in portrait](docs/images/cards-portrait.webp)
+
+![The end card dialog: the card, then the name, the design, the era theme and the format to choose](docs/images/card-dialog.webp)
+
+</details>
+
+<details>
+<summary>The end screen (spoiler: it shows the last lines of the story)</summary>
+
+![The end screen: Hello, World, the numbers of the ending, then the buttons to make an end card and to see the wall](docs/images/end-screen.webp)
+
+</details>
+
+## Feedback
+
+Found a bug, or an era that drags on? [Open an issue](https://github.com/MrSweeter/code-architect/issues/new/choose).
+Attach your save if you can (Settings, "Download save"): it shows exactly where you are.
+
+## Run it locally
+
+With Node 24:
 
 ```sh
 npm install
 npm run dev        # then open http://localhost:5173/
 ```
 
-| Command | What it does |
-| :--- | :--- |
-| `npm install` | Install the dev tools (no runtime dependency besides Svelte's compiled output). |
-| `npm run dev` | Game at `http://localhost:5173/`, artboards at `/artboards/`, with the debug panel. |
-| `npm run host` | The same, open on the local network: play it on a phone. |
-| `npm test` / `npm run test:watch` | Unit tests (Vitest): rules, saves, i18n, view models, controller, simulator, docs. |
-| `npm run check` | Type checks: `svelte-check` for the app, `tsc` for the simulator, the docs test and config. |
-| `npm run lint` / `npm run format` | Biome: 4 spaces (2 in YAML), single quotes, 120 columns. Markdown is not checked. |
-| `npm run build` | Static build in `dist/` (game and artboards), relative paths, any static host. |
-| `npm run build:game` | The game alone in `dist/`, without the artboards: what GitHub Pages serves. |
-| `npm run build:cheats` | Same build with the debug panel, in `dist-cheats/`: never deploy it. |
-| `npm run preview` | Serve the last build of `dist/`. |
-| `npm run sim -- [profile\|all] [hours] [--runs=<n>] [--eras] [--walls] [--spend=<share>] [--human] [--details]` | Balance simulator, see [Balance](#balance). |
-| `npm run play:ui -- [--until-era=<n>] [--out=<dir>]` | Plays the real game in Chrome like the active bot, see [UI playthrough](#ui-playthrough). |
-| `npm run play:smoke` | The same up to Era 3, in about 6 s: run it before committing a UI change. |
-
-## Architecture
-
-```
-src/
-  core/          Game rules, pure TypeScript, no DOM: runs in the browser, in tests and in Node.
-    data/        Tables from the design doc: upgrades, skills, eras, anomalies, criticals, rewrites, lore,
-                 BALANCE constants.
-    formulas.ts  Every derived number (costs, speed, gains, RAM, prestige) as a pure function of the state.
-    engine/      State changes: tick, purchases, anomalies, criticals, refactoring, releases and Singularity,
-                 offline progress, AI optimizer.
-                 They mutate the state and report what happened through `ctx.emit(event)`.
-    save/        Versioned JSON save, repair of damaged values, the exported save file.
-  i18n/          English (reference) and French catalogs, typed keys, locale-aware number formats.
-  ui/
-    game.svelte.ts   GameController: Svelte 5 runes state, game loop, autosave, console log, juice.
-    pwa.svelte.ts    Service worker registration, and the "Reload to update" offer of Settings.
-    storage.ts       localStorage keys, with an in-memory fallback when storage is blocked.
-    sound.ts         Sound cues, synthesized with Web Audio (no audio files).
-    lib/             Pure view models (shop rows, generated script, console lines): tested without a DOM.
-      code/          The 20 code languages the script is rendered in.
-    end-card/        The image of the ending, drawn on a canvas: six designs, in landscape and portrait.
-    debug/           Debug panel, its toggle and the cheats: dev server and `build:cheats` only, see below.
-    components/      Presentational Svelte components: props in, callbacks out.
-    styles/          Structure (base, components, effects, incident), one CSS layer per design, and the
-                     phone app shell (mobile.css, at 860 px or less).
-  wall/          The wall of fame page, and how a player's issue is read.
-  artboard/      Artboard pages: every design element in every era, with fixture states.
-  sim/           Balance simulator: bots playing the real engine.
-tests/           Vitest suites mirroring src/, plus docs/: links, era tables and the instruction tree.
-artboards/       HTML entry points of the artboards.
-wall/            HTML entry point of the wall of fame.
-scripts/         ui-playthrough.ts: the Playwright run behind `play:ui` and `play:smoke`. make-icons.ts: the PWA
-                 icons, rendered from the favicon. wall.ts: the players of the wall of fame, from issue to branch.
-public/          Favicons: the normal one, and the one the tab shows during a critical incident. icons/: the
-                 PWA icons (generated, committed).
-docs/            Reference docs: eras, story, code languages, the French design doc. See Docs.
-```
-
-The rules this layout keeps are listed once, in [AGENTS.md](AGENTS.md#hard-rules), and hold for people too: the core
-never imports the UI, balance is data, no hard-coded player text, randomness is injected.
-
-## Developing
-
-### Debug panel
-
-On `npm run dev` and in `npm run build:cheats`, a bug icon next to the game title (key `D`) opens a panel that
-helps test every era from a fresh install. It stays out of the tab bar, which has no room for a 4th tab.
-`src/ui/debug/flag.ts` is a compile-time constant, and the `debug-panel` plugin of `vite.config.ts` resolves the
-panel and its button to `null`: `npm run build` ships none of it.
-
-- **go_to(era):** the seeded `active` bot plays the real engine until it enters the era (era 10 in about a
-  second), so the state is one a real player has on arrival. Same seed, same state. `ending` stops after the
-  Singularity and opens the end screen. Era 1 is a fresh install.
-- **time:** speed x1/x10/x100, warp +1 min/+10 min/+1 h. Both tick in live slices: anomalies and criticals
-  still happen.
-- **anomalies:** spawn any kind the state allows; trigger the era's critical (not a drill).
-- **goals:** top up Commits and money for the next release or the Singularity; Grand Refactor now.
-- **lore():** unlock the story beats of one era or all of them, pin any stall hint, reset the hints shown.
-- **screens:** open the release screen or the end screen.
-- The first cheat copies the save to `code-architect/save-precheat`; **restore pre-cheat save** brings it back.
-
-### Designs and artboards
-
-Three designs, `classic` (default), `dashboard` and `desk`, share the same components and DOM: each is a CSS layer
-in `src/ui/styles/designs/<id>.css`. What each one changes, and how to add one, is in
-[DESIGN.md](DESIGN.md#the-three-designs).
-
-- Artboards: `/artboards/` (hub) and `/artboards/<id>.html`. Each shows tokens, controls, status bar, editor,
-  every instruction state, console, refactoring, Git panel, settings, juice and the full screens of the ten
-  eras, and each era's script in its two languages. `?era=2` keeps one era, `?only=<section-id>` one section.
-- Play a design: `/?design=<id>`, or pick it in the settings tab (remembered in localStorage).
-
-### Phones and the PWA
-
-At 860 px or less the game is a phone app shell: the script or a panel, a console ticker, a run bar and a bottom
-nav (see [DESIGN.md](DESIGN.md#small-screens)). Touch screens get "Tap" wording and no keyboard hints.
-
-The build is a PWA ([vite-plugin-pwa](https://vite-pwa-org.netlify.app/)): installable, and playable offline once
-loaded. A service worker needs HTTPS or `localhost`, so the dev server on the network (`npm run host`) runs without
-it: try it with `npm run build:game && npx vite preview`, or on GitHub Pages. The dev server registers none. A new
-version waits for the next cold start, so it never reloads during play; Settings offers "Reload to update" meanwhile.
-The [wall of fame](#wall-of-fame) is not part of the app: `vite.config.ts` keeps it out of the offline files, and out
-of the pages the service worker answers with the game. Run `npx tsx scripts/make-icons.ts` after a change of
-`public/favicon.svg`.
-
-### Saves
-
-The game saves to `localStorage` every 10 s, when the tab is hidden and when the page closes. A save that cannot
-be read is kept under `code-architect/save-broken` and a new game starts. Settings (locale, sound, hints,
-design, code language, buy amount) have their own keys and are not part of the save. All keys are
-`code-architect/…` and listed in `src/ui/storage.ts`.
-
-Loading rebuilds a fresh state and copies in every known field it can check: a field or id the save lacks starts at
-its fresh-game value. One exception: a finished game without its ending's numbers (before v0.1.1) gets a record of the
-current ones, so its player can make an end card. `SAVE_VERSION` (`src/core/state.ts`) stays 1 until the first
-release, and saves are not migrated: a save of another version is kept as the broken save and a new game starts.
-Migrations start with the first release, for a renamed, removed or redefined saved field.
-
-Settings download the save as a readable `.json` file and import it back. The file says what it is
-(`format: "code-architect-save"`, `formatVersion`), which release wrote it and when (`release`, from `package.json`
-through Vite's `define`, and `exportedAt`), and holds the state under `state`. Import takes only such a file.
-
-## Wall of fame
-
-`/wall/` shows the players who reached the ending, on a Dyson sphere or as collector's cards, by the day they finished
-or from the top one. After the ending, the end screen and the Git tab offer to make an end card (`src/ui/end-card/`) and
-to join the wall: the button opens the [wall-of-fame issue form](.github/ISSUE_TEMPLATE/wall-of-fame.yml) with the
-player's entry filled in. The game sends nothing itself. A GitHub account is needed to submit it.
-
-To put a player on the wall, look at the name, the numbers and the image of their issue, and at the save if there is one
-(none of them is proof: a save can be edited). Then add the label **`on-the-wall`** to the issue. A few minutes later
-the player is on the wall, and their issue is answered and closed.
-
-- **Two labels:** the form adds `wall-of-fame`, which only sorts the issues. `on-the-wall` publishes. GitHub lets no
-  visitor add a label, and `wall.yml` ignores that one unless the owner of the repository added it.
-- **Refused:** when a part is missing or altered (`src/wall/submission.ts` has the rules), the workflow says what on the
-  issue and takes the label off. Once the player has edited the issue, add it again.
-- **Returning player:** the GitHub account that opened the issue tells who the player is, whatever name they typed. A
-  new ending joins their others: one line on the wall, with all their cards. The `wall` branch only says which entries
-  go together (`player`, the issue of the first one), not the account. Two people who share an account are one player.
-- **Remove a player:** take the label off, on each of their issues. Their files stay in the history of the `wall`
-  branch.
-- **Change an entry:** take the label off, edit the issue, add the label again. The name on the wall is the one in the
-  issue; "Anonymous" shows in the visitor's language.
-
-No version and no deployment are needed: `wall.yml` writes the players on the `wall` branch (`scripts/wall.ts`), as
-`entries.json` and one `<issue>.png` each, and the page reads them from there through `raw.githubusercontent.com`, which
-can keep the old list for 5 minutes. The dev server shows the same players. An image is downloaded only when a visitor
-opens it.
-
-## Balance
-
-### Simulator
-
-`npm run sim` lets ten bots play 20 hours each on the real engine and prints when each reaches automation, ships
-each era's release and reaches the Hello, World ending. Options:
-
-- `--eras`: the time spent in each era.
-- `--walls`: per era, when Commits unlock the release, how long the run then saves for it, the longest stretch
-  without a purchase and the instructions bought after their era.
-- `--spend=0.3`: overrides the share of Commits the bots spend.
-- `--human`: the bots play like a first-time player: they read new cards, a new era's instructions and the story,
-  look away now and then, and click and shop unevenly (`HUMAN` in `src/sim/policy.ts`, guesses to check against
-  playtests). Works with any profile.
-- `--details`: the refactors and final levels.
-- `--runs=8`: see below.
-
-| Profile | Plays like |
-| :--- | :--- |
-| speedrunner | 10 clicks/s, always watching, refactors at +50% Commits |
-| active | 5 clicks/s, patches bugs in 2 s, refactors when doubling |
-| casual | visits the shop every 30 s, patches in 8 s |
-| idle | visits every 2 min, never patches |
-| optimizer | active, spending a quarter of the Commits |
-| hoarder | spends Commits on RAM only (keeps their income bonus) |
-| spender | spends every Commit on skills |
-| weekender | 1 h sessions, then closes the tab for 8 h (offline catch-up) |
-| afk | leaves the tab open, glances every 10 min, 0.5 click/s, never patches |
-| reluctant | active, but refactors only for ×4 Commits (runs up to 2 h) |
-
-Hours count play time: the weekender's breaks come on top, so its eras and ending are calendar times, and the
-`played` column gives its time at the keyboard.
-
-Try a balance change without editing files:
-`SIM_BALANCE='{"marqueePerLevel":0.3}' SIM_UPGRADES='{"var_mult":{"costMult":4}}' npm run sim -- active 20 --eras`.
-`SIM_ERAS='{"4":{"unlockLifetimeCommits":80}}'` does the same for `ERAS` (thresholds, release prices, base RAM).
-
-One run is only good to about ±30 minutes: a small change of luck or price sends a bot down another path.
-`--runs=8` plays each bot 8 times with seeds 42 to 49 and prints the mean times, the ending's range, how many runs
-finished and, with `--walls`, in how many runs each instruction was left out of its era. Judge a balance target
-on `--runs=8` (about 90 s for all ten bots); a single run is seed 42.
-
-### UI playthrough
-
-`npm run play:ui` plays the real game, in the system Chrome through Playwright, from a fresh start to the ending
-in about 3 minutes. Playwright's clock skips time in steps of at most 5 s, the active bot's rules
-(`src/sim/policy.ts`) choose each move on a copy of the save, and every move is a click on the real buttons.
-
-- It screenshots each era's opening, the ending, the offline catch-up 2 h later and the Git tab in English and
-  French into `--out` (default `/tmp/ui-play`), and logs console errors.
-- Its 5 s steps make it about 2 h slower than the simulator.
-- It finds each instruction, skill and rewrite by its `data-upgrade`, `data-skill` or `data-rewrite` attribute,
-  so reordering the shop does not break it.
-- It ends on `PASS`, or on `FAIL` with a non-zero exit code if it stopped early, missed a click, drifted from the
-  bot's plan or saw a console error.
-
-### Pacing
-
-The targets and today's results, for the bots and with `--human`, are in [GAME.md](GAME.md#pacing). A balance change
-updates them there.
-
-## CI and releases
-
-GitHub Actions, in [.github/workflows/](.github/workflows/):
-
-| Workflow | When | What |
-| :--- | :--- | :--- |
-| `ci.yml` | Every push to `master` and every PR | `biome ci`, `npm run check`, `npm test`, `npm run build:game`. |
-| `balance.yml` | PRs that touch `src/core/` or `src/sim/` | `npm run sim -- all 20 --runs=8 --eras` on the PR, posted as one PR comment (tables) to read against [GAME.md](GAME.md#pacing), updated on each push. It never blocks. On a fork PR it stays in the job summary. |
-| `release.yml` | A `v*` tag | The CI checks, then `build:game` deployed to GitHub Pages, then a GitHub Release with generated notes, the Pages link and a zip of the game. |
-| `wall.yml` | The label `on-the-wall` added or removed | The player of the issue added to or removed from the `wall` branch, which the page reads: see [Wall of fame](#wall-of-fame). |
-
-Ship a version from an up-to-date `master`:
-
-```sh
-npm version minor            # or patch / major: bumps package.json, commits "[REL] v0.2.0", tags v0.2.0
-git push --follow-tags
-```
-
-The tag must match `package.json`, or the release stops before deploying. A tag with a hyphen (`v0.2.0-beta.1`)
-makes a prerelease, but it still deploys. This version is the site's. It has nothing to do with the game's own
-`vMAJOR.MINOR.PATCH`.
-
-One-time setup on GitHub:
-
-1. Create the repository, then `git remote add origin <url>` and `git push -u origin master`.
-2. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
-3. Settings → Environments → `github-pages` → Deployment branches and tags: add the tag rule `v*`. By default
-   only the default branch may deploy, which would reject the tag.
-4. Settings → Actions → General → Workflow permissions: leave "Read repository contents" (each workflow asks
-   for what it needs). For the balance comment, PRs must come from branches of this repository.
-5. Create the labels `on-the-wall`, which publishes a player, and `balance` and `wall-of-fame`, which the issue forms
-   apply.
-6. Create the empty `wall` branch, where `wall.yml` writes the players:
-
-   ```sh
-   git push origin "$(git commit-tree "$(git mktree </dev/null)" -m "[ADD] wall: start the list of players")":refs/heads/wall
-   ```
-
-PRs get a template (`[TAG] scope: header`, why, checklist), and issues have three forms: bug report, balance
-feedback and [wall of fame](#wall-of-fame). All ask for the save file (optional on the last two), which also tells the
-release the player was on.
+The game is a static site in Svelte 5 and TypeScript, without a backend. The rules are pure TypeScript, so the tests and
+a balance simulator play the same engine as the browser. The other commands, the architecture and the releases are in
+[docs/development.md](docs/development.md).
 
 ## Docs
 
-- [GAME.md](GAME.md): the game rules, the instruction tree, and the pacing (targets and today's results).
-- [DESIGN.md](DESIGN.md): the UI and UX: tokens, designs, effects, screen, shop, feedback, keyboard, text.
-- [AGENTS.md](AGENTS.md): rules for coding agents (hard rules, definition of done, conventions). Claude Code loads it
-  through [CLAUDE.md](CLAUDE.md), and GitHub Copilot through
-  [.github/copilot-instructions.md](.github/copilot-instructions.md).
-- [.claude/](.claude/): shared Claude Code setup. `settings.json` pre-allows the project commands and runs Biome on each
-  edited file (`hooks/biome-format.sh`). `skills/` holds `balance`, `add-text` and `ui-change`.
-- [docs/](docs/): [eras/](docs/eras/README.md) (the timeline, then one file per era), [lore.md](docs/lore.md)
-  (the story), [code-languages.md](docs/code-languages.md) (the code-language setting) and
-  [design-doc.fr.md](docs/design-doc.fr.md) (the original design doc, in French: historical, its numbers are old).
+| Document | What it holds |
+| :--- | :--- |
+| [GAME.md](GAME.md) | The rules, the instruction tree and the pacing. Spoils the game. |
+| [docs/eras/](docs/eras/README.md) | The timeline, then the ten eras one by one. |
+| [docs/lore.md](docs/lore.md) | The story, ending included. |
+| [docs/code-languages.md](docs/code-languages.md) | The 20 languages the script can be shown in. |
+| [DESIGN.md](DESIGN.md) | The UI and UX: tokens, designs, effects, screen, shop, keyboard, text. |
+| [docs/development.md](docs/development.md) | Commands, architecture, debug panel, saves, wall of fame, simulator, CI and releases. |
+| [AGENTS.md](AGENTS.md) | The rules every change follows, for coding agents and people. [.claude/](.claude/) holds the shared Claude Code setup. |
+| [docs/design-doc.fr.md](docs/design-doc.fr.md) | The original design doc, in French. Historical: its numbers are old. |
