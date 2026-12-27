@@ -333,7 +333,7 @@ export const en = {
             top: 'Top players',
         },
         rankingHints: {
-            arrival: 'The first to finish comes first.',
+            arrival: 'Each player keeps the place of their first ending.',
             top: 'Most Grand Refactorings first, then the shortest play time.',
         },
         /** Names the two buttons below for a screen reader. */
@@ -368,6 +368,12 @@ export const en = {
         download: 'Download',
         downloadError: 'The card could not be saved. Try again, or with another browser.',
         sleeve: 'This sleeve is empty. Yours?',
+        /** For a screen reader: the dots beside a name, then the buttons that choose which ending shows. */
+        runs: '{count} endings',
+        runsOf: 'Endings of {name}',
+        /** From one end card of a player to the one before or after it. */
+        previous: 'Previous',
+        next: 'Next',
         showCard: 'End card',
         cardOf: 'End card of {name}',
         play: 'Play the game',

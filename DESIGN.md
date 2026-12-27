@@ -98,15 +98,24 @@ What each area holds, from `GameScreen.svelte`. Every design keeps all of it; on
 - **Wall of fame** (`src/wall/`): a page of its own, always in the Singularity's look, opened in a new tab. It loads its
   players from GitHub, and says so when it can't. Its stars glide, where those of the game jump once a second to spare
   the battery. Two words at the top left switch between two views and never move; the ranking is kept from one to the
-  other: order of arrival, or the top players (`ranking.ts`), from two players on.
+  other: order of arrival, or the top players (`ranking.ts`), from two players on. A player has one place, whatever the
+  number of endings they sent: the one of their first ending in order of arrival, of their best one in the ranking. Only
+  the endings on the wall show: v10 and v32 never make up a v21. The versions of a player with several are buttons in
+  the colour of their gem (`VersionTags.svelte`).
   - **Sphere** (`Sphere.svelte`), the first view: a star, a ring of text for each of the first six players and one lit
     panel of the shell each, up to 40, beside the list. The list, a ring and a panel light each other up, and all open
     the player's end card in the list. At 860 px or less the sphere is only an emblem beside the title
-    (`SphereMark.svelte`): the big one would push the players off the screen.
+    (`SphereMark.svelte`): the big one would push the players off the screen. The line, the ring and the panel tell the
+    best ending. Beside a name, a dot for each ending when there are several; in the open line, their versions change the
+    end card and its numbers.
   - **Cards** (`FoilCard.svelte`): a collector's card per player, on the wall only, never in the game. A click turns it:
     their numbers in front, Hello, World behind. "Download" saves the side on show, 1000x1400 with cut corners, so its
     drawing is an SVG styled by attributes alone. The entry draws the rosette (`foil.ts`). The light and the tilt follow
     a mouse, not a finger, and the tilt stops with reduced motion.
+  - **Stack:** the cards of one player are in a stack, the best on top, with the edges of three others at most behind
+    it. Each has a tab with its version, like the dividers of a card box, which brings it on top. The end card opens in a
+    dialog (`EndCardViewer.svelte`) where Previous and Next go through the endings of that player, never to another one,
+    and stop at both ends. The card on top follows.
   - **Gems:** the colour of a card tells the Grand Refactorings: Gold (v10), Emerald (v21), Amethyst (v32), Copper
     (v43), Sapphire (v54), then Prism for good (v65 and more).
 - **Floating numbers** (`FloatingLayer.svelte`): over everything, where the player clicked.

@@ -3,11 +3,13 @@
     import { WALL_DATA, type WallEntry } from '../ui/lib/wall';
     import EndCardViewer from './EndCardViewer.svelte';
     import FoilCard from './FoilCard.svelte';
-    import type { Player } from './player';
-    import { RANKINGS, type Ranking, rank } from './ranking';
+    import { editionOf } from './foil';
+    import type { Player, Run } from './player';
+    import { groupPlayers, RANKINGS, type Ranking, rank } from './ranking';
     import Sphere from './Sphere.svelte';
     import SphereMark from './SphereMark.svelte';
     import { PANELS } from './sphere';
+    import VersionTags from './VersionTags.svelte';
 
     let { entries, fmt }: { entries: readonly WallEntry[] | null; fmt: Formatter } = $props();
 
@@ -23,31 +25,44 @@
     /** The issue of the player under the mouse, in the list or on the sphere. */
     let hot: number | null = $state(null);
 
+    /** The ending on show of each player, by the issue of their best one, which shows at first. */
+    let picked: Record<number, number> = $state({});
+
     const players: Player[] = $derived(
         rank(
-            (entries ?? []).map((entry, index) => ({ ...entry, number: index + 1 })),
+            groupPlayers(entries ?? []).map((player, index) => ({ ...player, number: index + 1 })),
             ranking,
-        ).map((entry, index) => ({
-            ...entry,
-            position: index + 1,
-            shownName: entry.name || fmt.t('endCard.anonymous'),
-        })),
+        ).map(({ runs, number, ...best }, index) => {
+            const shown = (entry: WallEntry): Run => ({
+                ...entry,
+                number,
+                position: index + 1,
+                shownName: entry.name || fmt.t('endCard.anonymous'),
+            });
+            return { ...shown(best), runs: runs.map(shown) };
+        }),
     );
+    const runOf = (player: Player): Run => player.runs.find(({ issue }) => issue === picked[player.issue]) ?? player;
     const viewed = $derived(players.find(({ issue }) => issue === open));
     const dark = $derived(PANELS - players.length);
 
     /** Broken after the first word where the title is narrow. */
     const [firstWord, ...otherWords] = $derived(fmt.t('wall.title').split(' '));
     const dayFormat = $derived(new Intl.DateTimeFormat(fmt.locale, { dateStyle: 'medium', timeZone: 'UTC' }));
-    const day = (player: Player) => dayFormat.format(new Date(player.date));
+    const day = (run: Run) => dayFormat.format(new Date(run.date));
 
     function show(next: typeof view) {
         view = next;
         open = null;
         hot = null;
+        picked = {};
     }
 
-    const toggle = (issue: number) => (open = open === issue ? null : issue);
+    /** A line always opens on the best ending, the one it shows. */
+    function toggle(issue: number) {
+        open = open === issue ? null : issue;
+        picked = {};
+    }
 </script>
 
 {#snippet header()}
@@ -119,23 +134,45 @@
                                     onblur={() => (hot = null)}
                                 >
                                     <span class="wall-rank">#{player.position}</span>
-                                    <span class="wall-name">{player.shownName}</span>
+                                    <span class="wall-name">
+                                        {player.shownName}
+                                        {#if player.runs.length > 1}
+                                            <span class="wall-dots">
+                                                <span class="wall-hidden">{fmt.t('wall.runs', { count: player.runs.length })}</span>
+                                                {#each player.runs as run (run.issue)}
+                                                    <span class="wall-dot" style:--ink={editionOf(run).ink}></span>
+                                                {/each}
+                                            </span>
+                                        {/if}
+                                    </span>
                                     <span class="wall-version">{player.version}</span>
                                     <span class="wall-time">{fmt.duration(player.playSeconds)}</span>
                                     <span class="wall-act">{fmt.t(isOpen ? 'common.close' : 'wall.open')}</span>
                                 </button>
                                 {#if isOpen}
+                                    {@const run = runOf(player)}
                                     <div class="wall-opened">
-                                        <img
-                                            class="wall-card"
-                                            src="{WALL_DATA}/{player.issue}.png"
-                                            alt={fmt.t('wall.cardOf', { name: player.shownName })}
-                                        />
+                                        {#if player.runs.length > 1}
+                                            <VersionTags
+                                                runs={player.runs}
+                                                shown={run}
+                                                {day}
+                                                {fmt}
+                                                onpick={({ issue }) => (picked[player.issue] = issue)}
+                                            />
+                                        {/if}
+                                        {#key run.issue}
+                                            <img
+                                                class="wall-card"
+                                                src="{WALL_DATA}/{run.issue}.png"
+                                                alt={fmt.t('wall.cardOf', { name: `${run.shownName}, ${run.version}` })}
+                                            />
+                                        {/key}
                                         <p>
                                             {fmt.t('wall.numbers', {
-                                                refactors: fmt.number(player.refactors),
-                                                commits: fmt.number(player.commits),
-                                                date: day(player),
+                                                refactors: fmt.number(run.refactors),
+                                                commits: fmt.number(run.commits),
+                                                date: day(run),
                                             })}
                                         </p>
                                     </div>
@@ -158,7 +195,16 @@
                 </div>
                 <ul class="wall-cards">
                     {#each players as player (player.issue)}
-                        <li><FoilCard {player} day={day(player)} {fmt} onshowcard={() => (open = player.issue)} /></li>
+                        <li>
+                            <FoilCard
+                                player={runOf(player)}
+                                runs={player.runs}
+                                {day}
+                                {fmt}
+                                onpick={({ issue }) => (picked[player.issue] = issue)}
+                                onshowcard={() => (open = player.issue)}
+                            />
+                        </li>
                     {/each}
                     <li class="wall-sleeve">
                         <span>{fmt.t('wall.number', { number: players.length + 1 })}</span>
@@ -168,7 +214,14 @@
                 <p class="wall-join">{fmt.t('wall.join')}</p>
             </div>
             {#if viewed}
-                <EndCardViewer player={viewed} day={day(viewed)} {fmt} onclose={() => (open = null)} />
+                <EndCardViewer
+                    player={runOf(viewed)}
+                    runs={viewed.runs}
+                    {day}
+                    {fmt}
+                    onpick={({ issue }) => (picked[viewed.issue] = issue)}
+                    onclose={() => (open = null)}
+                />
             {/if}
         {/if}
     </main>

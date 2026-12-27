@@ -198,6 +198,11 @@
     color: var(--fg);
 }
 
+.wall-buttons button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
 .wall-buttons [aria-pressed="true"] {
     border-color: var(--accent);
     background: var(--accent);
@@ -282,6 +287,20 @@
     overflow-wrap: anywhere;
 }
 
+.wall-dots {
+    display: inline-flex;
+    gap: 5px;
+    margin-left: 6px;
+    vertical-align: middle;
+}
+
+.wall-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--ink);
+}
+
 .wall-version {
     color: var(--success);
 }
@@ -305,6 +324,29 @@
     color: var(--muted);
     font-size: 14px;
     animation: wall-in 0.25s ease-out;
+}
+
+.wall-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.wall-tags button {
+    min-width: 60px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.wall-tags button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg);
 }
 
 .wall-card {
@@ -427,7 +469,65 @@
     gap: 6px;
 }
 
+/* Room for the tabs, which stand above their card. */
+.wall-cards:has(.foil-tabs) {
+    row-gap: 40px;
+    padding-top: 12px;
+}
+
+.foil-stack {
+    --step: 6px;
+    position: relative;
+}
+
+.foil-edge {
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--ink);
+    border-radius: 4.2% / 3%;
+    background: linear-gradient(135deg, #1b1420, #07060d 45%, #0e1420);
+    transform: translate(calc(var(--depth) * var(--step)), calc(var(--depth) * var(--step) * -1));
+}
+
+/* Like the dividers of a card box: each tab stands on the edge of its own card. They get narrower past five. */
+.foil-tabs {
+    position: absolute;
+    right: 30px;
+    bottom: calc(100% - 2px);
+    left: 30px;
+    display: flex;
+}
+
+.foil-tabs button {
+    flex: 0 1 58px;
+    min-width: 0;
+    padding: 8px 3px 0;
+    border: 0;
+    background: none;
+    transform: translateY(calc(min(var(--depth), 3) * var(--step) * -1));
+}
+
+.foil-tabs span {
+    display: block;
+    overflow: hidden;
+    height: 24px;
+    border: 2px solid var(--ink);
+    border-bottom: 0;
+    border-radius: 6px 6px 0 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 21px;
+}
+
+.foil-tabs button[aria-pressed="true"] span {
+    background: var(--ink);
+    color: var(--bg);
+}
+
 .foil-stage {
+    position: relative;
     perspective: 1100px;
 }
 
@@ -694,6 +794,14 @@
     .wall-mark {
         display: block;
     }
+
+    .foil-stack {
+        --step: 5px;
+    }
+
+    .wall-cards:has(.foil-tabs) {
+        padding-top: 22px;
+    }
 }
 
 @media (max-width: 600px) {
@@ -704,6 +812,11 @@
     .wall-sleeve:nth-child(n) {
         grid-column: auto;
         min-height: 150px;
+    }
+
+    /* Three buttons on one line, in French too. */
+    .wall-viewer .wall-buttons button {
+        padding-inline: 10px;
     }
 }
 
