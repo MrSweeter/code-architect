@@ -1,6 +1,6 @@
 import { createTranslator, LOCALES } from '../i18n';
 import { END_CARD_SIZES } from '../ui/lib/end-card';
-import { isoDay, NAME_LENGTH, type WallEntry } from '../ui/lib/wall';
+import { entryCheck, isoDay, NAME_LENGTH, type WallEntry } from '../ui/lib/wall';
 
 /** Titles of the issue form's fields (`.github/ISSUE_TEMPLATE/wall-of-fame.yml`): GitHub writes them in the issue. */
 export const FORM_TITLES = {
@@ -57,7 +57,7 @@ function parseEntry(answer: string, now: number): Omit<WallEntry, 'issue' | 'nam
     if (typeof raw !== 'object' || raw === null) {
         return null;
     }
-    const { date, version, playSeconds, refactors, commits } = raw as Record<string, unknown>;
+    const { date, version, playSeconds, refactors, commits, check } = raw as Record<string, unknown>;
     const valid =
         isPastDay(date, now) &&
         typeof version === 'string' &&
@@ -65,7 +65,11 @@ function parseEntry(answer: string, now: number): Omit<WallEntry, 'issue' | 'nam
         isCount(playSeconds) &&
         isCount(refactors) &&
         isCount(commits);
-    return valid ? { date, version, playSeconds, refactors, commits } : null;
+    if (!valid) {
+        return null;
+    }
+    const entry = { date, version, playSeconds, refactors, commits };
+    return check === entryCheck(entry) ? entry : null;
 }
 
 /**
@@ -86,7 +90,10 @@ export function parseSubmission(issue: number, body: string, now: number): Submi
         problems.push(`"${FORM_TITLES.card}" has no image: drop the one saved from the game there.`);
     }
     if (!entry) {
-        problems.push(`"${FORM_TITLES.entry}" is not what the game filled in: open the form from the game again.`);
+        // A game still open on a version without the check code has to be reloaded.
+        problems.push(
+            `"${FORM_TITLES.entry}" is not what the game filled in: reload the game, then open the form from it again.`,
+        );
     }
     if (!/^- \[x\] /im.test(answer('consent'))) {
         problems.push(`The box under "${FORM_TITLES.consent}" is not ticked.`);

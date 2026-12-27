@@ -27,7 +27,7 @@ body:
     id: entry
     attributes:
       label: Entry
-      description: Filled in by the game. Please leave it as it is.
+      description: "Filled in by the game. Leave it as it is: a changed entry is refused."
       render: json
     validations:
       required: true
