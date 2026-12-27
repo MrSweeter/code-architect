@@ -162,10 +162,10 @@ through Vite's `define`, and `exportedAt`), and holds the state under `state`. I
 
 ## Wall of fame
 
-`/wall/` shows the players who reached the ending, on a Dyson sphere, by the day they finished or from the top one.
-After the ending, the end screen and the Git tab offer to make an end card (`src/ui/end-card/`) and to join the wall:
-the button opens the [wall-of-fame issue form](.github/ISSUE_TEMPLATE/wall-of-fame.yml) with the player's entry filled
-in. The game sends nothing itself. A GitHub account is needed to submit it.
+`/wall/` shows the players who reached the ending, on a Dyson sphere or as collector's cards, by the day they finished
+or from the top one. After the ending, the end screen and the Git tab offer to make an end card (`src/ui/end-card/`) and
+to join the wall: the button opens the [wall-of-fame issue form](.github/ISSUE_TEMPLATE/wall-of-fame.yml) with the
+player's entry filled in. The game sends nothing itself. A GitHub account is needed to submit it.
 
 To put a player on the wall, look at the name, the numbers and the image of their issue, and at the save if there is one
 (none of them is proof: a save can be edited). Then add the label **`on-the-wall`** to the issue. A few minutes later

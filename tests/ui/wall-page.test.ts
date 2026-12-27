@@ -1,6 +1,35 @@
 import { describe, expect, it } from 'vitest';
+import { releaseVersion } from '../../src/core/engine/release';
+import { EDITIONS, editionOf, nameSize, rosette } from '../../src/wall/foil';
 import type { Player } from '../../src/wall/player';
+import { grandRefactorings } from '../../src/wall/ranking';
 import { RINGS, ringed, ringText } from '../../src/wall/sphere';
+
+describe("a collector's card", () => {
+    it('has the gem of its Grand Refactorings, and the last one from the fifth on', () => {
+        const edition = (ngPlus: number) => editionOf({ version: releaseVersion(10, ngPlus) }).id;
+        expect([0, 1, 2, 3, 4, 5, 6, 40].map(edition)).toEqual([
+            ...['gold', 'emerald', 'amethyst', 'copper', 'sapphire', 'prism'],
+            ...['prism', 'prism'],
+        ]);
+        expect(grandRefactorings({ version: 'v109.0.0' })).toBe(9);
+        // An entry is only checked for its shape: an odd version still gets a card.
+        expect(editionOf({ version: 'v0.0.0' })).toBe(EDITIONS[0]);
+    });
+
+    it('is drawn from the entry: always the same, and unlike the others', () => {
+        const entry = { issue: 4, playSeconds: 88_695 };
+        expect(rosette(entry)).toEqual(rosette(entry));
+        expect(rosette(entry)).not.toEqual(rosette({ ...entry, issue: 5 }));
+        expect(rosette(entry)).not.toEqual(rosette({ ...entry, playSeconds: 88_696 }));
+        expect(rosette(entry).join()).not.toContain('NaN');
+    });
+
+    it('keeps the longest name on one line', () => {
+        expect(nameSize('Ada')).toBe(46);
+        expect(nameSize('W'.repeat(24)) * 0.61 * 24).toBeLessThanOrEqual(420);
+    });
+});
 
 describe('the sphere', () => {
     const players = Array.from({ length: 9 }, (_, index) => ({ issue: index + 1 }) as Player);
