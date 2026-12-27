@@ -288,6 +288,21 @@ export const fr: Messages = {
         grandButton: 'Grand Refactoring',
         grandConfirm: 'Tout réinitialiser et doubler les Commits pour de bon ?',
     },
+    /** The image of the ending the player makes, and the wall of fame it can join. */
+    endCard: {
+        /** A player who gives no name, on the card, in the name field and on the wall. */
+        anonymous: 'Anonyme',
+    },
+    /** The wall of fame page. */
+    wall: {
+        title: 'Mur des légendes',
+        intro: "Ils ont tapé let x = 1; et ont continué jusqu'à ce que le script dise Hello, World. Par ordre d'arrivée.",
+        empty: 'Personne pour le moment. La première place est libre.',
+        join: "Atteignez la fin, puis créez votre carte depuis l'écran de fin ou l'onglet Git.",
+        showCard: 'Carte de fin',
+        cardOf: 'Carte de fin de {name}',
+        play: 'Jouer',
+    },
     /** The story of docs/lore.md: script lines without the `>` the console adds, commits with their tag. */
     lore: {
         p1_init: "[ADD] terminal: commit initial. ça affiche 1. c'est un début",

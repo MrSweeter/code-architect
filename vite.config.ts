@@ -73,9 +73,10 @@ const pwa = VitePWA({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // The artboards are a developer tool, not worth a player's storage: their pages, and the chunk and styles of
         // src/artboard/main.ts (the game's entry is named `game`). `build:game` leaves them out anyway.
-        globIgnores: ['artboards/**', 'assets/main-*'],
+        // The wall of fame is online only: its page, its images and its own chunk stay out of the player's storage.
+        globIgnores: ['artboards/**', 'assets/main-*', 'wall/**', 'assets/wall-*'],
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/artboards/],
+        navigateFallbackDenylist: [/artboards/, /\/wall\//],
     },
 });
 
@@ -86,10 +87,11 @@ export default defineConfig(({ mode }) => ({
     build: {
         rollupOptions: {
             input: Object.fromEntries(
-                Object.entries({ game: 'index.html', ...(mode === 'game' ? {} : ARTBOARDS) }).map(([name, file]) => [
-                    name,
-                    resolve(import.meta.dirname, file),
-                ]),
+                Object.entries({
+                    game: 'index.html',
+                    wall: 'wall/index.html',
+                    ...(mode === 'game' ? {} : ARTBOARDS),
+                }).map(([name, file]) => [name, resolve(import.meta.dirname, file)]),
             ),
         },
     },

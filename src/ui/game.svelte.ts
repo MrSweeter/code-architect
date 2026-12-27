@@ -26,12 +26,13 @@ import {
     type SkillId,
     type UpgradeId,
 } from '../core/types';
-import { detectLocale, isLocale, type Locale } from '../i18n';
+import type { Locale } from '../i18n';
 import { DEBUG_ENABLED } from './debug/flag';
 import { type CodeLanguageSetting, isCodeLanguageSetting, resolveLanguage } from './lib/code/resolve';
 import { createFormatter, type Formatter } from './lib/formatter';
 import type { Celebration } from './lib/goal';
 import { activeHint, type StuckSince, updateStuck } from './lib/hints';
+import { storedLocale } from './lib/locale';
 import { type LogDraft, type LogEntry, languagesUnlockedLog, logForEvent } from './lib/log';
 import { type SaveDownload, saveDownload } from './lib/save-file';
 import { type EraFolds, type ShopGroup, shopGroups, shortcutRows } from './lib/shop';
@@ -145,7 +146,7 @@ export class GameController {
         this.buyAmount = BUY_AMOUNTS.find((amount) => String(amount) === storedAmount) ?? 1;
         const storedLanguage = this.#storage.getItem(STORAGE_KEYS.codeLanguage);
         this.codeLanguage = isCodeLanguageSetting(storedLanguage) ? storedLanguage : 'auto';
-        this.locale = options.locale ?? this.#storedLocale(options.languages ?? []);
+        this.locale = options.locale ?? storedLocale(this.#storage, options.languages ?? []);
         this.hasPrecheat = DEBUG_ENABLED && this.#storage.getItem(STORAGE_KEYS.precheatSave) !== null;
         if (options.state) {
             this.state = options.state;
@@ -460,11 +461,6 @@ export class GameController {
             return;
         }
         applyOfflineProgress(this.state, this.#now(), this.#ctx);
-    }
-
-    #storedLocale(languages: readonly string[]): Locale {
-        const stored = this.#storage.getItem(STORAGE_KEYS.locale);
-        return isLocale(stored) ? stored : detectLocale(languages);
     }
 
     //#endregion
