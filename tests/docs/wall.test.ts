@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { WALL_DATA, WALL_FORM, WALL_FORM_FIELDS } from '../../src/ui/lib/wall';
 import { FORM_TITLES } from '../../src/wall/submission';
+import { ONLINE_ONLY } from '../../vite.config';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const form = readFileSync(join(ROOT, '.github/ISSUE_TEMPLATE', WALL_FORM), 'utf8');
@@ -33,5 +34,16 @@ describe('wall of fame form', () => {
     it('is saved on the branch the page reads', () => {
         const [, branch] = WALL_DATA.match(/\/code-architect\/(.+)$/) ?? [];
         expect(workflow).toContain(`ref: ${branch}\n`);
+    });
+});
+
+describe('wall of fame page', () => {
+    it('is never answered by the offline game, however its address is typed', () => {
+        const online = (path: string) => ONLINE_ONLY.some((pattern) => pattern.test(path));
+        for (const path of ['/code-architect/wall/', '/code-architect/wall', '/code-architect/wall?a=1']) {
+            expect(online(path), path).toBe(true);
+        }
+        expect(online('/code-architect/')).toBe(false);
+        expect(online('/code-architect/?design=desk')).toBe(false);
     });
 });
