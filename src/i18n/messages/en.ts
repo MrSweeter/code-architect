@@ -333,9 +333,17 @@ export const en = {
             top: 'Top players',
         },
         rankingHints: {
-            arrival: 'The first to finish is closest to the star.',
+            arrival: 'The first to finish comes first.',
             top: 'Most Grand Refactorings first, then the shortest play time.',
         },
+        /** Names the two buttons below for a screen reader. */
+        view: 'View',
+        views: {
+            sphere: 'Sphere',
+            cards: 'Cards',
+        },
+        /** Takes the place of `rankingHints.arrival` beside the sphere. */
+        sphereHint: 'The first to finish is closest to the star.',
         sphere: 'A star circled by the names of the players, inside a shell with one lit panel for each of them.',
         /** Under the number of players, on the star. */
         player: 'player',
@@ -344,6 +352,23 @@ export const en = {
         lastPanel: 'One panel of the sphere is still dark. It could be yours.',
         open: 'Open',
         numbers: '{refactors} Refactorings, {commits} Commits, {date}',
+        /** The number printed on a collector's card. */
+        number: 'No. {number}',
+        /** The colour of a card, from its Grand Refactorings. */
+        editions: {
+            gold: 'Gold edition',
+            emerald: 'Emerald edition',
+            amethyst: 'Amethyst edition',
+            copper: 'Copper edition',
+            sapphire: 'Sapphire edition',
+            prism: 'Prism edition',
+        },
+        version: 'Version',
+        turn: 'Turn the card of {name}',
+        download: 'Download',
+        downloadError: 'The card could not be saved. Try again, or with another browser.',
+        sleeve: 'This sleeve is empty. Yours?',
+        showCard: 'End card',
         cardOf: 'End card of {name}',
         play: 'Play the game',
     },

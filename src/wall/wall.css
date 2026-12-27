@@ -70,6 +70,14 @@
     list-style: none;
 }
 
+.wall-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
 /* The bar and the header */
 
 .wall-bar {
@@ -78,6 +86,35 @@
     justify-content: space-between;
     gap: 12px;
     min-height: 44px;
+}
+
+.wall-views {
+    display: flex;
+    gap: 20px;
+}
+
+.wall-views button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 15px;
+}
+
+.wall-views span {
+    padding-bottom: 3px;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s;
+}
+
+.wall-views button:hover,
+.wall-views [aria-pressed="true"] {
+    color: var(--fg);
+}
+
+.wall-views [aria-pressed="true"] span {
+    border-color: var(--accent);
 }
 
 .wall-play {
@@ -180,7 +217,7 @@
     font-size: 1.4rem;
 }
 
-/* The sphere and the list */
+/* The two views */
 
 .wall-body {
     display: flex;
@@ -253,7 +290,8 @@
     white-space: nowrap;
 }
 
-.wall-act {
+.wall-act,
+.wall-link {
     color: var(--accent);
     text-decoration: underline;
 }
@@ -356,6 +394,224 @@
     pointer-events: none;
 }
 
+/* The collector's cards */
+
+.wall-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+/* On the line of the title's foot, so a hint on two lines never moves the buttons. */
+.wall-top .wall-order {
+    flex-shrink: 0;
+    align-items: flex-end;
+    gap: 12px;
+    margin-top: 48px;
+    text-align: right;
+}
+
+.wall-top .wall-order p {
+    max-width: 60ch;
+}
+
+.wall-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px 24px;
+}
+
+.foil-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.foil-stage {
+    perspective: 1100px;
+}
+
+.foil-turn {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 18px;
+    background: none;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--tilt-x, 0deg)) rotateY(calc(var(--side, 0deg) + var(--tilt-y, 0deg)));
+    transition: transform 0.5s ease-out;
+}
+
+.foil-turn[aria-pressed="true"] {
+    --side: 180deg;
+}
+
+.foil-turn[data-lit="true"] {
+    --tilt-x: calc((0.5 - var(--y)) * 14deg);
+    --tilt-y: calc((var(--x) - 0.5) * 16deg);
+}
+
+/* Hidden as well as turned away: Safari still draws, and lets click, the far side of some cards. */
+.foil-side {
+    position: relative;
+    display: block;
+    visibility: visible;
+    backface-visibility: hidden;
+    transition: visibility 0.5s;
+}
+
+.foil-back {
+    position: absolute;
+    inset: 0;
+    transform: rotateY(180deg);
+}
+
+.foil-turn[aria-pressed="false"] .foil-back,
+.foil-turn[aria-pressed="true"] .foil-side:not(.foil-back) {
+    visibility: hidden;
+}
+
+.foil-side svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.foil-light,
+.foil-side::after {
+    position: absolute;
+    inset: 0;
+    border-radius: 4.8% / 3.43%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+}
+
+.foil-light {
+    background: radial-gradient(
+        circle at calc(var(--x) * 100%) calc(var(--y) * 100%),
+        rgb(255 255 255 / 0.2),
+        rgb(255 255 255 / 0.05) 26%,
+        transparent 55%
+    );
+}
+
+/* The foil itself lights up, in its own colour. */
+.foil-side::after {
+    background: radial-gradient(
+        circle at calc(var(--x) * 100%) calc(var(--y) * 100%),
+        color-mix(in srgb, var(--ink) 24%, transparent),
+        transparent 75%
+    );
+    mix-blend-mode: color-dodge;
+    content: "";
+}
+
+.foil-turn[data-lit="true"] .foil-light,
+.foil-turn[data-lit="true"] .foil-side::after {
+    opacity: 1;
+}
+
+.foil-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 12px;
+}
+
+.foil-foot h2 {
+    font-size: 18px;
+    overflow-wrap: anywhere;
+}
+
+.foil-actions {
+    display: flex;
+    gap: 16px;
+}
+
+.wall-link {
+    min-height: 44px;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+}
+
+.wall-sleeve {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 190px;
+    padding: 18px;
+    border: 2px dashed #8a6f2e;
+    border-radius: 18px;
+    color: var(--muted);
+    text-align: center;
+    text-wrap: balance;
+}
+
+.wall-sleeve span:first-child {
+    color: var(--accent);
+    font-size: 28px;
+}
+
+/* It takes what is left of its row. */
+.wall-sleeve:nth-child(3n + 1) {
+    grid-column: span 3;
+}
+
+.wall-sleeve:nth-child(3n + 2) {
+    grid-column: span 2;
+}
+
+.wall-viewer {
+    width: min(820px, calc(100vw - 24px));
+    max-width: none;
+    max-height: calc(100dvh - 24px);
+    padding: 14px;
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--fg);
+}
+
+.wall-viewer::backdrop {
+    background: rgb(0 0 5 / 0.78);
+}
+
+.wall-viewer img {
+    display: block;
+    max-width: 100%;
+    max-height: calc(100dvh - 180px);
+    margin: 0 auto;
+}
+
+.wall-viewer footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.wall-viewer h2 {
+    font-size: 16px;
+    font-weight: 400;
+}
+
+.wall-viewer time {
+    color: var(--muted);
+}
+
+.wall-viewer .wall-buttons button {
+    color: var(--accent);
+}
+
 /* The list keeps two lines a player when the sphere squeezes it, and on a phone. */
 @media (max-width: 1100px) {
     .wall-page {
@@ -368,6 +624,28 @@
 
     .wall-time {
         grid-column: 2;
+    }
+
+    .wall-top {
+        flex-direction: column;
+    }
+
+    .wall-top .wall-order {
+        align-items: flex-start;
+        margin-top: 0;
+        text-align: left;
+    }
+
+    .wall-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .wall-sleeve:nth-child(n) {
+        grid-column: auto;
+    }
+
+    .wall-sleeve:nth-child(odd) {
+        grid-column: span 2;
     }
 }
 
@@ -388,6 +666,7 @@
 
     .wall-body,
     .wall-side,
+    .wall-top,
     .wall-order {
         gap: 16px;
     }
@@ -417,11 +696,32 @@
     }
 }
 
+@media (max-width: 600px) {
+    .wall-cards {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .wall-sleeve:nth-child(n) {
+        grid-column: auto;
+        min-height: 150px;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .wall-sky span,
     .wall-ring,
     .wall-body,
     .wall-opened {
         animation: none;
+    }
+
+    .foil-turn,
+    .foil-side {
+        transition: none;
+    }
+
+    .foil-turn[data-lit="true"] {
+        --tilt-x: 0deg;
+        --tilt-y: 0deg;
     }
 }
