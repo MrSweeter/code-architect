@@ -83,16 +83,16 @@ src/
     components/      Presentational Svelte components: props in, callbacks out.
     styles/          Structure (base, components, effects, incident), one CSS layer per design, and the
                      phone app shell (mobile.css, at 860 px or less).
-  wall/          The wall of fame page.
+  wall/          The wall of fame page, and how a player's issue is read.
   artboard/      Artboard pages: every design element in every era, with fixture states.
   sim/           Balance simulator: bots playing the real engine.
 tests/           Vitest suites mirroring src/, plus docs/: links, era tables and the instruction tree.
 artboards/       HTML entry points of the artboards.
 wall/            HTML entry point of the wall of fame.
 scripts/         ui-playthrough.ts: the Playwright run behind `play:ui` and `play:smoke`. make-icons.ts: the PWA
-                 icons, rendered from the favicon.
+                 icons, rendered from the favicon. wall.ts: the players of the wall of fame, from issue to site.
 public/          Favicons: the normal one, and the one the tab shows during a critical incident. icons/: the
-                 PWA icons (generated, committed). wall/: the players of the wall of fame and their end cards.
+                 PWA icons (generated, committed). wall/entries.json: the players, filled in at deployment.
 docs/            Reference docs: eras, story, code languages, the French design doc. See Docs.
 ```
 
@@ -165,17 +165,24 @@ through Vite's `define`, and `exportedAt`), and holds the state under `state`. I
 `/wall/` lists the players who reached the ending, by the day they finished. After the ending, the end screen and the
 Git tab offer to make an end card (`src/ui/end-card/`) and to join the wall: the button opens the
 [wall-of-fame issue form](.github/ISSUE_TEMPLATE/wall-of-fame.yml) with the player's entry filled in. The game sends
-nothing itself.
+nothing itself. A GitHub account is needed to submit it.
 
-To add an entry from an issue:
+To put a player on the wall, look at the name, the numbers and the image of their issue, and at the save if there is one
+(none of them is proof: a save can be edited). Then add the label **`on-the-wall`** to the issue. A few minutes later
+the player is on the wall, and their issue is answered and closed.
 
-1. Compare the entry with the image, and with the save if there is one. None of them is proof: a save can be edited.
-2. Paste the entry into `public/wall/entries.json`, at the place its date gives it, with the number of the issue as
-   `issue`. If the player changed the "Name on the wall" field, that name wins. An empty name shows as "Anonymous", in
-   the visitor's language.
-3. Save the image as `public/wall/cards/<issue>.png`.
+- **Two labels:** the form adds `wall-of-fame`, which only sorts the issues. `on-the-wall` publishes. GitHub lets no
+  visitor add a label, and `wall.yml` ignores that one unless the owner of the repository added it.
+- **Refused:** when a part is missing or altered (`src/wall/submission.ts` has the rules), the workflow says what on the
+  issue and takes the label off. Once the player has edited the issue, add it again.
+- **Remove a player:** take the label off. Their files stay in the history of the `wall` branch.
+- **Change an entry:** take the label off, edit the issue, add the label again. The name on the wall is the one in the
+  issue; "Anonymous" shows in the visitor's language.
 
-The entry goes live with the next `v*` tag, like the rest of the site. The page downloads a card only when a visitor
+No version is needed: `wall.yml` keeps the players on the `wall` branch (`<issue>.json` and `<issue>.png`), and deploys
+the site of the last release with them (`scripts/wall.ts`). The game's files don't change, so nobody is offered an
+update. Running the workflow by hand (Actions, "Wall of fame") deploys the wall again. In the repository,
+`public/wall/entries.json` is empty: the dev server shows an empty wall. The page downloads a card only when a visitor
 opens it.
 
 ## Balance
@@ -247,7 +254,8 @@ GitHub Actions, in [.github/workflows/](.github/workflows/):
 | :--- | :--- | :--- |
 | `ci.yml` | Every push to `master` and every PR | `biome ci`, `npm run check`, `npm test`, `npm run build:game`. |
 | `balance.yml` | PRs that touch `src/core/` or `src/sim/` | `npm run sim -- all 20 --runs=8 --eras` on the PR, posted as one PR comment (tables) to read against [GAME.md](GAME.md#pacing), updated on each push. It never blocks. On a fork PR it stays in the job summary. |
-| `release.yml` | A `v*` tag | The CI checks, then `build:game` deployed to GitHub Pages, then a GitHub Release with generated notes, the Pages link and a zip of the game. |
+| `release.yml` | A `v*` tag | The CI checks, then `build:game` and the wall's players deployed to GitHub Pages, then a GitHub Release with generated notes, the Pages link and a zip of the game (without the players). |
+| `wall.yml` | The label `on-the-wall` added or removed, or by hand | The player of the issue added to or removed from the `wall` branch, then the last release deployed again with the players: see [Wall of fame](#wall-of-fame). |
 
 Ship a version from an up-to-date `master`:
 
@@ -264,12 +272,17 @@ One-time setup on GitHub:
 
 1. Create the repository, then `git remote add origin <url>` and `git push -u origin master`.
 2. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
-3. Settings → Environments → `github-pages` → Deployment branches and tags: add the tag rule `v*`. By default
-   only the default branch may deploy, which would reject the tag.
+3. Settings → Environments → `github-pages` → Deployment branches and tags: add the tag rule `v*` and keep
+   `master`, which `wall.yml` deploys from. By default only the default branch may deploy, which would reject the tag.
 4. Settings → Actions → General → Workflow permissions: leave "Read repository contents" (each workflow asks
    for what it needs). For the balance comment, PRs must come from branches of this repository.
-5. Optional: create the `balance` and `wall-of-fame` labels, which the balance feedback and wall of fame issue forms
+5. Create the labels `on-the-wall`, which publishes a player, and `balance` and `wall-of-fame`, which the issue forms
    apply.
+6. Create the empty `wall` branch, before the first release (a release stops without it):
+
+   ```sh
+   git push origin "$(git commit-tree "$(git mktree </dev/null)" -m "[ADD] wall: start the list of players")":refs/heads/wall
+   ```
 
 PRs get a template (`[TAG] scope: header`, why, checklist), and issues have three forms: bug report, balance
 feedback and [wall of fame](#wall-of-fame). All ask for the save file (optional on the last two), which also tells the

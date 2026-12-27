@@ -12,7 +12,7 @@
         isThemed,
     } from '../lib/end-card';
     import type { Formatter } from '../lib/formatter';
-    import { wallFormUrl } from '../lib/wall';
+    import { NAME_LENGTH, wallFormUrl } from '../lib/wall';
     import Button from './primitives/Button.svelte';
 
     let {
@@ -80,7 +80,7 @@
                 <input
                     class="text-input"
                     type="text"
-                    maxlength="24"
+                    maxlength={NAME_LENGTH}
                     autocomplete="nickname"
                     placeholder={fmt.t('endCard.anonymous')}
                     value={name}
