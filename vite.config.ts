@@ -41,8 +41,22 @@ const ARTBOARDS = {
     'artboard-desk': 'artboards/desk.html',
 };
 
+/** The PWA is the game alone: its plugin links the manifest from every page, at an address wrong for the others. */
+const manifestInGameOnly: Plugin = {
+    name: 'manifest-in-game-only',
+    enforce: 'post',
+    apply: 'build',
+    transformIndexHtml: {
+        order: 'post',
+        handler: (html, { path }) => (path === '/index.html' ? html : html.replace(/<link rel="manifest"[^>]*>/, '')),
+    },
+};
+
 /** The game release, written into exported save files (`src/ui/release.d.ts`). */
 const RELEASE: string = JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8')).version;
+
+/** Pages the service worker leaves to the site instead of answering with the game, with or without the final `/`. */
+export const ONLINE_ONLY = [/artboards/, /\/wall(\/|\?|$)/];
 
 /**
  * Installable and playable offline. A new version waits for the next cold start (`prompt`), so it
@@ -76,12 +90,12 @@ const pwa = VitePWA({
         // The wall of fame is online only: its page, its images and its own chunk stay out of the player's storage.
         globIgnores: ['artboards/**', 'assets/main-*', 'wall/**', 'assets/wall-*'],
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/artboards/, /\/wall\//],
+        navigateFallbackDenylist: ONLINE_ONLY,
     },
 });
 
 export default defineConfig(({ mode }) => ({
-    plugins: [svelte(), debugPanel(), pwa],
+    plugins: [svelte(), debugPanel(), pwa, manifestInGameOnly],
     define: { __APP_RELEASE__: JSON.stringify(RELEASE) },
     base: './',
     build: {
