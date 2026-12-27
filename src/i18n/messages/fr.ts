@@ -327,6 +327,7 @@ export const fr: Messages = {
         title: 'Mur des légendes',
         intro: "Ils ont tapé let x = 1; et ont continué jusqu'à ce que le script dise Hello, World. Par ordre d'arrivée.",
         empty: 'Personne pour le moment. La première place est libre.',
+        error: "Le mur n'a pas pu être chargé. Vérifiez votre connexion, puis rechargez la page.",
         join: "Atteignez la fin, puis créez votre carte depuis l'écran de fin ou l'onglet Git.",
         showCard: 'Carte de fin',
         cardOf: 'Carte de fin de {name}',
