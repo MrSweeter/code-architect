@@ -2,13 +2,13 @@
     import type { Formatter } from '../ui/lib/formatter';
     import type { WallEntry } from '../ui/lib/wall';
 
-    let { entries, fmt }: { entries: readonly WallEntry[]; fmt: Formatter } = $props();
+    let { entries, fmt }: { entries: readonly WallEntry[] | null; fmt: Formatter } = $props();
 
     /** The game still runs in the tab that opened this one: a second one, started from here, would autosave over it. */
     const fromGame = window.opener !== null;
 
     /** Cards opened so far: an image is only downloaded once asked for. */
-    let opened: Record<string, boolean> = $state({});
+    let opened: Record<number, boolean> = $state({});
 
     const day = $derived(new Intl.DateTimeFormat(fmt.locale, { dateStyle: 'medium', timeZone: 'UTC' }));
 </script>
@@ -23,11 +23,13 @@
                 <a class="wall-play" href="../">{fmt.t('wall.play')}</a>
             {/if}
         </header>
-        {#if entries.length === 0}
+        {#if entries === null}
+            <p class="wall-empty" role="alert">{fmt.t('wall.error')}</p>
+        {:else if entries.length === 0}
             <p class="wall-empty">{fmt.t('wall.empty')}</p>
         {:else}
             <ol class="wall-list">
-                {#each entries as entry, index (entry.id)}
+                {#each entries as entry, index (entry.issue)}
                     {@const name = entry.name || fmt.t('endCard.anonymous')}
                     <li class="wall-entry">
                         <h2><span class="wall-rank">#{index + 1}</span> {name}</h2>
@@ -37,10 +39,10 @@
                             <div><dt>{fmt.t('settings.refactors')}</dt><dd>{fmt.number(entry.refactors)}</dd></div>
                             <div><dt>{fmt.t('ending.commits')}</dt><dd>{fmt.number(entry.commits)}</dd></div>
                         </dl>
-                        <details ontoggle={(event) => (opened[entry.id] ||= event.currentTarget.open)}>
+                        <details ontoggle={(event) => (opened[entry.issue] ||= event.currentTarget.open)}>
                             <summary>{fmt.t('wall.showCard')}</summary>
-                            {#if opened[entry.id]}
-                                <img class="wall-card" src="./cards/{entry.id}.png" alt={fmt.t('wall.cardOf', { name })} />
+                            {#if opened[entry.issue]}
+                                <img class="wall-card" src="./cards/{entry.issue}.png" alt={fmt.t('wall.cardOf', { name })} />
                             {/if}
                         </details>
                     </li>

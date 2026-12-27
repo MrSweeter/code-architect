@@ -11,10 +11,10 @@ export const WALL_FORM = 'wall-of-fame.yml';
 /** Field ids of the form that the game fills in. */
 export const WALL_FORM_FIELDS = { name: 'name', entry: 'entry' } as const;
 
-/** One player on the wall: a line of `src/wall/entries.ts`. */
+/** One player on the wall, in `wall/entries.json`. */
 export interface WallEntry {
-    /** Also names the end card: `public/wall/cards/<id>.png`. */
-    id: string;
+    /** The GitHub issue the player sent. Also names the end card: `wall/cards/<issue>.png`. */
+    issue: number;
     /** Empty for an anonymous player: the wall says so in the visitor's language. */
     name: string;
     /** Day of the ending, `YYYY-MM-DD`. */
@@ -32,18 +32,11 @@ function isoDay(time: number): string {
         .join('-');
 }
 
-export function wallEntry(ending: EndingRecord, name: string): WallEntry {
-    const slug = name
-        .normalize('NFD')
-        .replace(/\p{M}/gu, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
-    const date = isoDay(ending.date);
+/** What the game knows of an entry: the issue doesn't exist yet. */
+export function wallEntry(ending: EndingRecord, name: string): Omit<WallEntry, 'issue'> {
     return {
-        id: `${slug || 'player'}-${date}`,
         name,
-        date,
+        date: isoDay(ending.date),
         version: releaseVersion(LAST_ERA, ending.ngPlus),
         playSeconds: Math.floor(ending.playSeconds),
         refactors: ending.refactors,

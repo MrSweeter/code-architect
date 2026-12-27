@@ -324,6 +324,7 @@ export const en = {
         title: 'Wall of fame',
         intro: 'They typed let x = 1; and kept going until the script said Hello, World. In order of arrival.',
         empty: 'Nobody yet. Be the first.',
+        error: 'The wall could not be loaded. Check your connection, then reload the page.',
         join: 'Reach the ending, then make your end card from the end screen or the Git tab.',
         showCard: 'End card',
         cardOf: 'End card of {name}',

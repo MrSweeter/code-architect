@@ -22,12 +22,11 @@ const ENDING: EndingRecord = {
 };
 
 describe('wall of fame', () => {
-    it('fills the form with an entry ready to paste', () => {
+    it('fills the form with the name and the entry', () => {
         const params = new URL(wallFormUrl(ENDING, 'Zoé & Co', createFormatter('en'))).searchParams;
         expect(params.get('template')).toBe('wall-of-fame.yml');
         expect(params.get('name')).toBe('Zoé & Co');
         expect(JSON.parse(params.get('entry') ?? '')).toEqual({
-            id: 'zoe-co-2026-12-27',
             name: 'Zoé & Co',
             date: '2026-12-27',
             version: 'v21.0.0',
@@ -40,11 +39,7 @@ describe('wall of fame', () => {
     it('leaves an anonymous entry nameless, so the wall can translate it', () => {
         const params = new URL(wallFormUrl(ENDING, '', createFormatter('fr'))).searchParams;
         expect(params.get('name')).toBe('Anonyme');
-        expect(JSON.parse(params.get('entry') ?? '')).toMatchObject({ id: 'player-2026-12-27', name: '' });
-    });
-
-    it('names the image file even when the name has no latin letter', () => {
-        expect(wallEntry(ENDING, '建築家').id).toBe('player-2026-12-27');
+        expect(JSON.parse(params.get('entry') ?? '')).toMatchObject({ name: '' });
     });
 });
 

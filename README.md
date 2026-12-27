@@ -83,7 +83,7 @@ src/
     components/      Presentational Svelte components: props in, callbacks out.
     styles/          Structure (base, components, effects, incident), one CSS layer per design, and the
                      phone app shell (mobile.css, at 860 px or less).
-  wall/          The wall of fame page and its entries.
+  wall/          The wall of fame page.
   artboard/      Artboard pages: every design element in every era, with fixture states.
   sim/           Balance simulator: bots playing the real engine.
 tests/           Vitest suites mirroring src/, plus docs/: links, era tables and the instruction tree.
@@ -92,7 +92,7 @@ wall/            HTML entry point of the wall of fame.
 scripts/         ui-playthrough.ts: the Playwright run behind `play:ui` and `play:smoke`. make-icons.ts: the PWA
                  icons, rendered from the favicon.
 public/          Favicons: the normal one, and the one the tab shows during a critical incident. icons/: the
-                 PWA icons (generated, committed). wall/cards/: the end cards on the wall of fame.
+                 PWA icons (generated, committed). wall/: the players of the wall of fame and their end cards.
 docs/            Reference docs: eras, story, code languages, the French design doc. See Docs.
 ```
 
@@ -170,10 +170,10 @@ nothing itself.
 To add an entry from an issue:
 
 1. Compare the entry with the image, and with the save if there is one. None of them is proof: a save can be edited.
-2. Paste the entry into `src/wall/entries.ts`, at the place its date gives it. If the player changed the "Name on the
-   wall" field, that name wins. An empty name shows as "Anonymous", in the visitor's language.
-3. Save the image as `public/wall/cards/<id>.png`. If the id is taken, change it in both places.
-4. Run `npm test`: it checks the ids, the images and the order.
+2. Paste the entry into `public/wall/entries.json`, at the place its date gives it, with the number of the issue as
+   `issue`. If the player changed the "Name on the wall" field, that name wins. An empty name shows as "Anonymous", in
+   the visitor's language.
+3. Save the image as `public/wall/cards/<issue>.png`.
 
 The entry goes live with the next `v*` tag, like the rest of the site. The page downloads a card only when a visitor
 opens it.
