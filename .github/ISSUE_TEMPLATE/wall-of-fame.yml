@@ -7,6 +7,8 @@ body:
     attributes:
       value: |
         Congratulations! Open this form from the game (end screen or Git tab, "Make my end card", "Join the wall") and your numbers are already filled in. Entries are checked by hand and appear on the wall a few minutes after they are accepted.
+
+        Already on the wall? Send your new ending from the same GitHub account: it joins the others.
   - type: input
     id: name
     attributes:
@@ -39,5 +41,5 @@ body:
     attributes:
       label: Publication
       options:
-        - label: I agree that this name, these numbers and this image are published on the wall of fame. To be removed later, I can comment on this issue.
+        - label: I agree that this name, these numbers and this image are published on the wall of fame, together with the other endings I sent from this GitHub account. To be removed later, I can comment on this issue.
           required: true

@@ -8,22 +8,46 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { WallEntry } from '../src/ui/lib/wall';
-import { imageProblem, inOrder, parseSubmission } from '../src/wall/submission';
+import { inOrder } from '../src/wall/ranking';
+import { imageProblem, parseSubmission, playerOf } from '../src/wall/submission';
 
 const [command, data = ''] = process.argv.slice(2);
 const list = join(data, 'entries.json');
 
-/** Writes the list without the player of this issue, then with their new entry if there is one. */
-function updateList(issue: number, entry?: WallEntry): void {
+/** The players on the wall, without the entry of this issue. */
+function otherEntries(issue: number): WallEntry[] {
     const entries: WallEntry[] = existsSync(list) ? JSON.parse(readFileSync(list, 'utf8')) : [];
-    const others = entries.filter((other) => other.issue !== issue);
+    return entries.filter((other) => other.issue !== issue);
+}
+
+/** Writes the list without the entry of this issue, then with the new one if there is one. */
+function updateList(issue: number, entry?: WallEntry): void {
+    const others = otherEntries(issue);
     writeFileSync(list, `${JSON.stringify(inOrder(entry ? [...others, entry] : others), null, 4)}\n`);
 }
 
 /** The issue comes from the event's file: its text never goes through a shell. */
-function eventIssue(): { number: number; body: string } {
+function eventIssue(): { number: number; body: string; author: string } {
     const { issue } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH ?? '', 'utf8'));
-    return { number: Number(issue.number), body: issue.body ?? '' };
+    return { number: Number(issue.number), body: issue.body ?? '', author: issue.user?.login ?? '' };
+}
+
+/**
+ * The issues of this GitHub account that are on the wall. Without an answer, the player isn't added: they could end up
+ * on it twice.
+ */
+async function publishedBy(author: string): Promise<number[]> {
+    const { GITHUB_API_URL, GITHUB_REPOSITORY, GH_TOKEN } = process.env;
+    const query = new URLSearchParams({ creator: author, labels: 'on-the-wall', state: 'all', per_page: '100' });
+    const response = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/issues?${query}`, {
+        headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${GH_TOKEN}` },
+        signal: AbortSignal.timeout(60_000),
+    });
+    if (!response.ok) {
+        throw new Error(`GitHub answered ${response.status} for the other issues of the player.`);
+    }
+    const issues: { number: number }[] = await response.json();
+    return issues.map(({ number }) => number);
 }
 
 function refuse(problems: string[]): never {
@@ -57,7 +81,9 @@ async function add(): Promise<void> {
     if (problem) {
         refuse([problem]);
     }
-    updateList(issue.number, submission.entry);
+    // A deleted account has no name left to look for: its issue stands alone.
+    const player = issue.author && playerOf(otherEntries(issue.number), await publishedBy(issue.author));
+    updateList(issue.number, player ? { ...submission.entry, player } : submission.entry);
     writeFileSync(join(data, `${issue.number}.png`), image);
 }
 

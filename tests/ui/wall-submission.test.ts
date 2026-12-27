@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { EndingRecord } from '../../src/core/types';
 import { createFormatter } from '../../src/ui/lib/formatter';
 import { WALL_FORM_FIELDS, type WallEntry, wallFormUrl } from '../../src/ui/lib/wall';
-import { rank } from '../../src/wall/ranking';
-import { imageProblem, inOrder, parseSubmission } from '../../src/wall/submission';
+import { inOrder, rank } from '../../src/wall/ranking';
+import { imageProblem, parseSubmission, playerOf } from '../../src/wall/submission';
 
 const ENDING: EndingRecord = {
     ngPlus: 0,
@@ -137,6 +137,28 @@ describe('an end card image', () => {
         expect(imageProblem(png(1200, 630, 11 * 1024 * 1024))).toContain('10 MB');
         expect(imageProblem(new TextEncoder().encode('<svg onload="alert(1)"></svg>'))).toContain('not a PNG');
         expect(imageProblem(new Uint8Array())).toContain('not a PNG');
+    });
+});
+
+describe('the player of an issue', () => {
+    const entry = (issue: number, player?: number) => ({ issue, name: '', ...(player && { player }) }) as WallEntry;
+
+    it('is new without another issue of the same account on the wall, whatever the names', () => {
+        expect(playerOf([], [])).toBeUndefined();
+        expect(playerOf([entry(4), entry(7)], [])).toBeUndefined();
+        // Labelled, but refused or not added yet.
+        expect(playerOf([entry(4), entry(7)], [9])).toBeUndefined();
+    });
+
+    it('is the one of their first entry, for the second as for the third', () => {
+        expect(playerOf([entry(4), entry(7)], [7])).toBe(7);
+        expect(playerOf([entry(4), entry(7), entry(9, 7)], [9, 7])).toBe(7);
+    });
+
+    it('stays the same once their first entry is off the wall, and when it comes back', () => {
+        const others = [entry(4), entry(9, 7), entry(12, 7)];
+        expect(playerOf(others, [12, 9])).toBe(7);
+        expect(playerOf(others, [4])).toBe(4);
     });
 });
 
