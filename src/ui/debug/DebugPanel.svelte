@@ -56,7 +56,12 @@
         };
     }
 
-    function previewSingularity() {
+    async function arriveAtTheEnding() {
+        await arrive('the ending', () => arriveAtEnding(seed, Date.now()));
+        showEndScreen();
+    }
+
+    function showEndScreen() {
         game.celebration = { kind: 'singularity', version: releaseVersion(10, game.state.ngPlus) };
     }
 </script>
@@ -66,7 +71,7 @@
 
     <section class="card">
         <h3 class="card-title">go_to(era)</h3>
-        <p class="card-hint">The seeded active bot plays the real engine until it enters the era. Era 1 is a fresh install.</p>
+        <p class="card-hint">The seeded active bot plays the real engine until it enters the era. Era 1 is a fresh install. "ending" opens the end screen.</p>
         <label class="field field-inline">
             <span class="field-label">seed</span>
             <input type="number" min="0" step="1" bind:value={seed} disabled={busy !== ''} />
@@ -77,9 +82,7 @@
                     >{id}</Button
                 >
             {/each}
-            <Button disabled={busy !== ''} onclick={() => arrive('the ending', () => arriveAtEnding(seed, Date.now()))}
-                >ending</Button
-            >
+            <Button disabled={busy !== ''} onclick={arriveAtTheEnding}>ending</Button>
         </div>
         {#if busy || notice}
             <p class="card-hint" role="status">{busy || notice}</p>
@@ -156,9 +159,10 @@
 
     <section class="card">
         <h3 class="card-title">screens</h3>
+        <p class="card-hint">The end screen offers the end card once the save has an ending: go_to(ending).</p>
         <div class="button-row">
             <Button onclick={previewRelease}>release</Button>
-            <Button onclick={previewSingularity}>singularity</Button>
+            <Button onclick={showEndScreen}>end screen</Button>
         </div>
     </section>
 

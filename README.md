@@ -78,6 +78,7 @@ src/
     sound.ts         Sound cues, synthesized with Web Audio (no audio files).
     lib/             Pure view models (shop rows, generated script, console lines): tested without a DOM.
       code/          The 20 code languages the script is rendered in.
+    end-card/        The image of the ending, drawn on a canvas: six designs, in landscape and portrait.
     debug/           Debug panel, its toggle and the cheats: dev server and `build:cheats` only, see below.
     components/      Presentational Svelte components: props in, callbacks out.
     styles/          Structure (base, components, effects, incident), one CSS layer per design, and the
@@ -109,13 +110,13 @@ panel and its button to `null`: `npm run build` ships none of it.
 
 - **go_to(era):** the seeded `active` bot plays the real engine until it enters the era (era 10 in about a
   second), so the state is one a real player has on arrival. Same seed, same state. `ending` stops after the
-  Singularity. Era 1 is a fresh install.
+  Singularity and opens the end screen. Era 1 is a fresh install.
 - **time:** speed x1/x10/x100, warp +1 min/+10 min/+1 h. Both tick in live slices: anomalies and criticals
   still happen.
 - **anomalies:** spawn any kind the state allows; trigger the era's critical (not a drill).
 - **goals:** top up Commits and money for the next release or the Singularity; Grand Refactor now.
 - **lore():** unlock the story beats of one era or all of them, pin any stall hint, reset the hints shown.
-- **screens:** preview the release and Singularity celebrations.
+- **screens:** open the release screen or the end screen.
 - The first cheat copies the save to `code-architect/save-precheat`; **restore pre-cheat save** brings it back.
 
 ### Designs and artboards

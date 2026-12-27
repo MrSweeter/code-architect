@@ -80,14 +80,20 @@ What each area holds, from `GameScreen.svelte`. Every design keeps all of it; on
 - **Panel**, one tab at a time:
   - **Shop:** an incident notice, the [goal card](#feedback-and-guidance), the rewrite card (Era 10, while a rewrite
     is pending), the buy amount, then the instructions ([Shop](#shop)).
-  - **Git:** the Refactoring card, the goal card, the Grand Refactoring after the ending, the skills with the
-    Commits left, and the git log.
+  - **Git:** the Refactoring card, the goal card, the Grand Refactoring and the wall of fame card after the ending,
+    the skills with the Commits left, and the git log.
   - **Settings:** language, design, code language (Auto follows the era), sound, key hints, hints, save download
     and import (a `.json` file), stats, reset, and "Trigger an incident" to practise the fix.
   - **Debug** (debug builds only): the debug panel, opened by its toggle next to the title.
 - **Celebration** (`CelebrationScreen.svelte`): a modal on each release and on the ending. The command that was run,
-  a title and text, a quote from the story, the run's stats, and one button to go on. The ending adds the Grand
-  Refactoring.
+  a title and text, a quote from the story, the run's stats, and one button to go on. The ending adds the
+  wall of fame card (`WallCard.svelte`: make an end card, see the wall) and the Grand Refactoring.
+- **End card** (`EndCardDialog.svelte`): a dialog over the ending or the Git tab. A live preview, the player's name
+  ("Anonymous" when empty), the design, the era theme (Dyson sphere and Retro desk only; the other four show all ten
+  eras) and the format, which starts as the screen is held. Only its middle scrolls: Close, Save and Join stay in reach.
+  The drawing (`src/ui/end-card/`) reads the Classic colours of each era from the tokens, whatever design the game is
+  in. Every design shows the version of the ending: it also tells the Grand Refactorings (v21 is the first New Game+).
+- **Wall of fame** (`src/wall/`): a page of its own, always in the Singularity's look, opened in a new tab.
 - **Floating numbers** (`FloatingLayer.svelte`): over everything, where the player clicked.
 
 ## Shop
@@ -185,9 +191,9 @@ scrolls: status, the script or the panel, a two-line console ticker, a run bar a
 ticker or a sheet over the view (always a sheet during an incident). Its selectors start with `.screen[data-view]` to
 beat the design files, which have no narrow-screen rules of their own. While the script shows, the nav's shop item
 carries the release badge, since the goal card above the tabs is out of sight. Touch screens hide the key caps and the
-key line. The page never scrolls, so anything taller than the screen (the ending) scrolls itself. Fields are 16 px on
-touch screens: under that, iOS zooms the page in on them. The build is also an installable, offline PWA (README, "Phones
-and the PWA").
+key line. The page never scrolls, so anything taller than the screen (the ending) scrolls itself, and the end card
+dialog fills the screen. Fields are 16 px on touch screens: under that, iOS zooms the page in on them. The build is also
+an installable, offline PWA (README, "Phones and the PWA").
 
 ## Accessibility
 

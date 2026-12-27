@@ -4,7 +4,7 @@
     import { ERAS, LAST_ERA } from '../core/data/eras';
     import { releaseVersion } from '../core/engine/release';
     import { createInitialState } from '../core/state';
-    import { ERA_IDS, type EraId } from '../core/types';
+    import { type EndingRecord, ERA_IDS, type EraId } from '../core/types';
     import { LOCALE_LABELS, LOCALES, type Locale } from '../i18n';
     import CelebrationScreen from '../ui/components/CelebrationScreen.svelte';
     import ConsolePanel from '../ui/components/ConsolePanel.svelte';
@@ -21,7 +21,9 @@
     import StatusBar from '../ui/components/StatusBar.svelte';
     import UpgradeRow from '../ui/components/UpgradeRow.svelte';
     import { DESIGN_IDS, DESIGNS, type DesignId } from '../ui/designs';
+    import { drawEndCard, type EndCardOptions } from '../ui/end-card/draw';
     import { CODE_LANGUAGES } from '../ui/lib/code/languages';
+    import { END_CARD_DESIGNS, END_CARD_FORMATS, endCardContent, isThemed } from '../ui/lib/end-card';
     import { type Celebration, goalCard } from '../ui/lib/goal';
     import { hintText } from '../ui/lib/hints';
     import { buildScript } from '../ui/lib/script';
@@ -29,6 +31,20 @@
     import Swatch from './Swatch.svelte';
 
     let { design }: { design: DesignId } = $props();
+
+    const ENDING: EndingRecord = {
+        ngPlus: 0,
+        playSeconds: 36_720,
+        refactors: 84,
+        commits: 5.2e6,
+        money: 3.4e28,
+        manualRuns: 3412,
+        crits: 48_210,
+        quantumHits: 1350,
+        patched: 212,
+        incidents: 9,
+        date: Date.UTC(2026, 11, 27, 12),
+    };
 
     const info = $derived(DESIGNS[design]);
     let locale: Locale = $state('en');
@@ -116,7 +132,8 @@
         const base = gameFor(era).state;
         return {
             ...base,
-            singularityAt: era === LAST_ERA ? 39_600 : null,
+            singularityAt: era === LAST_ERA ? ENDING.playSeconds : null,
+            ending: era === LAST_ERA ? ENDING : null,
             refactorCount: 8 * era,
             lifetimeMoneyEarned: 3.4e18,
             stats: { ...base.stats, playSeconds: 2400 * era, anomaliesPatched: 212, crits: 48_210, quantumHits: 1_350 },
@@ -124,6 +141,24 @@
     }
 
     const noop = () => {};
+
+    /** Themed designs in every era; the fixed ones once, in the last. */
+    function endCards(era: EraId) {
+        return END_CARD_DESIGNS.filter((id) => isThemed(id) || era === LAST_ERA).flatMap((id) =>
+            END_CARD_FORMATS.map((format) => ({ design: id, format })),
+        );
+    }
+
+    function paintEndCard(canvas: HTMLCanvasElement, options: EndCardOptions) {
+        const paint = () =>
+            drawEndCard(
+                canvas,
+                endCardContent(ENDING, query.get('name') ?? 'Ada', gameFor(options.theme).fmt),
+                options,
+            );
+        $effect(paint);
+    }
+
     const demoTabs = [
         { id: 'shop', label: 'instructions' },
         { id: 'git', label: 'git' },
@@ -324,6 +359,13 @@
         {/each}
     {/snippet}
 
+    {#snippet endCardSamples(era: EraId)}
+        {#each endCards(era) as sample (sample.design + sample.format)}
+            <canvas class="end-card-sample" data-format={sample.format} use:paintEndCard={{ ...sample, theme: era }}
+            ></canvas>
+        {/each}
+    {/snippet}
+
     {#snippet settings(era: EraId)}
         <SettingsPanel game={gameFor(era)} {design} ondesign={noop} />
     {/snippet}
@@ -353,6 +395,7 @@
     {@render eraColumns('Releases and Singularity', 'The goal card of each era (saving, then ready): release vN.0 opens the next era, the Singularity ends the game. Below, the screen that opened the era, quoting the script and prev, and, in the last era, the ending.', goals)}
     {@render eraColumns('Git panel', 'Refactor card, the goal card of the era, the six skills in their states and the git log of the story so far (era 10: after the ending, every author is you).', git)}
     {@render eraColumns('Code languages', 'The script of each era in its two languages (the player picks one in Settings).', languages)}
+    {@render eraColumns('End cards', 'The image a player makes of the ending, in both formats: the themed designs in each era, the fixed ones in era 10. `?name=` tries another name.', endCardSamples)}
     {@render eraColumns('Settings', 'Language, design switch, save export and import, statistics, hard reset.', settings)}
     {@render eraColumns('Juice', 'Floating gains (normal, critical, quantum), screen flashes and the purchase pulse.', juice)}
 

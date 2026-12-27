@@ -342,6 +342,44 @@
     .screen[data-view] .celebration-panel {
         padding: 16px;
     }
+
+    .screen[data-view] :is(.wall-card, .end-card-actions) .btn {
+        flex: 1 1 auto;
+        min-height: 44px;
+    }
+
+    /* The whole screen for the card, up to its edges: no strip of the game around it. */
+    .screen[data-view] .end-card-dialog {
+        width: 100%;
+        max-width: none;
+        height: var(--viewport-h);
+        max-height: none;
+        margin: 0;
+        padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0)
+            env(safe-area-inset-left, 0);
+        border: 0;
+        border-radius: 0;
+    }
+
+    .screen[data-view] .end-card-header {
+        padding: 8px 4px 8px 16px;
+    }
+
+    .screen[data-view] .end-card-header .btn {
+        min-height: 44px;
+    }
+
+    .screen[data-view] .end-card-body {
+        padding: 0 16px 12px;
+    }
+
+    .screen[data-view] .end-card-options :is(select, input) {
+        min-height: 44px;
+    }
+
+    .screen[data-view] .end-card-actions {
+        padding: 10px 16px;
+    }
 }
 
 /* iOS zooms the page in on a field whose text is under 16 px, and stays zoomed. */

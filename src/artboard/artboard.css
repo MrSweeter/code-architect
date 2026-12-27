@@ -307,3 +307,12 @@ body:has(.artboard) {
     background: var(--bg);
     border-radius: var(--radius);
 }
+
+.end-card-sample {
+    width: 100%;
+    height: auto;
+}
+
+.end-card-sample[data-format="portrait"] {
+    width: 50%;
+}

@@ -79,6 +79,10 @@
         if (event.key === 'Tab') {
             focusedByPointer = false;
         }
+        if (game.endCardOpen) {
+            // A native modal dialog: it handles its own keys, Escape included.
+            return;
+        }
         if (game.celebration) {
             // The celebration screen is modal: its focused button handles Space and Enter.
             if (event.key === 'Escape') {

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { collectingContext } from '../../src/core/engine/context';
 import { releaseBlocker } from '../../src/core/engine/release';
 import { createSeededRng } from '../../src/core/rng';
-import { arriveInEra, makeShippable, resetHints, unlockLore, warp } from '../../src/ui/debug/cheats';
+import type { EndingRecord } from '../../src/core/types';
+import { arriveInEra, asOfNow, makeShippable, resetHints, unlockLore, warp } from '../../src/ui/debug/cheats';
 import { makeState, NOW } from '../helpers';
 
 describe('debug cheats', () => {
@@ -11,6 +12,11 @@ describe('debug cheats', () => {
         expect(state.era).toBe(5);
         expect(state.lastSavedAt).toBe(NOW);
         expect(arriveInEra(5, 1, NOW)).toEqual(state);
+    });
+
+    it('dates a simulated ending today: the sim clock starts in 1970', () => {
+        const ending = { date: 36_720_000 } as EndingRecord;
+        expect(asOfNow(makeState({ patch: { ending } }), NOW).ending?.date).toBe(NOW);
     });
 
     it('warps in live slices, so anomalies still spawn', () => {
