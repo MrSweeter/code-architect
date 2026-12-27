@@ -57,6 +57,19 @@ function everyFieldSet(): GameState {
         stats: { manualRuns: 50, crits: 6, quantumHits: 1, anomaliesPatched: 8, playSeconds: 3600, incidents: 2 },
         era: 3,
         singularityAt: 8520,
+        ending: {
+            ngPlus: 1,
+            playSeconds: 8520,
+            refactors: 40,
+            commits: 5e6,
+            money: 3e28,
+            manualRuns: 900,
+            crits: 70,
+            quantumHits: 20,
+            patched: 30,
+            incidents: 5,
+            date: NOW - 5000,
+        },
         lore: ['p1_init', 's1_ok'],
         hintsShown: ['start', 'anomaly'],
     };
@@ -129,6 +142,7 @@ describe('save', () => {
                 upgrades: { var_x: 3.7, unknown: 9 },
                 era: 'seven',
                 singularityAt: 'soon',
+                ending: { ...everyFieldSet().ending, refactors: 'many' },
                 extra: true,
             }),
             NOW,
@@ -138,7 +152,28 @@ describe('save', () => {
         expect(restored.upgrades.var_x).toBe(3);
         expect(restored.era).toBe(1);
         expect(restored.singularityAt).toBeNull();
+        expect(restored.ending).toBeNull();
         expect('extra' in restored).toBe(false);
+    });
+
+    it('gives a record to an ending reached before the game kept one, once', () => {
+        const { ending: _, ...save } = everyFieldSet();
+        const restored = deserializeState(JSON.stringify(save), NOW);
+        expect(restored.ending).toEqual({
+            ngPlus: save.ngPlus,
+            playSeconds: 8520,
+            refactors: save.refactorCount,
+            commits: save.lifetimeCommits,
+            money: save.lifetimeMoneyEarned,
+            manualRuns: 50,
+            crits: 6,
+            quantumHits: 1,
+            patched: 8,
+            incidents: 2,
+            date: NOW - 1000,
+        });
+        const later = { ...restored, refactorCount: 999, lastSavedAt: NOW + 5000 };
+        expect(deserializeState(serializeState(later), NOW).ending).toEqual(restored.ending);
     });
 
     it.each([0, 2, 99, undefined])('refuses a save of another version (%s): it is not migrated', (version) => {

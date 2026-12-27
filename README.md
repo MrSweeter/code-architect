@@ -143,9 +143,10 @@ design, code language, buy amount) have their own keys and are not part of the s
 `code-architect/…` and listed in `src/ui/storage.ts`.
 
 Loading rebuilds a fresh state and copies in every known field it can check: a field or id the save lacks starts at
-its fresh-game value. `SAVE_VERSION` (`src/core/state.ts`) stays 1 until the first release, and saves are not
-migrated: a save of another version is kept as the broken save and a new game starts. Migrations start with the
-first release, for a renamed, removed or redefined saved field.
+its fresh-game value. One exception: a finished game without its ending's numbers (before v0.1.1) gets a record of the
+current ones, so its player can make an end card. `SAVE_VERSION` (`src/core/state.ts`) stays 1 until the first
+release, and saves are not migrated: a save of another version is kept as the broken save and a new game starts.
+Migrations start with the first release, for a renamed, removed or redefined saved field.
 
 Settings download the save as a readable `.json` file and import it back. The file says what it is
 (`format: "code-architect-save"`, `formatVersion`), which release wrote it and when (`release`, from `package.json`

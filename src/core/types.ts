@@ -323,6 +323,23 @@ export interface GameStats {
     incidents: number;
 }
 
+/** The run's numbers at the ending, which free play and New Game+ then move on from. */
+export interface EndingRecord {
+    /** Grand Refactorings done before this ending: 0 for the first one. */
+    ngPlus: number;
+    playSeconds: number;
+    refactors: number;
+    commits: number;
+    money: number;
+    manualRuns: number;
+    crits: number;
+    quantumHits: number;
+    patched: number;
+    incidents: number;
+    /** Wall clock in milliseconds, as of the last autosave. */
+    date: number;
+}
+
 export interface GameState {
     version: number;
     money: number;
@@ -374,6 +391,8 @@ export interface GameState {
     era: EraId;
     /** Play time, in seconds, of the Singularity (the ending); `null` until then. Free play goes on after it. */
     singularityAt: number | null;
+    /** The latest ending, kept through New Game+; `null` until the first one. */
+    ending: EndingRecord | null;
     /** Story beats unlocked, in the order they came: the git log and the console follow it. Kept forever. */
     lore: LoreId[];
     /** Stall hints already shown once: they never come back. Kept forever. */

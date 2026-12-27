@@ -76,6 +76,7 @@ export function createInitialState(now = Date.now()): GameState {
         stats: { manualRuns: 0, crits: 0, quantumHits: 0, anomaliesPatched: 0, playSeconds: 0, incidents: 0 },
         era: 1,
         singularityAt: null,
+        ending: null,
         // The project comes with its first commit: the git log is never empty.
         lore: ['p1_init'],
         hintsShown: [],

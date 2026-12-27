@@ -1,6 +1,6 @@
 import { BALANCE } from '../data/balance';
 import { ERAS, LAST_ERA } from '../data/eras';
-import { eraForCommits } from '../formulas';
+import { endingRecord, eraForCommits } from '../formulas';
 import { createInitialState } from '../state';
 import type { EraDef, EraId, GameState } from '../types';
 import type { EngineContext } from './context';
@@ -116,6 +116,7 @@ export function reachSingularity(state: GameState, ctx: EngineContext): boolean 
     state.lastActionAt = state.time;
     state.money -= BALANCE.singularityCost;
     state.singularityAt = state.stats.playSeconds;
+    state.ending = endingRecord(state);
     state.eraRefactors = 0;
     state.runPatches = 0;
     ctx.emit({ type: 'singularity', playSeconds: state.singularityAt });
@@ -125,8 +126,8 @@ export function reachSingularity(state: GameState, ctx: EngineContext): boolean 
 
 /**
  * The Grand Refactoring (optional New Game+), offered after the ending: everything starts over in
- * Era 1, Commits included, with Commits x2 per cycle for good. Play statistics, the story and the hints
- * already shown are kept.
+ * Era 1, Commits included, with Commits x2 per cycle for good. Play statistics, the ending's record, the
+ * story and the hints already shown are kept.
  */
 export function grandRefactor(state: GameState, ctx: EngineContext): boolean {
     if (state.singularityAt === null || state.critical) {
@@ -137,6 +138,7 @@ export function grandRefactor(state: GameState, ctx: EngineContext): boolean {
     fresh.stats = state.stats;
     fresh.session = state.session;
     fresh.offlineIncomePerSec = state.offlineIncomePerSec;
+    fresh.ending = state.ending;
     fresh.lore = state.lore;
     fresh.hintsShown = state.hintsShown;
     Object.assign(state, fresh);

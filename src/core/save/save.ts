@@ -1,9 +1,11 @@
 import { CRITICALS } from '../data/criticals';
 import { MAX_REWRITE_TIER } from '../data/rewrites';
+import { endingRecord } from '../formulas';
 import { createInitialState, SAVE_VERSION } from '../state';
 import {
     type ActiveCritical,
     CRITICAL_KINDS,
+    type EndingRecord,
     ERA_IDS,
     type EraId,
     type GameState,
@@ -77,6 +79,8 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState {
     state.era = (ERA_IDS as readonly number[]).includes(era) ? (era as EraId) : 1;
     const singularityAt = finiteOr(data.singularityAt, -1);
     state.singularityAt = singularityAt >= 0 ? singularityAt : null;
+    // An ending reached before the game kept its numbers: the current ones are the closest there are.
+    state.ending = normalizeEnding(data.ending) ?? (state.singularityAt === null ? null : endingRecord(state));
     const session = (data.session ?? {}) as Record<string, unknown>;
     state.session = { earned: finiteOr(session.earned, 0), seconds: finiteOr(session.seconds, 0) };
     const criticalEra = finiteOr(data.criticalEra, 0);
@@ -96,6 +100,29 @@ function knownIds<T extends string>(raw: unknown, ids: readonly T[]): T[] {
         return [];
     }
     return [...new Set(raw)].filter((id): id is T => ids.includes(id as T));
+}
+
+/** All or nothing: an ending with a made-up number would be shown to other players. */
+function normalizeEnding(raw: unknown): EndingRecord | null {
+    if (typeof raw !== 'object' || raw === null) {
+        return null;
+    }
+    const data = raw as Record<string, unknown>;
+    const count = (key: keyof EndingRecord) => finiteOr(data[key], -1);
+    const record: EndingRecord = {
+        ngPlus: count('ngPlus'),
+        playSeconds: count('playSeconds'),
+        refactors: count('refactors'),
+        commits: count('commits'),
+        money: count('money'),
+        manualRuns: count('manualRuns'),
+        crits: count('crits'),
+        quantumHits: count('quantumHits'),
+        patched: count('patched'),
+        incidents: count('incidents'),
+        date: count('date'),
+    };
+    return Object.values(record).every((value) => value >= 0) ? record : null;
 }
 
 function normalizeCritical(raw: unknown, time: number): ActiveCritical | null {

@@ -1,3 +1,4 @@
+import { hasEnded } from '../formulas';
 import {
     type AnomalyKind,
     type EraId,
@@ -37,9 +38,6 @@ const bought = (id: UpgradeId) => (state: GameState) => state.upgrades[id] > 0;
 
 /** The save keeps no patch count per anomaly kind: the beat comes with the first one seen. */
 const spawned = (kind: AnomalyKind) => (state: GameState) => state.anomalies.some((anomaly) => anomaly.kind === kind);
-
-/** The ending was reached in this cycle or a previous one (the Grand Refactoring clears `singularityAt`). */
-const ended = (state: GameState) => state.singularityAt !== null || state.ngPlus >= 1;
 
 const newGamePlus =
     (cycles: number, also: (state: GameState) => boolean = () => true) =>
@@ -112,8 +110,8 @@ export const LORE: Record<LoreId, LoreDef> = {
     s10_paradox: { voice: 'script', when: spawned('paradox') },
     p10_last: { voice: 'prev', when: refactoredIn(10) },
 
-    s_hello: { voice: 'script', when: ended },
-    p_reveal: { voice: 'you', when: ended },
+    s_hello: { voice: 'script', when: hasEnded },
+    p_reveal: { voice: 'you', when: hasEnded },
     s_incident: { voice: 'script', when: (state) => state.stats.incidents >= 1 && state.critical === null },
 
     s_again: { voice: 'script', when: newGamePlus(1) },
