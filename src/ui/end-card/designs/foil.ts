@@ -23,6 +23,18 @@ export function drawFoil(scene: Scene): void {
     c.lineJoin = 'round';
     c.lineCap = 'round';
 
+    // Cut like a real card: the corners stay transparent, and the gold frame runs along the edge.
+    const corner = landscape ? 32 : 48;
+    const frame = (inset: number, thickness: number) => {
+        c.lineWidth = thickness;
+        c.beginPath();
+        c.roundRect(inset, inset, width - 2 * inset, height - 2 * inset, corner - inset);
+        c.stroke();
+    };
+    c.beginPath();
+    c.roundRect(0, 0, width, height, corner);
+    c.clip();
+
     c.fillStyle = INK;
     c.fillRect(0, 0, width, height);
     const sheen = withStops(c.createLinearGradient(0, 0, width, height), spectrum(0.2));
@@ -100,14 +112,8 @@ export function drawFoil(scene: Scene): void {
           ]);
     c.fillRect(0, landscape ? 0 : 1130, landscape ? 620 : width, height);
     c.strokeStyle = withStops(c.createLinearGradient(0, 0, width, height), GOLD);
-    c.lineWidth = landscape ? 5 : 8;
-    c.beginPath();
-    c.roundRect(18, 18, width - 36, height - 36, 26);
-    c.stroke();
-    c.lineWidth = landscape ? 1.5 : 2.5;
-    c.beginPath();
-    c.roundRect(30, 30, width - 60, height - 60, 18);
-    c.stroke();
+    frame(landscape ? 2.5 : 4, landscape ? 5 : 8);
+    frame(landscape ? 13 : 18, landscape ? 1.5 : 2.5);
 
     const left = landscape ? 70 : 96;
     const top = landscape ? 72 : 1230;
@@ -122,7 +128,7 @@ export function drawFoil(scene: Scene): void {
         scale: landscape ? 0.8 : 1.15,
         stacked: true,
     });
-    const [bottom, small] = landscape ? [height - 48, 18] : [height - 76, 24];
+    const [bottom, small] = landscape ? [height - 40, 18] : [height - 76, 24];
     byline(scene, left, bottom, small);
     versionTag(scene, width - left, bottom, small);
 }
