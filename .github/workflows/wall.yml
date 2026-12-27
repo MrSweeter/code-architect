@@ -1,0 +1,129 @@
+name: Wall of fame
+
+# The label `on-the-wall` puts the player of a "Wall of fame" issue on the wall, removing it takes them off. The
+# entries live on the `wall` branch; the site is redeployed from the last release, so nothing unreleased goes out.
+on:
+  issues:
+    types: [labeled, unlabeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    name: Update the players
+    # A visitor can't add a label, a collaborator can: only the owner decides who is published.
+    if: >-
+      github.event_name == 'issues' && github.event.label.name == 'on-the-wall' &&
+      github.event.sender.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+    concurrency:
+      group: wall-issue-${{ github.event.issue.number }}
+      queue: max
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: wall
+          path: wall-data
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Add the player
+        id: add
+        if: github.event.action == 'labeled'
+        run: npx tsx scripts/wall.ts add wall-data
+      - name: Say what is wrong
+        if: failure() && steps.add.outcome == 'failure' && hashFiles('problems.md') != ''
+        run: |
+          gh issue comment "$ISSUE" --body-file problems.md
+          gh issue edit "$ISSUE" --remove-label on-the-wall
+      - name: Remove the player
+        if: github.event.action == 'unlabeled'
+        run: npx tsx scripts/wall.ts remove wall-data
+      - name: Save the players
+        working-directory: wall-data
+        env:
+          VERB: ${{ github.event.action == 'labeled' && 'ADD' || 'REM' }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --all
+          if git diff --cached --quiet; then exit 0; fi
+          git commit --quiet --message "[$VERB] wall: player of issue #$ISSUE"
+          # Another player can be saved at the same moment. Each has their own files, so a rebase never conflicts.
+          for _ in 1 2 3 4 5; do
+            if git push; then exit 0; fi
+            git pull --rebase --quiet
+          done
+          exit 1
+
+  deploy:
+    name: Deploy the wall
+    needs: update
+    if: >-
+      !cancelled() && (needs.update.result == 'success' ||
+      (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pages: write
+      id-token: write
+    # Shared with release.yml: one deployment at a time, and none is dropped.
+    concurrency:
+      group: pages
+      queue: max
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}wall/
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: wall
+          path: wall-data
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Get the site of the last release
+        run: |
+          tag=$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName')
+          gh release download "$tag" --pattern 'code-architect-*.zip' --output game.zip
+          unzip -q game.zip -d site
+          if [ ! -f site/wall/entries.json ]; then
+            echo "::error::The wall of $tag can't read its players from a file: release a newer version first."
+            exit 1
+          fi
+      - run: npx tsx scripts/wall.ts build wall-data site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5
+      - name: Tell the players
+        env:
+          WALL_URL: ${{ steps.deployment.outputs.page_url }}wall/
+        run: |
+          for file in wall-data/*.json; do
+            [ -e "$file" ] || continue
+            issue=$(basename "$file" .json)
+            if [ "$(gh issue view "$issue" --json state --jq .state)" = OPEN ]; then
+              gh issue close "$issue" --comment "You are on the wall of fame: $WALL_URL (it can take a few minutes to show). To be removed later, comment here."
+            fi
+          done

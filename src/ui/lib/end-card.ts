@@ -19,6 +19,12 @@ export function isThemed(design: EndCardDesign): boolean {
 export const END_CARD_FORMATS = ['landscape', 'portrait'] as const;
 export type EndCardFormat = (typeof END_CARD_FORMATS)[number];
 
+/** Pixels of the saved image. Designs place things in these units. */
+export const END_CARD_SIZES: Record<EndCardFormat, { width: number; height: number }> = {
+    landscape: { width: 1200, height: 630 },
+    portrait: { width: 1080, height: 1920 },
+};
+
 export const FIGURE_IDS = [
     'playTime',
     'refactors',

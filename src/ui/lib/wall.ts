@@ -11,6 +11,9 @@ export const WALL_FORM = 'wall-of-fame.yml';
 /** Field ids of the form that the game fills in. */
 export const WALL_FORM_FIELDS = { name: 'name', entry: 'entry' } as const;
 
+/** Longest name on a card and on the wall. */
+export const NAME_LENGTH = 24;
+
 /** One player on the wall, in `wall/entries.json`. */
 export interface WallEntry {
     /** The GitHub issue the player sent. Also names the end card: `wall/cards/<issue>.png`. */
@@ -25,7 +28,7 @@ export interface WallEntry {
     commits: number;
 }
 
-function isoDay(time: number): string {
+export function isoDay(time: number): string {
     const date = new Date(time);
     return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
         .map((part) => String(part).padStart(2, '0'))

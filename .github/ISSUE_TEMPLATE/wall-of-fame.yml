@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Congratulations! Open this form from the game (end screen or Git tab, "Make my end card", "Join the wall") and your numbers are already filled in. Entries are checked by hand and appear with the next release of the game.
+        Congratulations! Open this form from the game (end screen or Git tab, "Make my end card", "Join the wall") and your numbers are already filled in. Entries are checked by hand and appear on the wall a few minutes after they are accepted.
   - type: input
     id: name
     attributes:
