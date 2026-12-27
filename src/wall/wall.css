@@ -1,55 +1,91 @@
 /* The wall of fame: one look, the tokens of Classic in Era 10. */
 
 .wall {
+    isolation: isolate;
     min-height: 100vh;
-    background: var(--backdrop), var(--bg);
+    background: var(--bg);
+    color: var(--fg);
     font-size: 16px;
+    line-height: 1.5;
+    animation: none;
+}
+
+/*
+ * The starfield of Era 10, which jumps once a second in the game to spare the battery. Here nothing covers it, so each
+ * depth is a layer of its own, that the graphics card slides without painting it again. 600px is a whole number of
+ * tiles for all of them.
+ */
+.wall-sky {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.wall-sky span {
+    position: absolute;
+    inset: 0 -600px 0 0;
+    background:
+        radial-gradient(1.5px 1.5px at 20px 30px, #fff, transparent) 0 0 / 200px 200px,
+        radial-gradient(1.5px 1.5px at 150px 220px, #bcd7ff, transparent) 0 0 / 200px 300px;
+    animation: wall-drift 300s linear infinite;
+}
+
+.wall-sky span:nth-child(2) {
+    background: radial-gradient(1.5px 1.5px at 90px 140px, #ffe9b0, transparent) 0 0 / 300px 300px;
+    animation-duration: 150s;
+}
+
+.wall-sky span:nth-child(3) {
+    background: radial-gradient(2px 2px at 250px 60px, #fff, transparent) 0 0 / 600px 400px;
+    animation-duration: 100s;
+}
+
+@keyframes wall-drift {
+    to {
+        transform: translateX(-600px);
+    }
 }
 
 .wall-page {
     display: flex;
     flex-direction: column;
-    gap: 40px;
-    max-width: 860px;
+    gap: 44px;
+    max-width: 1280px;
     margin: 0 auto;
-    padding: clamp(24px, 6vw, 72px) 20px;
+    padding: 32px 64px 48px;
 }
 
 .wall h1,
 .wall h2,
-.wall p,
-.wall dl,
-.wall dd {
+.wall p {
     margin: 0;
 }
 
-.wall-header {
+.wall ol,
+.wall ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* The bar and the header */
+
+.wall-bar {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
-}
-
-.wall-mark {
-    margin-bottom: 8px;
-    border-radius: 14px;
-    box-shadow: 0 0 40px color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
-.wall h1 {
-    color: var(--accent);
-    font-size: clamp(2.2rem, 9vw, 4.2rem);
-    line-height: 1.05;
-    text-shadow: 0 0 28px color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
-.wall-header p {
-    max-width: 60ch;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
 }
 
 .wall-play {
-    margin-top: 8px;
-    padding: 10px 18px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-left: auto;
+    padding: 8px 18px;
     border: 1px solid var(--accent);
     border-radius: var(--radius);
     background: var(--bg);
@@ -57,73 +93,335 @@
     text-decoration: none;
 }
 
-.wall-list {
+.wall-header {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    gap: 20px;
 }
 
-.wall-entry {
+.wall-header p {
+    max-width: 58ch;
+}
+
+.wall h1 {
+    color: var(--accent);
+    font-size: 64px;
+    line-height: 1;
+    text-shadow: 0 0 28px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.wall h1 span {
+    white-space: nowrap;
+}
+
+.wall-mark {
+    display: none;
+    flex-shrink: 0;
+    width: 124px;
+    height: 124px;
+}
+
+.wall-mark path {
+    fill: #0b0a12;
+    stroke: #7a6128;
+    stroke-width: 5;
+}
+
+.wall-mark [data-lit="true"] {
+    fill: var(--accent);
+    stroke: var(--accent);
+}
+
+.wall-mark text {
+    fill: var(--bg);
+    font-size: 130px;
+    font-weight: 700;
+    text-anchor: middle;
+}
+
+.wall-order {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 18px 20px;
+    gap: 20px;
+    color: var(--muted);
+}
+
+.wall-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.wall-buttons button {
+    min-height: 44px;
+    padding: 8px 16px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    background: var(--surface);
+    background: var(--bg);
+    color: var(--fg);
 }
 
-.wall-entry h2 {
-    font-size: 1.5rem;
-    overflow-wrap: anywhere;
+.wall-buttons [aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-fg);
 }
 
 .wall-rank {
     color: var(--accent);
+    font-weight: 700;
 }
 
-.wall-tag,
-.wall-stats dt,
 .wall-join {
     color: var(--muted);
 }
 
-.wall-tag code {
-    margin-right: 1ch;
+.wall-empty {
+    font-size: 1.4rem;
+}
+
+/* The sphere and the list */
+
+.wall-body {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    animation: wall-in 0.3s ease-out;
+}
+
+@keyframes wall-in {
+    from {
+        opacity: 0;
+    }
+}
+
+.wall-body[data-view="sphere"] {
+    display: grid;
+    grid-template-columns: minmax(340px, 500px) minmax(320px, 1fr);
+    align-items: start;
+    gap: 36px;
+    margin-right: -24px;
+}
+
+.wall-side {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+}
+
+.wall-side h1 span {
+    display: block;
+}
+
+.wall-list {
+    border-bottom: 1px solid #2c2512;
+}
+
+.wall-list li {
+    border-top: 1px solid #2c2512;
+}
+
+.wall-row {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 8ch minmax(11ch, auto) 6ch;
+    gap: 2px 10px;
+    align-items: center;
+    width: 100%;
+    min-height: 52px;
+    padding: 8px;
+    border: 0;
+    background: none;
+    text-align: left;
+}
+
+.wall-row[data-seen="true"] {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.wall-name {
+    font-size: 18px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.wall-version {
     color: var(--success);
 }
 
-.wall-stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 10px;
+.wall-time {
+    white-space: nowrap;
 }
 
-.wall-stats dd {
-    font-size: 1.2rem;
-    font-weight: 700;
-}
-
-.wall summary {
-    padding: 8px 0;
+.wall-act {
     color: var(--accent);
-    cursor: pointer;
+    text-decoration: underline;
+}
+
+.wall-opened {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 6px 8px 18px;
+    color: var(--muted);
+    font-size: 14px;
+    animation: wall-in 0.25s ease-out;
 }
 
 .wall-card {
-    display: block;
     max-width: 100%;
-    max-height: 90vh;
-    margin: 4px 0 8px;
-    border-radius: var(--radius);
+    max-height: 460px;
     /* A card can have the very background of the page: the light sets it apart. A filter, not a box-shadow: it follows the
        cut corners of the Foil card, and a line would double its frame. */
     filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 45%, transparent));
 }
 
-.wall-empty {
-    font-size: 1.4rem;
+.wall-sphere {
+    position: sticky;
+    top: 32px;
+    width: 100%;
+    max-height: calc(100vh - 64px);
+    font-weight: 700;
+}
+
+.wall-ring {
+    font-size: 15px;
+    cursor: pointer;
+    transform-origin: 400px 400px;
+    animation: wall-turn var(--turn) linear infinite;
+    transition: opacity 0.25s;
+}
+
+.wall-ring:nth-of-type(even) {
+    animation-direction: reverse;
+}
+
+.wall-sphere[data-hot="true"] .wall-ring {
+    animation-play-state: paused;
+}
+
+@keyframes wall-turn {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.wall-orbit {
+    fill: none;
+    stroke: #8a6f2e;
+    stroke-dasharray: 2 9;
+}
+
+.wall-panel {
+    cursor: pointer;
+}
+
+.wall-panel path {
+    fill: var(--accent);
+    stroke: var(--accent);
+    transition: fill 0.25s;
+}
+
+.wall-panel[data-seen="true"] path {
+    fill: #fff;
+}
+
+.wall-panel-dark {
+    fill: #0b0a12;
+    stroke: var(--border);
+}
+
+.wall-panel text,
+.wall-star,
+.wall-star-note {
+    fill: var(--bg);
+    text-anchor: middle;
+}
+
+.wall-panel text {
+    font-size: 17px;
+}
+
+.wall-star {
+    font-size: 42px;
+}
+
+.wall-star-note {
+    font-size: 15px;
+}
+
+.wall-star,
+.wall-star-note {
+    pointer-events: none;
+}
+
+/* The list keeps two lines a player when the sphere squeezes it, and on a phone. */
+@media (max-width: 1100px) {
+    .wall-page {
+        padding-inline: 40px;
+    }
+
+    .wall-row {
+        grid-template-columns: 34px minmax(0, 1fr) auto;
+    }
+
+    .wall-time {
+        grid-column: 2;
+    }
+}
+
+@media (max-width: 860px) {
+    .wall-page {
+        gap: 20px;
+        padding: 16px 16px 32px;
+    }
+
+    .wall-body[data-view="sphere"] {
+        display: block;
+        margin-right: 0;
+    }
+
+    .wall-sphere {
+        display: none;
+    }
+
+    .wall-body,
+    .wall-side,
+    .wall-order {
+        gap: 16px;
+    }
+
+    .wall-header {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 16px 12px;
+    }
+
+    .wall-header p {
+        grid-column: 1 / -1;
+    }
+
+    /* As large as the emblem lets the longest of its two lines be. */
+    .wall h1 {
+        font-size: min(44px, calc((100vw - 168px) / (var(--chars) * 0.61)));
+    }
+
+    .wall h1 span {
+        display: block;
+    }
+
+    .wall-mark {
+        display: block;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wall-sky span,
+    .wall-ring,
+    .wall-body,
+    .wall-opened {
+        animation: none;
+    }
 }

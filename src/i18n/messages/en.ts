@@ -322,11 +322,28 @@ export const en = {
     /** The wall of fame page. */
     wall: {
         title: 'Wall of fame',
-        intro: 'They typed let x = 1; and kept going until the script said Hello, World. In order of arrival.',
+        intro: 'They typed let x = 1; and kept going until the script said Hello, World.',
         empty: 'Nobody yet. Be the first.',
         error: 'The wall could not be loaded. Check your connection, then reload the page.',
         join: 'Reach the ending, then make your end card from the end screen or the Git tab.',
-        showCard: 'End card',
+        /** Names the two buttons below for a screen reader. */
+        ranking: 'Order of the players',
+        rankings: {
+            arrival: 'Order of arrival',
+            top: 'Top players',
+        },
+        rankingHints: {
+            arrival: 'The first to finish is closest to the star.',
+            top: 'Most Grand Refactorings first, then the shortest play time.',
+        },
+        sphere: 'A star circled by the names of the players, inside a shell with one lit panel for each of them.',
+        /** Under the number of players, on the star. */
+        player: 'player',
+        players: 'players',
+        darkPanels: '{count} panels of the sphere are still dark. The next one is yours.',
+        lastPanel: 'One panel of the sphere is still dark. It could be yours.',
+        open: 'Open',
+        numbers: '{refactors} Refactorings, {commits} Commits, {date}',
         cardOf: 'End card of {name}',
         play: 'Play the game',
     },

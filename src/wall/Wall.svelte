@@ -1,54 +1,133 @@
 <script lang="ts">
     import type { Formatter } from '../ui/lib/formatter';
     import { WALL_DATA, type WallEntry } from '../ui/lib/wall';
+    import type { Player } from './player';
+    import { RANKINGS, type Ranking, rank } from './ranking';
+    import Sphere from './Sphere.svelte';
+    import SphereMark from './SphereMark.svelte';
+    import { PANELS } from './sphere';
 
     let { entries, fmt }: { entries: readonly WallEntry[] | null; fmt: Formatter } = $props();
 
     /** The game still runs in the tab that opened this one: a second one, started from here, would autosave over it. */
     const fromGame = window.opener !== null;
 
-    /** Cards opened so far: an image is only downloaded once asked for. */
-    let opened: Record<number, boolean> = $state({});
+    let ranking: Ranking = $state('arrival');
+    /** The issue of the player whose end card is open: an image is only downloaded once asked for. */
+    let open: number | null = $state(null);
+    /** The issue of the player under the mouse, in the list or on the sphere. */
+    let hot: number | null = $state(null);
 
-    const day = $derived(new Intl.DateTimeFormat(fmt.locale, { dateStyle: 'medium', timeZone: 'UTC' }));
+    const players: Player[] = $derived(
+        rank(entries ?? [], ranking).map((entry, index) => ({
+            ...entry,
+            position: index + 1,
+            shownName: entry.name || fmt.t('endCard.anonymous'),
+        })),
+    );
+    const dark = $derived(PANELS - players.length);
+
+    /** Broken after the first word where the title is narrow. */
+    const [firstWord, ...otherWords] = $derived(fmt.t('wall.title').split(' '));
+    const dayFormat = $derived(new Intl.DateTimeFormat(fmt.locale, { dateStyle: 'medium', timeZone: 'UTC' }));
+    const day = (player: Player) => dayFormat.format(new Date(player.date));
+
+    const toggle = (issue: number) => (open = open === issue ? null : issue);
 </script>
 
+{#snippet header()}
+    <header class="wall-header">
+        <h1 style:--chars={Math.max(firstWord?.length ?? 0, otherWords.join(' ').length)}>
+            <span>{firstWord}</span> <span>{otherWords.join(' ')}</span>
+        </h1>
+        <SphereMark count={players.length} />
+        <p>{fmt.t('wall.intro')}</p>
+    </header>
+{/snippet}
+
+{#snippet order()}
+    {#if players.length > 1}
+        <div class="wall-order">
+            <div class="wall-buttons" role="group" aria-label={fmt.t('wall.ranking')}>
+                {#each RANKINGS as id (id)}
+                    <button type="button" aria-pressed={ranking === id} onclick={() => (ranking = id)}>{fmt.t(`wall.rankings.${id}`)}</button>
+                {/each}
+            </div>
+            <p>{fmt.t(`wall.rankingHints.${ranking}`)}</p>
+        </div>
+    {/if}
+{/snippet}
+
 <div class="wall" data-design="classic" data-era="10">
+    <div class="wall-sky" aria-hidden="true"><span></span><span></span><span></span></div>
     <main class="wall-page">
-        <header class="wall-header">
-            <img class="wall-mark" src="../favicon.svg" alt="" width="64" height="64" />
-            <h1>{fmt.t('wall.title')}</h1>
-            <p>{fmt.t('wall.intro')}</p>
+        <div class="wall-bar">
             {#if !fromGame}
                 <a class="wall-play" href="../">{fmt.t('wall.play')}</a>
             {/if}
-        </header>
-        {#if entries === null}
-            <p class="wall-empty" role="alert">{fmt.t('wall.error')}</p>
-        {:else if entries.length === 0}
-            <p class="wall-empty">{fmt.t('wall.empty')}</p>
+        </div>
+        {#if players.length === 0}
+            <div class="wall-body">
+                {@render header()}
+                {#if entries === null}
+                    <p class="wall-empty" role="alert">{fmt.t('wall.error')}</p>
+                {:else}
+                    <p class="wall-empty">{fmt.t('wall.empty')}</p>
+                {/if}
+                <p class="wall-join">{fmt.t('wall.join')}</p>
+            </div>
         {:else}
-            <ol class="wall-list">
-                {#each entries as entry, index (entry.issue)}
-                    {@const name = entry.name || fmt.t('endCard.anonymous')}
-                    <li class="wall-entry">
-                        <h2><span class="wall-rank">#{index + 1}</span> {name}</h2>
-                        <p class="wall-tag"><code>git tag {entry.version}</code> <time datetime={entry.date}>{day.format(new Date(entry.date))}</time></p>
-                        <dl class="wall-stats">
-                            <div><dt>{fmt.t('settings.playTime')}</dt><dd>{fmt.duration(entry.playSeconds)}</dd></div>
-                            <div><dt>{fmt.t('settings.refactors')}</dt><dd>{fmt.number(entry.refactors)}</dd></div>
-                            <div><dt>{fmt.t('ending.commits')}</dt><dd>{fmt.number(entry.commits)}</dd></div>
-                        </dl>
-                        <details ontoggle={(event) => (opened[entry.issue] ||= event.currentTarget.open)}>
-                            <summary>{fmt.t('wall.showCard')}</summary>
-                            {#if opened[entry.issue]}
-                                <img class="wall-card" src="{WALL_DATA}/{entry.issue}.png" alt={fmt.t('wall.cardOf', { name })} />
-                            {/if}
-                        </details>
-                    </li>
-                {/each}
-            </ol>
+            <div class="wall-body" data-view="sphere">
+                <div class="wall-side">
+                    {@render header()}
+                    {@render order()}
+                    <ol class="wall-list">
+                        {#each players as player (player.issue)}
+                            {@const isOpen = player.issue === open}
+                            <li>
+                                <button
+                                    type="button"
+                                    class="wall-row"
+                                    aria-expanded={isOpen}
+                                    data-seen={isOpen || player.issue === hot}
+                                    onclick={() => toggle(player.issue)}
+                                    onpointerenter={() => (hot = player.issue)}
+                                    onpointerleave={() => (hot = null)}
+                                    onfocus={() => (hot = player.issue)}
+                                    onblur={() => (hot = null)}
+                                >
+                                    <span class="wall-rank">#{player.position}</span>
+                                    <span class="wall-name">{player.shownName}</span>
+                                    <span class="wall-version">{player.version}</span>
+                                    <span class="wall-time">{fmt.duration(player.playSeconds)}</span>
+                                    <span class="wall-act">{fmt.t(isOpen ? 'common.close' : 'wall.open')}</span>
+                                </button>
+                                {#if isOpen}
+                                    <div class="wall-opened">
+                                        <img
+                                            class="wall-card"
+                                            src="{WALL_DATA}/{player.issue}.png"
+                                            alt={fmt.t('wall.cardOf', { name: player.shownName })}
+                                        />
+                                        <p>
+                                            {fmt.t('wall.numbers', {
+                                                refactors: fmt.number(player.refactors),
+                                                commits: fmt.number(player.commits),
+                                                date: day(player),
+                                            })}
+                                        </p>
+                                    </div>
+                                {/if}
+                            </li>
+                        {/each}
+                    </ol>
+                    {#if dark > 0}
+                        <p>{dark === 1 ? fmt.t('wall.lastPanel') : fmt.t('wall.darkPanels', { count: dark })}</p>
+                    {/if}
+                    <p class="wall-join">{fmt.t('wall.join')}</p>
+                </div>
+                <Sphere {players} {hot} {open} {fmt} onhot={(issue) => (hot = issue)} onpick={toggle} />
+            </div>
         {/if}
-        <p class="wall-join">{fmt.t('wall.join')}</p>
     </main>
 </div>

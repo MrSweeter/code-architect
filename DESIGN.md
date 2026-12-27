@@ -96,7 +96,12 @@ What each area holds, from `GameScreen.svelte`. Every design keeps all of it; on
   The Foil card is cut like a real card: its corners are transparent, so what shows a card lights it with
   `filter: drop-shadow`, never a border or a `box-shadow`.
 - **Wall of fame** (`src/wall/`): a page of its own, always in the Singularity's look, opened in a new tab. It loads its
-  players from GitHub, and says so when it can't.
+  players from GitHub, and says so when it can't. Its stars glide, where those of the game jump once a second to spare
+  the battery. From two players on, they are in order of arrival or from the top one (`ranking.ts`).
+  - **Sphere** (`Sphere.svelte`): a star, a ring of text for each of the first six players and one lit panel of the
+    shell each, up to 40, beside the list. The list, a ring and a panel light each other up, and all open the player's
+    end card in the list. At 860 px or less the sphere is only an emblem beside the title (`SphereMark.svelte`): the big
+    one would push the players off the screen.
 - **Floating numbers** (`FloatingLayer.svelte`): over everything, where the player clicked.
 
 ## Shop

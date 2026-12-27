@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { EndingRecord } from '../../src/core/types';
 import { createFormatter } from '../../src/ui/lib/formatter';
 import { WALL_FORM_FIELDS, type WallEntry, wallFormUrl } from '../../src/ui/lib/wall';
+import { rank } from '../../src/wall/ranking';
 import { imageProblem, inOrder, parseSubmission } from '../../src/wall/submission';
 
 const ENDING: EndingRecord = {
@@ -144,5 +145,20 @@ describe('the list', () => {
         const entry = (issue: number, date: string) => ({ issue, date }) as WallEntry;
         const list = inOrder([entry(9, '2027-01-02'), entry(10, '2026-12-30'), entry(8, '2027-01-02')]);
         expect(list.map(({ issue }) => issue)).toEqual([10, 8, 9]);
+    });
+
+    it('ranks on Grand Refactorings, then on play time, and keeps the order of arrival for a tie', () => {
+        const entry = (issue: number, version: string, playSeconds: number) =>
+            ({ issue, version, playSeconds }) as WallEntry;
+        const arrival = [
+            entry(1, 'v10.0.0', 90),
+            entry(2, 'v21.0.0', 500),
+            entry(3, 'v10.0.0', 40),
+            entry(4, 'v109.0.0', 9000),
+            entry(5, 'v10.0.0', 40),
+        ];
+        const issues = (list: WallEntry[]) => list.map(({ issue }) => issue);
+        expect(issues(rank(arrival, 'top'))).toEqual([4, 2, 3, 5, 1]);
+        expect(issues(rank(arrival, 'arrival'))).toEqual([1, 2, 3, 4, 5]);
     });
 });

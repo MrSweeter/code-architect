@@ -325,11 +325,26 @@ export const fr: Messages = {
     /** The wall of fame page. */
     wall: {
         title: 'Mur des légendes',
-        intro: "Ils ont tapé let x = 1; et ont continué jusqu'à ce que le script dise Hello, World. Par ordre d'arrivée.",
+        intro: "Ils ont tapé let x = 1; et ont continué jusqu'à ce que le script dise Hello, World.",
         empty: 'Personne pour le moment. La première place est libre.',
         error: "Le mur n'a pas pu être chargé. Vérifiez votre connexion, puis rechargez la page.",
         join: "Atteignez la fin, puis créez votre carte depuis l'écran de fin ou l'onglet Git.",
-        showCard: 'Carte de fin',
+        ranking: 'Ordre des joueurs',
+        rankings: {
+            arrival: "Ordre d'arrivée",
+            top: 'Classement',
+        },
+        rankingHints: {
+            arrival: "Le premier arrivé est le plus près de l'étoile.",
+            top: "Le plus de Grand Refactoring d'abord, puis le temps de jeu le plus court.",
+        },
+        sphere: 'Une étoile entourée des noms des joueurs, dans une coque où chacun a son panneau allumé.',
+        player: 'joueur',
+        players: 'joueurs',
+        darkPanels: '{count} panneaux de la sphère sont encore éteints. Le prochain est pour vous.',
+        lastPanel: 'Un panneau de la sphère est encore éteint. Il pourrait être le vôtre.',
+        open: 'Ouvrir',
+        numbers: '{refactors} Refactorings, {commits} Commits, {date}',
         cardOf: 'Carte de fin de {name}',
         play: 'Jouer',
     },
