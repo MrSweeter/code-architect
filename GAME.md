@@ -169,8 +169,9 @@ patches and releases, and on the release cards.
 The final release, `git tag v10.0.0 && print("Hello, World")`, ends the game. It needs only Era 10 and the money: no
 Commit threshold, no RAM. It shows the end screen and credits, then free play goes on. From then on a **Grand
 Refactoring** button offers New Game+ whenever the player wants it: everything starts over in Era 1, Commits included,
-with Commits doubled for good. The details (what is kept, the signature line) are in
-[Era 10](docs/eras/10-singularity.md).
+with Commits doubled for good. The numbers of the latest ending are kept apart (`ending` in the state), so free play and
+New Game+ don't change the player's end card for the [wall of fame](README.md#wall-of-fame). The details (what is kept,
+the signature line) are in [Era 10](docs/eras/10-singularity.md).
 
 ## Pacing
 

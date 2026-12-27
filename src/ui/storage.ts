@@ -20,6 +20,8 @@ export const STORAGE_KEYS = {
     codeLanguage: 'code-architect/code-language',
     /** Levels one click buys in the shop: `1`, `10`, `100` or `max`. */
     buyAmount: 'code-architect/buy-amount',
+    /** The name on the end card, typed once. */
+    playerName: 'code-architect/player-name',
 } as const;
 
 export function memoryStore(initial: Record<string, string> = {}): KeyValueStore {

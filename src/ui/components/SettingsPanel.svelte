@@ -4,6 +4,7 @@
     import { DESIGN_IDS, type DesignId } from '../designs';
     import type { GameController } from '../game.svelte';
     import { type CodeLanguageSetting, languageGroups, languageName, nativeLanguage } from '../lib/code/resolve';
+    import { downloadBlob } from '../lib/download';
     import Button from './primitives/Button.svelte';
 
     let {
@@ -34,12 +35,7 @@
 
     function download() {
         const file = game.exportSave();
-        const url = URL.createObjectURL(new Blob([file.text], { type: file.mime }));
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = file.name;
-        link.click();
-        URL.revokeObjectURL(url);
+        downloadBlob(new Blob([file.text], { type: file.mime }), file.name);
     }
 
     async function importFile(event: Event & { currentTarget: HTMLInputElement }) {

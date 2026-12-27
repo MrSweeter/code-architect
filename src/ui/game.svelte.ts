@@ -99,6 +99,10 @@ export class GameController {
     codeLanguage: CodeLanguageSetting = $state('auto');
     /** Screen shown after shipping a release or reaching the Singularity, until the player closes it. */
     celebration: Celebration | null = $state(null);
+    /** The end card dialog, over everything else. */
+    endCardOpen = $state(false);
+    /** The name on the end card: kept like a setting, never in the save. */
+    playerName = $state('');
     /** Debug builds: game seconds per real second. Never saved. */
     speed = $state(1);
     /** Debug builds: a pre-cheat save is kept and can be restored. */
@@ -147,6 +151,7 @@ export class GameController {
         const storedLanguage = this.#storage.getItem(STORAGE_KEYS.codeLanguage);
         this.codeLanguage = isCodeLanguageSetting(storedLanguage) ? storedLanguage : 'auto';
         this.locale = options.locale ?? storedLocale(this.#storage, options.languages ?? []);
+        this.playerName = this.#storage.getItem(STORAGE_KEYS.playerName) ?? '';
         this.hasPrecheat = DEBUG_ENABLED && this.#storage.getItem(STORAGE_KEYS.precheatSave) !== null;
         if (options.state) {
             this.state = options.state;
@@ -361,6 +366,13 @@ export class GameController {
         this.codeLanguage = setting;
         if (this.#persist) {
             this.#storage.setItem(STORAGE_KEYS.codeLanguage, setting);
+        }
+    }
+
+    setPlayerName(name: string): void {
+        this.playerName = name;
+        if (this.#persist) {
+            this.#storage.setItem(STORAGE_KEYS.playerName, name);
         }
     }
 

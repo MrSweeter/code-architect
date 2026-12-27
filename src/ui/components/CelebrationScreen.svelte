@@ -5,6 +5,7 @@
     import { type Celebration, celebrationCommand } from '../lib/goal';
     import GrandRefactorCard from './GrandRefactorCard.svelte';
     import Button from './primitives/Button.svelte';
+    import WallCard from './WallCard.svelte';
 
     let {
         celebration,
@@ -14,6 +15,7 @@
         autofocus = true,
         onclose,
         ongrand = () => {},
+        onendcard = () => {},
     }: {
         celebration: Celebration;
         state: GameState;
@@ -23,6 +25,7 @@
         autofocus?: boolean;
         onclose: () => void;
         ongrand?: () => void;
+        onendcard?: () => void;
     } = $props();
 
     const titleId = $props.id();
@@ -47,15 +50,29 @@
             : fmt.t('ending.text'),
     );
     const quote = $derived(storyQuote(celebration, state, fmt));
+    /** The ending's own numbers, as on the end card: the game goes on behind the screen. */
+    const totals = $derived(
+        ending && state.ending
+            ? state.ending
+            : {
+                  playSeconds: state.singularityAt ?? state.stats.playSeconds,
+                  refactors: state.refactorCount,
+                  commits: state.lifetimeCommits,
+                  money: state.lifetimeMoneyEarned,
+                  patched: state.stats.anomaliesPatched,
+                  crits: state.stats.crits,
+                  quantumHits: state.stats.quantumHits,
+              },
+    );
     const stats = $derived([
-        { label: fmt.t('settings.playTime'), value: fmt.duration(state.singularityAt ?? state.stats.playSeconds) },
-        { label: fmt.t('settings.refactors'), value: fmt.number(state.refactorCount) },
-        { label: fmt.t('ending.commits'), value: fmt.number(state.lifetimeCommits) },
+        { label: fmt.t('settings.playTime'), value: fmt.duration(totals.playSeconds) },
+        { label: fmt.t('settings.refactors'), value: fmt.number(totals.refactors) },
+        { label: fmt.t('ending.commits'), value: fmt.number(totals.commits) },
         ...(ending
             ? [
-                  { label: fmt.t('settings.lifetimeMoney'), value: fmt.money(state.lifetimeMoneyEarned) },
-                  { label: fmt.t('settings.patched'), value: fmt.number(state.stats.anomaliesPatched) },
-                  { label: fmt.t('settings.crits'), value: fmt.number(state.stats.crits + state.stats.quantumHits) },
+                  { label: fmt.t('settings.lifetimeMoney'), value: fmt.money(totals.money) },
+                  { label: fmt.t('settings.patched'), value: fmt.number(totals.patched) },
+                  { label: fmt.t('settings.crits'), value: fmt.number(totals.crits + totals.quantumHits) },
               ]
             : []),
     ]);
@@ -94,6 +111,7 @@
             {ending ? fmt.t('ending.keepPlaying') : fmt.t('celebrate.continue')}
         </Button>
         {#if ending && state.singularityAt !== null}
+            <WallCard {fmt} onmake={state.ending ? onendcard : undefined} />
             <GrandRefactorCard {fmt} {ongrand} held={state.critical !== null} />
         {/if}
     </div>

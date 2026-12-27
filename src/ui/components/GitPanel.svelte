@@ -1,6 +1,6 @@
 <script lang="ts">
     import { BALANCE } from '../../core/data/balance';
-    import { commitBonus } from '../../core/formulas';
+    import { commitBonus, hasEnded } from '../../core/formulas';
     import type { GameState, SkillId } from '../../core/types';
     import type { Formatter } from '../lib/formatter';
     import { skillRows } from '../lib/shop';
@@ -8,6 +8,7 @@
     import GrandRefactorCard from './GrandRefactorCard.svelte';
     import RefactorCard from './RefactorCard.svelte';
     import SkillCard from './SkillCard.svelte';
+    import WallCard from './WallCard.svelte';
 
     let {
         state,
@@ -15,12 +16,14 @@
         onrefactor,
         onbuyskill,
         ongrand = () => {},
+        onendcard = () => {},
     }: {
         state: GameState;
         fmt: Formatter;
         onrefactor: () => void;
         onbuyskill: (id: SkillId) => void;
         ongrand?: () => void;
+        onendcard?: () => void;
     } = $props();
 
     const rows = $derived(skillRows(state, fmt));
@@ -30,6 +33,9 @@
     <RefactorCard {state} {fmt} {onrefactor} />
     {#if state.singularityAt !== null}
         <GrandRefactorCard {fmt} {ongrand} held={state.critical !== null} />
+    {/if}
+    {#if hasEnded(state)}
+        <WallCard {fmt} onmake={state.ending ? onendcard : undefined} />
     {/if}
     <section class="card skills">
         <h3 class="card-title">{fmt.t('git.title')}</h3>

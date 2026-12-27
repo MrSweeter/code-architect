@@ -290,8 +290,37 @@ export const fr: Messages = {
     },
     /** The image of the ending the player makes, and the wall of fame it can join. */
     endCard: {
+        title: 'Mur des légendes',
+        text: 'Vous avez dit bonjour au monde. Créez la carte de votre fin et envoyez-la pour rejoindre le mur des légendes.',
+        make: 'Créer ma carte de fin',
+        wall: 'Voir le mur',
+        dialogTitle: 'Votre carte de fin',
+        name: 'Votre nom',
         /** A player who gives no name, on the card, in the name field and on the wall. */
         anonymous: 'Anonyme',
+        design: 'Modèle',
+        designs: {
+            sphere: 'Sphère de Dyson',
+            desk: 'Bureau rétro',
+            machines: 'Dix machines',
+            numbers: 'Dix nombres',
+            foil: 'Carte dorée',
+            tower: 'La tour',
+        },
+        theme: "Thème d'ère",
+        format: 'Format',
+        formats: {
+            landscape: 'Paysage',
+            portrait: 'Portrait',
+        },
+        preview: 'Aperçu de votre carte de fin',
+        save: "Enregistrer l'image",
+        saveError: "L'image n'a pas pu être créée. Essayez l'autre format.",
+        join: 'Rejoindre le mur',
+        joinHint:
+            "Enregistrez d'abord l'image. Le formulaire s'ouvre sur GitHub avec vos nombres déjà remplis : déposez-y l'image et envoyez-le. Il faut un compte GitHub.",
+        quantumHits: 'Coups quantiques',
+        lastUpdated: 'Mis à jour le',
     },
     /** The wall of fame page. */
     wall: {

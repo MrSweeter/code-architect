@@ -18,18 +18,26 @@ export function arriveInEra(era: EraId, seed: number, now: number): GameState {
     if (era === 1) {
         return createInitialState(now);
     }
-    return played(simulate({ policy: PROFILES.active, maxSeconds: SIM_MAX_SECONDS, seed, stopAtEra: era }), now);
+    const { final } = simulate({ policy: PROFILES.active, maxSeconds: SIM_MAX_SECONDS, seed, stopAtEra: era });
+    return asOfNow(final, now);
 }
 
 /** The state right after the Singularity, the Grand Refactoring on offer. */
 export function arriveAtEnding(seed: number, now: number): GameState {
-    return played(simulate({ policy: PROFILES.active, maxSeconds: SIM_MAX_SECONDS, seed, stopAtEnding: true }), now);
+    const { final } = simulate({ policy: PROFILES.active, maxSeconds: SIM_MAX_SECONDS, seed, stopAtEnding: true });
+    return asOfNow(final, now);
 }
 
-function played({ final }: { final: GameState }, now: number): GameState {
-    // The sim's clock starts at 0: left as is, the next load would pay decades of offline progress.
-    final.lastSavedAt = now;
-    return final;
+/**
+ * The sim's clock starts at 0: left as is, the next load would pay decades of offline progress, and the end card would
+ * be dated 1970.
+ */
+export function asOfNow(state: GameState, now: number): GameState {
+    state.lastSavedAt = now;
+    if (state.ending) {
+        state.ending.date = now;
+    }
+    return state;
 }
 
 /** Skips ahead in live slices: anomalies spawn and criticals strike as they would with nobody playing. */

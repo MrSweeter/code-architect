@@ -21,6 +21,10 @@
     opacity: 0.45;
 }
 
+a.btn {
+    text-decoration: none;
+}
+
 .btn-primary {
     background: var(--accent);
     border-color: var(--accent);
@@ -966,6 +970,103 @@ option {
     background: var(--surface-2);
     font-family: var(--font-code);
     font-size: 0.85em;
+}
+
+/* The end card dialog: in the browser's top layer, but still a child of .screen for its tokens. */
+.end-card-dialog {
+    width: min(760px, calc(100vw - 24px));
+    max-height: calc(var(--viewport-h) - 24px);
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--fg);
+}
+
+.end-card-dialog[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.end-card-dialog::backdrop {
+    background: rgb(0 0 0 / 0.7);
+}
+
+.end-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px 10px;
+}
+
+.end-card-header h2:focus {
+    outline: none;
+}
+
+/* Only the middle scrolls: closing, saving and joining stay in reach. */
+.end-card-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    padding: 0 20px 14px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.end-card-dialog > .notice {
+    padding: 0 20px 10px;
+}
+
+.end-card-actions {
+    padding: 12px 20px 16px;
+    border-top: 1px solid var(--border);
+}
+
+.end-card-preview {
+    display: flex;
+    flex-shrink: 0;
+    justify-content: center;
+    margin: 4px 0 8px;
+}
+
+.end-card-preview canvas {
+    /* The drawing inherits these two, which Era 2 sets: a card must not depend on the era it is made in. */
+    letter-spacing: normal;
+    -webkit-font-smoothing: auto;
+    max-width: 100%;
+    max-height: calc(var(--viewport-h) * 0.5);
+    border-radius: 4px;
+    /* A card can have the very background of the page: the frame and the light set it apart. */
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent),
+        0 0 18px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.end-card-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+}
+
+.end-card-options select {
+    text-overflow: ellipsis;
+}
+
+.text-input {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+}
+
+.text-input::placeholder {
+    color: var(--muted);
+    opacity: 1;
 }
 
 /* Floating numbers */

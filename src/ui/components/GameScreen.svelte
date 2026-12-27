@@ -17,6 +17,7 @@
     import BottomNav from './BottomNav.svelte';
     import CelebrationScreen from './CelebrationScreen.svelte';
     import ConsolePanel from './ConsolePanel.svelte';
+    import EndCardDialog from './EndCardDialog.svelte';
     import FloatingLayer from './FloatingLayer.svelte';
     import GitPanel from './GitPanel.svelte';
     import GoalCard from './GoalCard.svelte';
@@ -229,6 +230,7 @@
                         state={game.state}
                         {fmt}
                         ongrand={() => game.grandRefactor()}
+                        onendcard={() => (game.endCardOpen = true)}
                         onrefactor={() => game.refactor()}
                         onbuyskill={(id) => game.buySkill(id)}
                     />
@@ -255,6 +257,16 @@
             language={game.language}
             onclose={() => game.closeCelebration()}
             ongrand={() => game.grandRefactor()}
+                        onendcard={() => (game.endCardOpen = true)}
+        />
+    {/if}
+    {#if game.endCardOpen && game.state.ending}
+        <EndCardDialog
+            ending={game.state.ending}
+            {fmt}
+            name={game.playerName}
+            onname={(name) => game.setPlayerName(name)}
+            onclose={() => (game.endCardOpen = false)}
         />
     {/if}
 </div>

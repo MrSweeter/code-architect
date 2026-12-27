@@ -287,8 +287,37 @@ export const en = {
     },
     /** The image of the ending the player makes, and the wall of fame it can join. */
     endCard: {
+        title: 'Wall of fame',
+        text: 'You said hello to the world. Make a card of your ending, and send it to join the wall of fame.',
+        make: 'Make my end card',
+        wall: 'See the wall',
+        dialogTitle: 'Your end card',
+        name: 'Your name',
         /** A player who gives no name, on the card, in the name field and on the wall. */
         anonymous: 'Anonymous',
+        design: 'Design',
+        designs: {
+            sphere: 'Dyson sphere',
+            desk: 'Retro desk',
+            machines: 'Ten machines',
+            numbers: 'Ten numbers',
+            foil: 'Foil card',
+            tower: 'The tower',
+        },
+        theme: 'Era theme',
+        format: 'Format',
+        formats: {
+            landscape: 'Landscape',
+            portrait: 'Portrait',
+        },
+        preview: 'Preview of your end card',
+        save: 'Save the image',
+        saveError: 'The image could not be made. Try the other format.',
+        join: 'Join the wall',
+        joinHint:
+            'Save the image first. The form opens on GitHub with your numbers filled in: drop the image there and submit it. You need a GitHub account.',
+        quantumHits: 'Quantum hits',
+        lastUpdated: 'Last updated',
     },
     /** The wall of fame page. */
     wall: {
