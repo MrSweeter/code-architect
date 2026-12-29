@@ -523,6 +523,9 @@ export const en = {
         updateReady: 'A new version is ready.',
         update: 'Reload to update',
         language: 'Language',
+        currency: 'Currency',
+        /** The player's own currency, before the era it appears in. */
+        currencyLater: '{name} (from Era {era})',
         design: 'Theme',
         codeLanguage: 'Code language',
         codeLanguageAuto: 'Auto ({language})',
@@ -547,6 +550,13 @@ export const en = {
         refactors: 'Refactorings',
         lifetimeMoney: 'Money earned in total',
         singularity: 'Singularity reached after',
+    },
+    currency: {
+        USD: 'Dollar',
+        EUR: 'Euro',
+        GBP: 'Pound',
+        JPY: 'Yen',
+        BTC: 'Bitcoin',
     },
     codeLanguage: {
         prompt: 'Prompt (natural language)',

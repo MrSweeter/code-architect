@@ -23,8 +23,8 @@ git log.
 
 ![The nine other eras: Terminal, 8-bit, Web 1.0, Open Source, Cloud, AI, Quantum, Organic and Singularity](docs/images/eras.webp)
 
-In the settings, you can also pick one of three designs (Classic IDE, Ops Dashboard, Retro Desk) and one of 20
-programming languages for the script.
+In the settings, you can also pick one of three designs (Classic IDE, Ops Dashboard, Retro Desk), one of 20
+programming languages for the script, and the currency it earns.
 
 ## Wall of fame
 

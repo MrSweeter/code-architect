@@ -10,6 +10,8 @@ export const STORAGE_KEYS = {
     /** Debug builds only: the save as it was before the first cheat, until restored. */
     precheatSave: 'code-architect/save-precheat',
     locale: 'code-architect/locale',
+    /** The currency the player picked, even in an era where it does not exist. Unset, it follows the browser's region. */
+    currency: 'code-architect/currency',
     sound: 'code-architect/sound',
     /** Keyboard hints on the screen: shown unless set to `off`. */
     keyHints: 'code-architect/key-hints',

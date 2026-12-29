@@ -530,6 +530,8 @@ export const fr: Messages = {
         updateReady: 'Une nouvelle version est prête.',
         update: 'Recharger pour mettre à jour',
         language: 'Langue',
+        currency: 'Devise',
+        currencyLater: "{name} (dès l'ère {era})",
         design: 'Thème',
         codeLanguage: 'Langage du code',
         codeLanguageAuto: 'Auto ({language})',
@@ -554,6 +556,13 @@ export const fr: Messages = {
         refactors: 'Refactorings',
         lifetimeMoney: 'Argent gagné au total',
         singularity: 'Singularité atteinte après',
+    },
+    currency: {
+        USD: 'Dollar',
+        EUR: 'Euro',
+        GBP: 'Livre',
+        JPY: 'Yen',
+        BTC: 'Bitcoin',
     },
     codeLanguage: {
         prompt: 'Prompt (langage naturel)',

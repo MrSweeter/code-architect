@@ -1,3 +1,4 @@
+import { CURRENCY_SYMBOLS, type CurrencyCode } from './currencies';
 import type { Locale } from './locales';
 
 interface Scale {
@@ -59,13 +60,15 @@ export function formatNumber(value: number, locale: Locale): string {
     return plain(value, locale, fractionDigits(value));
 }
 
-export function formatMoney(value: number, locale: Locale): string {
+/** The language places the symbol, whatever the currency. */
+export function formatMoney(value: number, locale: Locale, currency: CurrencyCode = 'USD'): string {
+    const symbol = CURRENCY_SYMBOLS[currency];
     const number = formatNumber(value, locale);
     if (locale === 'fr') {
         // French puts the currency after the amount; a scale suffix sticks to it: `12,5 M$`.
-        return /[A-Za-z]$/.test(number) ? `${number}$` : `${number} $`;
+        return /[A-Za-z]$/.test(number) ? `${number}${symbol}` : `${number} ${symbol}`;
     }
-    return value < 0 ? `-$${number.slice(1)}` : `$${number}`;
+    return value < 0 ? `-${symbol}${number.slice(1)}` : `${symbol}${number}`;
 }
 
 export function formatPercent(ratio: number, locale: Locale): string {

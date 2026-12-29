@@ -1,4 +1,5 @@
 import {
+    type CurrencyCode,
     createTranslator,
     formatDuration,
     formatMoney,
@@ -30,13 +31,13 @@ const TOUCH_WORDING: Partial<Record<MessageKey, MessageKey>> = {
     'hint.anomaly': 'hint.touch.anomaly',
 };
 
-export function createFormatter(locale: Locale, touch = false): Formatter {
+export function createFormatter(locale: Locale, touch = false, currency: CurrencyCode = 'USD'): Formatter {
     const t = createTranslator(locale);
     return {
         locale,
         touch,
         t: touch ? (key, params) => t(TOUCH_WORDING[key] ?? key, params) : t,
-        money: (value) => formatMoney(value, locale),
+        money: (value) => formatMoney(value, locale, currency),
         number: (value) => formatNumber(value, locale),
         percent: (ratio) => formatPercent(ratio, locale),
         duration: formatDuration,

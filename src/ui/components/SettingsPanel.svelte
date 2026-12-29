@@ -1,9 +1,10 @@
 <script lang="ts">
     import { currentEra } from '../../core/formulas';
-    import { LOCALE_LABELS, LOCALES, type Locale } from '../../i18n';
+    import { CURRENCY_SYMBOLS, type CurrencyCode, LOCALE_LABELS, LOCALES, type Locale } from '../../i18n';
     import { DESIGN_IDS, type DesignId } from '../designs';
     import type { GameController } from '../game.svelte';
     import { type CodeLanguageSetting, languageGroups, languageName, nativeLanguage } from '../lib/code/resolve';
+    import { currencyChoices, FIRST_ERA } from '../lib/currency';
     import { downloadBlob } from '../lib/download';
     import Button from './primitives/Button.svelte';
 
@@ -72,6 +73,20 @@
             <select value={game.locale} onchange={(event) => game.setLocale(event.currentTarget.value as Locale)}>
                 {#each LOCALES as locale (locale)}
                     <option value={locale}>{LOCALE_LABELS[locale]}</option>
+                {/each}
+            </select>
+        </label>
+        <label class="field">
+            <span class="field-label">{fmt.t('settings.currency')}</span>
+            <select
+                value={game.ownCurrency}
+                onchange={(event) => game.setCurrency(event.currentTarget.value as CurrencyCode)}
+            >
+                {#each currencyChoices(game.ownCurrency, era) as code (code)}
+                    {@const name = `${CURRENCY_SYMBOLS[code]} ${fmt.t(`currency.${code}`)}`}
+                    <option value={code}
+                        >{FIRST_ERA[code] > era ? fmt.t('settings.currencyLater', { name, era: FIRST_ERA[code] }) : name}</option
+                    >
                 {/each}
             </select>
         </label>
