@@ -644,11 +644,12 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    align-self: start;
     gap: 12px;
-    min-height: 190px;
+    aspect-ratio: 5 / 7;
     padding: 18px;
     border: 2px dashed #8a6f2e;
-    border-radius: 18px;
+    border-radius: 4.2% / 3%;
     color: var(--muted);
     text-align: center;
     text-wrap: balance;
@@ -657,15 +658,6 @@
 .wall-sleeve span:first-child {
     color: var(--accent);
     font-size: 28px;
-}
-
-/* It takes what is left of its row. */
-.wall-sleeve:nth-child(3n + 1) {
-    grid-column: span 3;
-}
-
-.wall-sleeve:nth-child(3n + 2) {
-    grid-column: span 2;
 }
 
 .wall-viewer {
@@ -739,14 +731,6 @@
     .wall-cards {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-
-    .wall-sleeve:nth-child(n) {
-        grid-column: auto;
-    }
-
-    .wall-sleeve:nth-child(odd) {
-        grid-column: span 2;
-    }
 }
 
 @media (max-width: 860px) {
@@ -807,11 +791,6 @@
 @media (max-width: 600px) {
     .wall-cards {
         grid-template-columns: minmax(0, 1fr);
-    }
-
-    .wall-sleeve:nth-child(n) {
-        grid-column: auto;
-        min-height: 150px;
     }
 
     /* Three buttons on one line, in French too. */
