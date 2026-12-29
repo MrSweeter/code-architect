@@ -43,7 +43,7 @@ Defined with neutral defaults on `[data-design]` in `base.css`. Every design set
 | Type | `--font-code`, `--font-ui` |
 | Shape | `--radius`, `--gap`, `--shadow` |
 | Syntax | `--tok-keyword`, `--tok-function`, `--tok-variable`, `--tok-number`, `--tok-string`, `--tok-comment`, `--tok-operator` |
-| Optional | `--scrollbar-thumb` (else `--border`), `--backdrop` (era backdrop, `effects.css`) |
+| Optional | `--scrollbar-thumb` (else `--border`), `--danger-fg` (text on `--danger`, else `--bg`: set it where `--bg` is see-through), `--backdrop` (era backdrop, `effects.css`) |
 | Layout | `--viewport-h` (artboard frames override it) |
 
 ## Layout

@@ -32,7 +32,7 @@
     padding: 4px 10px;
     border-radius: var(--radius);
     background: var(--danger);
-    color: var(--bg);
+    color: var(--danger-fg, var(--bg));
 }
 
 .stat-incident .stat-label {
@@ -136,7 +136,7 @@
     padding: 0 6px;
     border-radius: 3px;
     background: var(--danger);
-    color: var(--bg);
+    color: var(--danger-fg, var(--bg));
     font-weight: 700;
     letter-spacing: 0.08em;
     animation: blink 1.2s steps(2) infinite;
@@ -201,7 +201,7 @@
     border: 1px solid var(--danger);
     border-radius: var(--radius);
     background: var(--danger);
-    color: var(--bg);
+    color: var(--danger-fg, var(--bg));
     font-family: inherit;
     font-weight: 700;
     cursor: pointer;

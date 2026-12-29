@@ -314,7 +314,10 @@ async function runNumberFaults(page: Page): Promise<string[]> {
     return found;
 }
 
-/** The fix button of an incident: only the fix brings production back, so in sight without scrolling, in every era. */
+/**
+ * The fix button of an incident: only the fix brings production back, so in sight without scrolling, in every era. The
+ * texts on red must be opaque too: some eras have a see-through `--bg`.
+ */
 async function incidentFixFaults(page: Page, home: string): Promise<string[]> {
     const found: string[] = [];
     for (const id of DESIGN_IDS) {
@@ -328,7 +331,11 @@ async function incidentFixFaults(page: Page, home: string): Promise<string[]> {
                     // Half a pixel of slack: the artboards scale the screens down.
                     return button && box && button.top >= box.top - 0.5 && button.bottom <= box.bottom + 0.5;
                 });
-                return { era: screen.getAttribute('data-era'), inSight };
+                const readable = ['.incident-fix', '.incident-badge', '.stat-incident'].every((selector) => {
+                    const text = screen.querySelector(selector);
+                    return text !== null && !/^rgba|\//.test(getComputedStyle(text).color);
+                });
+                return { era: screen.getAttribute('data-era'), inSight, readable };
             }),
         );
         if (eras.length !== ERA_IDS.length) {
@@ -337,6 +344,10 @@ async function incidentFixFaults(page: Page, home: string): Promise<string[]> {
         const hidden = eras.filter(({ inSight }) => !inSight).map(({ era }) => era);
         if (hidden.length > 0) {
             found.push(`${id}: the incident fix button is out of sight in Era ${hidden.join(', ')}`);
+        }
+        const faint = eras.filter(({ readable }) => !readable).map(({ era }) => era);
+        if (faint.length > 0) {
+            found.push(`${id}: the incident texts on red are see-through in Era ${faint.join(', ')}`);
         }
         await page.screenshot({ path: `${OUT}/incident-${id}.png`, fullPage: true });
     }
@@ -650,7 +661,7 @@ async function main(): Promise<void> {
     const page3 = await browser.newPage(options);
     watch(page3, 'artboards');
     const incidentProblems = await incidentFixFaults(page3, url);
-    log(`CHECK11 incident fix button: ${incidentProblems.join(', ') || 'in sight'}`);
+    log(`CHECK11 incident fix button: ${incidentProblems.join(', ') || 'in sight and readable'}`);
 
     const distinct = [...new Set(errors)];
     log(`CHECK7 console/page errors: ${errors.length} total, ${distinct.length} distinct`);

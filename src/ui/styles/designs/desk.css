@@ -95,6 +95,7 @@
 /* Era 6: three monitors side by side, each area gets its own bezel. */
 [data-design="desk"][data-era="6"] {
     --bg: transparent;
+    --danger-fg: #0b1222;
     --surface: #0f172a;
     --surface-2: #1e293b;
     --fg: #e2e8f0;
@@ -130,6 +131,7 @@
 /* Era 8: a hologram floating over the desk, tilted and translucent. */
 [data-design="desk"][data-era="8"] {
     --bg: rgb(10 40 60 / 0.35);
+    --danger-fg: #001a1f;
     --surface: rgb(20 80 110 / 0.28);
     --surface-2: rgb(40 140 170 / 0.25);
     --fg: #c8f7ff;
