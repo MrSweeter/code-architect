@@ -24,12 +24,13 @@ Load order (`src/ui/styles/index.css`), later wins:
 
 1. `base.css`: reset, default tokens, the `.bezel` grid.
 2. `components.css`: the structure of every component, plus era decorations shared by all designs.
-3. `effects.css`: era backdrops and the game's juice.
-4. `designs/classic.css`, `designs/dashboard.css`, `designs/desk.css`: one token set per era, plus each design's
+3. `story.css`: the story screens and the line pinned in the console.
+4. `effects.css`: era backdrops and the game's juice.
+5. `designs/classic.css`, `designs/dashboard.css`, `designs/desk.css`: one token set per era, plus each design's
    own layout.
-5. `terminal.css`: the text-mode screen of Era 1, shared by Classic and Desk.
-6. `incident.css`: the critical incident, which overrides every era palette.
-7. `mobile.css`: the phone app shell, at 860 px or less, always in Classic.
+6. `terminal.css`: the text-mode screen of Era 1, shared by Classic and Desk.
+7. `incident.css`: the critical incident, which overrides every era palette.
+8. `mobile.css`: the phone app shell, at 860 px or less, always in Classic.
 
 ## Tokens
 
@@ -84,19 +85,21 @@ What each area holds, from `GameScreen.svelte`. Every design keeps all of it; on
   language (main, library, manifest, data, `stdout.log`); Era 1, the terminal, shows the main file alone. The
   `run()` line is the button the player clicks. Other files show a run button below them instead. A purchase that
   changes the main file while another one is open puts a dot on the main tab until it is opened.
-- **Console** (`ConsolePanel.svelte`), top to bottom: the incident card, the pinned hint, the anomalies (each a patch
-  button with its timer), then the log, newest first, 30 lines at most.
+- **Console** (`ConsolePanel.svelte`), top to bottom: the incident card, the pinned story line, the pinned hint, the
+  anomalies (each a patch button with its timer), then the log, newest first, 30 lines at most.
 - **Panel**, one tab at a time:
   - **Shop:** an incident notice, the [goal card](#feedback-and-guidance), the rewrite card (Era 10, while a rewrite
     is pending), the buy amount, then the instructions ([Shop](#shop)).
-  - **Git:** the Refactoring card, the goal card, the Grand Refactoring and the wall of fame card after the ending,
-    the skills with the Commits left, and the git log.
-  - **Settings:** language, currency, design, code language (Auto follows the era), sound, key hints, hints, save
-    download and import (a `.json` file), stats, reset, and "Trigger an incident" to practise the fix.
+  - **Git:** the Refactoring card, the Grand Refactoring and the wall of fame card after the ending, the git log, and
+    the skills with the Commits left.
+  - **Settings:** language, currency, design, story screens, code language (Auto follows the era), sound, key hints,
+    hints, save download and import (a `.json` file), stats, reset, and "Trigger an incident" to practise the fix.
   - **Debug** (debug builds only): the debug panel, opened by its toggle next to the title.
-- **Celebration** (`CelebrationScreen.svelte`): a modal on each release and on the ending. The command that was run,
-  a title and text, a quote from the story, the run's stats, and one button to go on. The ending adds the
-  wall of fame card (`WallCard.svelte`: make an end card, see the wall) and the Grand Refactoring.
+- **Story screens** (`StoryScene.svelte`): a new game, each release and the first ending ([Story
+  screens](#story-screens)).
+- **Celebration** (`CelebrationScreen.svelte`): the page of the ending, a modal under its story screen. The command that
+  was run, a title and text, the run's stats, one button to go on, the wall of fame card (`WallCard.svelte`: make an end
+  card, see the wall) and the Grand Refactoring. A New Game+ ending also quotes the story, as it has no story screen.
 - **End card** (`EndCardDialog.svelte`): a dialog over the ending or the Git tab. A live preview, the player's name
   ("Anonymous" when empty), the design, the era theme (Dyson sphere and Retro desk only; the other four show all ten
   eras) and the format, which starts as the screen is held. Only its middle scrolls: Close, Save and Join stay in reach.
@@ -177,6 +180,14 @@ level. Max buys as many levels as the money allows. A batch the player can't pay
   `lore`, coloured through the state tokens in `components.css` (`incident` in `incident.css`).
 - **The story.** The script speaks in the console, in lowercase and the first person. A previous developer leaves
   commits in the git log, written as `[TAG] scope: message`. Beats and triggers are in [docs/lore.md](docs/lore.md).
+  The story is always in sight and never in the way: only the [story screens](#story-screens) wait for the player.
+- **A new story line** is pinned in full on top of the console, one at a time, with the mark of the drawing in use. It
+  joins the log on "Got it" or after its reading time (`pinSeconds`: 4 s and 0.1 s per character), which stops during an
+  incident, a full screen or a hidden tab. Five lines wait at most: beyond that, the oldest go straight to the log. A
+  commit links to the git log, and leaves a dot on the Git tab until the newest commit is on screen (`loreUnread`, in
+  the save). Lines that have a full screen (`hasOwnScreen`) are neither pinned nor unread. After a reload, the console
+  starts with the last words of the script. In the two-line ticker of phones, a line is cut and waits for the anomalies
+  to be patched: they can expire, it cannot.
 - **Stall hints** (`src/ui/lib/hints.ts`): one at a time, pinned above the log as `// hint: ...`, with a "Got it"
   button. A hint shows only after its condition has held for its delay (`HINTS`, 5 to 60 s of play). It never shows
   twice, and it is done once the player gets past it. Settings can turn hints off. A new hint is a rule in `HINTS`, an
@@ -190,6 +201,35 @@ level. Max buys as many levels as the money allows. A batch the player can't pay
   text of the card scrolls: the button stays in sight (`play:smoke` checks it in every design and era, `play:phone` on
   a phone held both ways). The status bar counts the downtime. The shop shows a notice, and every instruction greys out,
   `run()` included. The browser tab gets a flagged title and the red favicon (`src/ui/lib/tab.ts`).
+
+## Story screens
+
+`StoryScene.svelte` covers the game for the big steps of the story. The picture is a canvas (`src/ui/story/`) and the
+words are text over it, so they translate and a screen reader reads them. The colours are Classic's in the three
+designs.
+
+The player switches between two drawings, on the screen or in the settings. The choice is kept, and wins over the
+default:
+
+| Drawing | Picture | Default |
+| :--- | :--- | :--- |
+| `passage` | A slash cuts the screen between the era that ends, with prev's commit, and the one that opens, with the script's line. The ending shows the ten eras side by side. | Yes |
+| `line` | The script is a single line wound around its star, a turn per era. prev's commit is what the newest turn says. | With reduced motion |
+
+- **In and out are mirrors** (`passage-motion.ts`): 0.62 s for one slash, 0.84 s for the nine of the ending. Before the
+  slash, the game as it was turns into the era that ends; behind it, the era that opens turns into the new game. The old
+  game is a still copy of the page (`ghost.ts`), since the real one has already changed era. `line` fades in and out in
+  the same time.
+- **Closing never waits:** the button and Escape work from the first frame. Game keys do nothing meanwhile. One press
+  closes one screen: a held key, or a second one on the way out, leaves the page of the ending open.
+- **The clock of a new game starts once its opening is closed.** Behind the other screens, the game goes on.
+- **Time counts by shown frames**, 34 ms at most each: after a page that hung, the slash moves instead of being there
+  already.
+- **The story stands beside `.screen`**, in `.stage`, so the styles of the era behind don't reach it.
+- **Three layouts** (`sceneLayout`): desktop, phone, and phone on its side. The picture always fills the screen, and the
+  words keep a readable size: on a screen too small for them, it scrolls above its footer.
+
+Check a change on `/artboards/story.html`, in both languages: French is the longer one.
 
 ## Keyboard
 
@@ -222,7 +262,7 @@ hover and while the "keyboard shortcuts" setting is on (`data-key-hints` on `.sc
   (`src/ui/lib/currency.ts`): before that, their players see dollars. The settings then list such a currency only for
   the player who has it, with its era, so that dollars can still be picked instead.
 - **Tone:** UI labels and shop descriptions are plain and factual: what it does, with its numbers. The humour goes
-  in the console, the git log, the hints and the celebrations.
+  in the console, the git log, the hints and the ending.
 
 ## Effects and incident
 
@@ -251,14 +291,15 @@ part):
   Era 5 (`compactStats` in `src/ui/lib/status.ts`). An incident adds a row for its downtime. Open, it shows every stat.
 - **Goal card** (`data-goal`): the title, the progress and the meter. Once the release is ready, its command takes the
   line, one tap away.
-- **Console:** one line beside a panel, two beside the script or when there is a patch or a hint to tap.
+- **Console:** one line beside a panel, two beside the script or when there is a patch, a hint or a new story line. The
+  story line is cut at two lines there, and whole in the sheet.
 - **Buy amount:** 28 px buttons with a 44 px touch area, which runs 8 px over the top of the list.
 
 The nav has icons and short names of its own (`nav.*`), as the file and tab names don't fit. While the script shows, the
 nav's shop item carries the release badge, since the goal card above the tabs is out of sight. Touch screens hide the
-key caps and the key line. The page never scrolls, so anything taller than the screen (the ending) scrolls itself, and
-the end card dialog fills the screen. Fields are 16 px on touch screens: under that, iOS zooms the page in on them. The
-build is also an installable, offline PWA ([docs/development.md](docs/development.md#phones-and-the-pwa)).
+key caps and the key line. The page never scrolls, so anything taller than the screen (the page of the ending) scrolls
+itself, and the end card dialog fills the screen. Fields are 16 px on touch screens: under that, iOS zooms the page in
+on them. The build is also an installable, offline PWA ([docs/development.md](docs/development.md#phones-and-the-pwa)).
 
 ## Accessibility
 
@@ -270,7 +311,8 @@ build is also an installable, offline PWA ([docs/development.md](docs/developmen
 - `[hidden]` always wins over a design's `display`.
 - Keyboard hints show unless the player turns them off. Touch screens hide them.
 - Live regions: the log is `polite`, the incident downtime `assertive`, the incident card a `role="alert"`, the pinned
-  hint a `role="status"`. The celebration is a modal dialog that takes the focus.
+  hint and the pinned story line a `role="status"`. The story screens and the celebration are modal dialogs that take
+  the focus, and the game behind them is `inert`.
 
 ## Rules for a UI change
 

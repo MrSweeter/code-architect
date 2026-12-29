@@ -25,7 +25,7 @@ Node 24 (`.nvmrc`). Run from the repo root.
 | `npm test` | Vitest, ~4 s. Always. |
 | `npm run check` | `svelte-check` + `tsc`. Always. |
 | `npm run lint` / `npm run format` | Biome. Always (`format` fixes). |
-| `npm run play:smoke` | Plays Eras 1-3 in the system Chrome, ~6 s. Any UI change. |
+| `npm run play:smoke` | Plays Eras 1-3 in the system Chrome, ~20 s. Any UI change. |
 | `npm run play:phone` | Checks the phone layout in every era and language. Any change that shows at 860 px or less. |
 | `npm run sim -- all 20 --runs=8 --eras` | Ten bots × 8 seeds on the real engine, ~90 s. Any rule or number change. |
 | `npm run dev` | Game at `http://localhost:5173/`, artboards at `/artboards/`, with the debug panel. |
