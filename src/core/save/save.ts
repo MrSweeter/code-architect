@@ -20,12 +20,12 @@ export class SaveError extends Error {
     override name = 'SaveError';
 }
 
-/** The top-level numbers of the state that only need to be finite and not negative; the other three have their own checks. */
+/** The top-level numbers of the state that only need to be finite and not negative; the other four have their own checks. */
 type RestoredNumber = Exclude<
     { [K in keyof GameState]-?: GameState[K] extends number ? K : never }[keyof GameState],
-    'version' | 'era' | 'criticalEra'
+    'version' | 'era' | 'criticalEra' | 'branchClosed'
 >;
-const CHECKED_APART: readonly (keyof GameState)[] = ['version', 'era', 'criticalEra'];
+const CHECKED_APART: readonly (keyof GameState)[] = ['version', 'era', 'criticalEra', 'branchClosed'];
 
 /**
  * The plain numbers of a fresh state, so a new field is restored without being listed here.
@@ -85,6 +85,8 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState {
     state.session = { earned: finiteOr(session.earned, 0), seconds: finiteOr(session.seconds, 0) };
     const criticalEra = finiteOr(data.criticalEra, 0);
     state.criticalEra = (ERA_IDS as readonly number[]).includes(criticalEra) ? (criticalEra as EraId) : 0;
+    const branchClosed = finiteOr(data.branchClosed, 0);
+    state.branchClosed = (ERA_IDS as readonly number[]).includes(branchClosed) ? (branchClosed as EraId) : 0;
     state.critical = normalizeCritical(data.critical, state.time);
     state.hintsShown = knownIds(data.hintsShown, HINT_IDS);
     // A save without its story keeps a fresh game's: the git log is never empty.

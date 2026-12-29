@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ERAS } from '../../src/core/data/eras';
 import { eraOpening, LORE } from '../../src/core/data/lore';
-import { checkLore, dueLore, markHintShown, markLoreRead } from '../../src/core/engine/lore';
+import { branchDue, checkLore, closeBranch, dueLore, markHintShown, markLoreRead } from '../../src/core/engine/lore';
 import { grandRefactor, shipRelease } from '../../src/core/engine/release';
 import { manualRun } from '../../src/core/engine/tick';
 import { deserializeState, serializeState } from '../../src/core/save/save';
@@ -56,6 +56,27 @@ describe('lore', () => {
         expect(dueLore(first)).not.toContain('p1_fortran');
         first.upgrades.var_x = 2;
         expect(dueLore(first)).toContain('p1_fortran');
+    });
+
+    it('offers the branch of an era until its line is closed, and again on the next run', () => {
+        const third = { html_page: 1, marquee: 1, hit_counter: 1 };
+        const state = makeState({ patch: { era: 3, lore: [...LORE_IDS] }, upgrades: third });
+        expect(branchDue(state)).toBe(true);
+        closeBranch(state);
+        expect(branchDue(state)).toBe(false);
+        state.era = 4;
+        expect(branchDue(state)).toBe(false);
+        Object.assign(state.upgrades, { var_mult: 1, if_crit: 1, try_catch: 1 });
+        expect(branchDue(state)).toBe(true);
+
+        Object.assign(state, { era: 10, singularityAt: 9000, branchClosed: 0 });
+        Object.assign(state.upgrades, { dyson_sphere: 1, simulate: 1, rewrite_const: 1 });
+        expect(branchDue(state)).toBe(false);
+        state.branchClosed = 3;
+        expect(grandRefactor(state, makeContext())).toBe(true);
+        Object.assign(state, { era: 3 });
+        Object.assign(state.upgrades, third);
+        expect(branchDue(state)).toBe(true);
     });
 
     it('leaves a commit unread until the git log shows it, unless a full screen just did', () => {

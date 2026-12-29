@@ -72,6 +72,7 @@ function everyFieldSet(): GameState {
         },
         lore: ['p1_init', 's1_ok', 'p1_faster'],
         loreUnread: ['p1_faster'],
+        branchClosed: 3,
         hintsShown: ['start', 'anomaly'],
     };
 }

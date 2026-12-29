@@ -262,4 +262,5 @@ How it looks is in [DESIGN.md](../DESIGN.md#story-screens).
 - **Every other line is pinned in the console** when it comes, the script's and prev's alike, until it is read. Then the
   script's joins the log and `stdout.log`, and prev's stays in the git log.
 - **prev left a branch in every era**, in its second [language](code-languages.md). Its commit comes with a
-  `git checkout` button, which shows the code in that language until the next release.
+  `git checkout` button, which shows the code in that language until the next release. Every run offers it again, but
+  the git log holds the commit once.

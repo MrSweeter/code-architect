@@ -359,7 +359,9 @@ async function momentFaults(browser: Browser, url: string, save: string): Promis
                 await shoot(page, 'checkout-open');
                 const both = await pin.locator('button:visible').count();
                 await button.tap();
-                return offered && switched && changed && both === 2 && (await pin.count()) === 0;
+                const back = (await button.textContent()) === 'git checkout rust';
+                await pin.locator('button').first().tap();
+                return offered && switched && changed && both === 2 && back && (await button.count()) === 0;
             },
         ),
         moment(

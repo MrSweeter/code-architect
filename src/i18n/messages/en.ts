@@ -483,9 +483,8 @@ export const en = {
         },
         drawing: { label: 'Story screens', passage: 'The passage', line: 'One line' },
         openLog: 'Open git log',
-        /** After `git checkout perl` in a pinned commit, then `git checkout main`. */
+        /** After `git checkout perl` in a pinned commit. */
         onBranch: "Switched to branch '{branch}'. Back on main at the next release.",
-        onMain: "Switched to branch 'main'.",
         unread: 'New commit',
     },
     /** Stall hints: one at a time, pinned on top of the console, never shown twice. */
