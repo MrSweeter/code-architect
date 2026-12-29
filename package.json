@@ -1,7 +1,7 @@
 {
     "name": "code-architect",
     "private": true,
-    "version": "0.1.2-beta.1",
+    "version": "0.1.3",
     "description": "The Code Architect: an incremental game where your upgrades are lines of code.",
     "type": "module",
     "scripts": {
