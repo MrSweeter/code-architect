@@ -22,7 +22,7 @@
         highlight?: UpgradeId | null;
         file: FileRole;
         onfile: (role: FileRole) => void;
-        onrun: (x: number, y: number) => void;
+        onrun: (x: number, y: number, event: MouseEvent) => void;
     } = $props();
 
     const def = $derived(CODE_LANGUAGES[language]);
@@ -96,7 +96,7 @@
         const target = event.currentTarget as HTMLElement;
         const box = target.getBoundingClientRect();
         const fromPointer = event.clientX !== 0 || event.clientY !== 0;
-        onrun(fromPointer ? event.clientX : box.left + 40, fromPointer ? event.clientY : box.top);
+        onrun(fromPointer ? event.clientX : box.left + 40, fromPointer ? event.clientY : box.top, event);
     }
 </script>
 

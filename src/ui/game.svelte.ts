@@ -33,7 +33,7 @@ import { createFormatter, type Formatter } from './lib/formatter';
 import type { Celebration } from './lib/goal';
 import { activeHint, type StuckSince, updateStuck } from './lib/hints';
 import { storedLocale } from './lib/locale';
-import { type LogDraft, type LogEntry, languagesUnlockedLog, logForEvent } from './lib/log';
+import { type LogDraft, type LogEntry, languagesUnlockedLog, logForEvent, scriptRefusedLog } from './lib/log';
 import { type SaveDownload, saveDownload } from './lib/save-file';
 import { type EraFolds, type ShopGroup, shopGroups, shortcutRows } from './lib/shop';
 import type { ShortcutAction, ShortcutTab } from './lib/shortcuts';
@@ -123,6 +123,7 @@ export class GameController {
     #nextId = 1;
     #tabBeforeDebug: PanelTab = 'shop';
     #lastCritLog = 0;
+    #scriptRefused = false;
     #lastCelebrated: Record<'crit' | 'quantum', number> = {
         crit: Number.NEGATIVE_INFINITY,
         quantum: Number.NEGATIVE_INFINITY,
@@ -243,6 +244,15 @@ export class GameController {
             this.#lastClick = { x, y };
         }
         manualRun(this.state, this.#ctx);
+    }
+
+    /** Input made by a script does nothing. The console says it once: a script can press a thousand times a second. */
+    refuseScript(): void {
+        if (this.#scriptRefused) {
+            return;
+        }
+        this.#scriptRefused = true;
+        this.pushLog(scriptRefusedLog());
     }
 
     buy(id: UpgradeId): void {

@@ -11,6 +11,7 @@
     import { buildFile } from '../lib/files';
     import { goalCard, goalNeedsAttention } from '../lib/goal';
     import { hintText } from '../lib/hints';
+    import { fromPlayer } from '../lib/input';
     import { type NavItemId, navActive, type PhoneView } from '../lib/nav';
     import { rewriteRows } from '../lib/rewrite';
     import { shopGroups } from '../lib/shop';
@@ -48,7 +49,11 @@
     let screen: HTMLDivElement | undefined = $state();
 
     /** Floating numbers live inside the screen; artboards scale it, so undo the scale too. */
-    function run(clientX: number, clientY: number) {
+    function run(clientX: number, clientY: number, event: MouseEvent) {
+        if (!fromPlayer(event)) {
+            game.refuseScript();
+            return;
+        }
         if (!screen) {
             game.run();
             return;
@@ -62,7 +67,7 @@
     function runFromBar(event: MouseEvent) {
         const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
         const fromPointer = event.clientX !== 0 || event.clientY !== 0;
-        run(fromPointer ? event.clientX : box.left + box.width / 2, fromPointer ? event.clientY : box.top);
+        run(fromPointer ? event.clientX : box.left + box.width / 2, fromPointer ? event.clientY : box.top, event);
     }
 
     /**

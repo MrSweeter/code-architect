@@ -212,6 +212,7 @@ export const fr: Messages = {
         rewrite: 'edit(gameData) : {constant} vaut maintenant {value}',
         grandRefactor: 'Grand Refactoring tagué {version} : retour au terminal, Commits x2 pour de bon',
         loreCommit: 'Nouveau commit dans le git log, par {author}',
+        scriptRefused: "Joli script, mais ici les boucles s'achètent",
     },
     incident: {
         title: 'CRITIQUE',

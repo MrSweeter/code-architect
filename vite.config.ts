@@ -1,24 +1,27 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import type { Plugin } from 'vite';
+import type { ConfigEnv, Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
 const DEBUG_PANEL = 'virtual:debug-panel';
 
 /**
+ * The one rule for what a debug build is: the dev server and `build:cheats`. Not `import.meta.env.DEV`: it follows
+ * `NODE_ENV`, so a shell that sets `development` would put debug code in a normal build.
+ */
+function debugEnabled({ command, mode }: ConfigEnv): boolean {
+    return command === 'serve' || mode === 'cheats';
+}
+
+/**
  * The debug panel and its toggle on the dev server and in `build:cheats`, `null` in a normal build. A dynamic
  * import behind a `false` constant is not enough: the bundler still emits the chunk, unreferenced, in `dist/`.
  */
-function debugPanel(): Plugin {
-    let enabled = false;
+function debugPanel(enabled: boolean): Plugin {
     return {
         name: 'debug-panel',
-        configResolved(config) {
-            // Same rule as src/ui/debug/flag.ts.
-            enabled = config.command === 'serve' || config.mode === 'cheats';
-        },
         resolveId: (source) => (source === DEBUG_PANEL ? `\0${DEBUG_PANEL}` : null),
         load(id) {
             if (id !== `\0${DEBUG_PANEL}`) {
@@ -94,9 +97,12 @@ const pwa = VitePWA({
     },
 });
 
-export default defineConfig(({ mode }) => ({
-    plugins: [svelte(), debugPanel(), pwa, manifestInGameOnly],
-    define: { __APP_RELEASE__: JSON.stringify(RELEASE) },
+export default defineConfig((env) => ({
+    plugins: [svelte(), debugPanel(debugEnabled(env)), pwa, manifestInGameOnly],
+    define: {
+        __APP_RELEASE__: JSON.stringify(RELEASE),
+        __DEBUG_ENABLED__: JSON.stringify(debugEnabled(env)),
+    },
     base: './',
     build: {
         rollupOptions: {
@@ -104,7 +110,7 @@ export default defineConfig(({ mode }) => ({
                 Object.entries({
                     game: 'index.html',
                     wall: 'wall/index.html',
-                    ...(mode === 'game' ? {} : ARTBOARDS),
+                    ...(env.mode === 'game' ? {} : ARTBOARDS),
                 }).map(([name, file]) => [name, resolve(import.meta.dirname, file)]),
             ),
         },

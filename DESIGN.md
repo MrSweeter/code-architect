@@ -186,6 +186,9 @@ From `shortcutFor` in `src/ui/lib/shortcuts.ts`. Keys with a modifier, or typed 
 | I, G, S | Shop, Git, Settings tabs |
 | D | Debug panel, in debug builds only |
 
+Keys and `run()` clicks made by a script (`isTrusted: false`) do nothing (`fromPlayer` in `src/ui/lib/input.ts`): the
+console answers once per session.
+
 Buttons carry `aria-keyshortcuts`. Key caps (`.key-cap`) and the editor's key line show only with a pointer that can
 hover and while the "keyboard shortcuts" setting is on (`data-key-hints` on `.screen`).
 

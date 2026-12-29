@@ -6,6 +6,7 @@
     import { DEBUG_ENABLED } from './debug/flag';
     import { type DesignId, isDesignId, PHONE_QUERY, shownDesign } from './designs';
     import { GameController } from './game.svelte';
+    import { fromPlayer } from './lib/input';
     import { describeTarget, shortcutFor } from './lib/shortcuts';
     import { tabInfo } from './lib/tab';
     import type { PwaState } from './pwa.svelte';
@@ -102,6 +103,10 @@
             ...describeTarget(event.target, focusedByPointer),
         });
         if (!action) {
+            return;
+        }
+        if (!fromPlayer(event)) {
+            game.refuseScript();
             return;
         }
         event.preventDefault();

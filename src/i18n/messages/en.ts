@@ -209,6 +209,8 @@ export const en = {
         rewrite: 'edit(gameData): {constant} is now {value}',
         grandRefactor: 'Grand Refactoring tagged {version}: back to the terminal, Commits x2 for good',
         loreCommit: 'New commit in the git log, by {author}',
+        /** The player's own script pressed the keys or clicked run(). Doesn't say how the game can tell. */
+        scriptRefused: 'Nice script, but here you buy your loops',
     },
     /** A critical anomaly: production is down until the player's incident fix. */
     incident: {

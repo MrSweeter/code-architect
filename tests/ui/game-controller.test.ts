@@ -221,6 +221,16 @@ describe('GameController', () => {
         expect(game.log).toHaveLength(0);
     });
 
+    it('answers a script once and gives it nothing', () => {
+        const game = new GameController(options());
+        game.refuseScript();
+        game.refuseScript();
+        expect(game.log).toHaveLength(1);
+        expect(game.log[0]?.render(game.fmt, game.language)).toContain('Nice script');
+        expect(game.state.stats.manualRuns).toBe(0);
+        expect(game.state.money).toBe(0);
+    });
+
     it('keeps the save from before the first cheat and restores it', () => {
         const storage = memoryStore();
         const game = new GameController(options(storage));

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fromPlayer } from '../../src/ui/lib/input';
 import { describeElement, type KeyInput, shortcutFor, upgradeKey } from '../../src/ui/lib/shortcuts';
 
 const press = (key: string, extra: Partial<KeyInput> = {}) =>
@@ -34,6 +35,14 @@ describe('shortcutFor', () => {
 
     it('ignores a held run key so it cannot autoclick', () => {
         expect(press(' ', { repeat: true })).toBeNull();
+    });
+});
+
+describe('fromPlayer', () => {
+    it('refuses an event made by a script, unless scripts may play', () => {
+        expect(fromPlayer({ isTrusted: true }, false)).toBe(true);
+        expect(fromPlayer({ isTrusted: false }, false)).toBe(false);
+        expect(fromPlayer({ isTrusted: false }, true)).toBe(true);
     });
 });
 
