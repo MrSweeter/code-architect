@@ -9,6 +9,7 @@ import { ONLINE_ONLY } from '../../vite.config';
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const form = readFileSync(join(ROOT, '.github/ISSUE_TEMPLATE', WALL_FORM), 'utf8');
 const workflow = readFileSync(join(ROOT, '.github/workflows/wall.yml'), 'utf8');
+const check = readFileSync(join(ROOT, '.github/workflows/wall-check.yml'), 'utf8');
 
 /** What the game, the issue form and the workflow must agree on. */
 describe('wall of fame form', () => {
@@ -29,6 +30,19 @@ describe('wall of fame form', () => {
         expect(workflow).toContain(
             "if: github.event.label.name == 'on-the-wall' && github.event.sender.login == github.repository_owner",
         );
+    });
+
+    it('is checked for any visitor, by a workflow that can publish nothing', () => {
+        const [, label] = form.match(/^labels: \[(.+)\]$/m) ?? [];
+        expect(check).toContain(`contains(github.event.issue.labels.*.name, '${label}')`);
+        expect(check).not.toContain('contents: write');
+        // Not on an edit, which a visitor can repeat without end.
+        expect(check).toMatch(/^ {2}issues:\n {4}types: \[opened\]$/m);
+        // The text of an issue or a comment never becomes part of a script.
+        expect([...check.matchAll(/\{\{ (.*?) \}\}/g)].map(([, value]) => value)).toEqual([
+            'github.token',
+            'github.event.issue.number',
+        ]);
     });
 
     it('is saved on the branch the page reads', () => {
