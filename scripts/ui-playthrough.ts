@@ -13,6 +13,7 @@ import type { GameState } from '../src/core/types';
 import { SKILL_IDS } from '../src/core/types';
 import { fr } from '../src/i18n/messages/fr';
 import { PROFILES, savingForGoal, shipGoals, shouldRefactor, spendCommits, spendMoney } from '../src/sim/policy';
+import { DESIGN_IDS } from '../src/ui/designs';
 import { STORAGE_KEYS } from '../src/ui/storage';
 
 const OUT = process.argv.find((a) => a.startsWith('--out='))?.slice(6) ?? '/tmp/ui-play';
@@ -223,6 +224,92 @@ async function scriptFaults(page: Page): Promise<string[]> {
     }
     if ((await runsAfter(() => line.click())) !== 1) {
         found.push("the player's click did not run");
+    }
+    return found;
+}
+
+/** Where the number of a keyboard run() shows: always in the editor, even with its line scrolled away. */
+async function runNumberFaults(page: Page): Promise<string[]> {
+    const found: string[] = [];
+    const size = page.viewportSize();
+    // A small laptop: low enough for the script to scroll.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    // The numbers of one press, against the box they must start in.
+    const press = async (box: string, slack: number) => {
+        const before = await page.locator('.floater').count();
+        await page.keyboard.press('Space');
+        return page.evaluate(
+            ({ before, box, slack }) => {
+                const screen = document.querySelector('.screen')?.getBoundingClientRect();
+                const area = document.querySelector(box)?.getBoundingClientRect();
+                const added = [...document.querySelectorAll<HTMLElement>('.floater')].slice(before);
+                return (
+                    screen !== undefined &&
+                    area !== undefined &&
+                    added.length > 0 &&
+                    added.every((floater) => {
+                        const x = screen.left + Number.parseFloat(floater.style.left);
+                        const y = screen.top + Number.parseFloat(floater.style.top);
+                        return (
+                            x >= area.left - slack &&
+                            x <= area.right + slack &&
+                            y >= area.top - slack &&
+                            y <= area.bottom + slack
+                        );
+                    })
+                );
+            },
+            { before, box, slack },
+        );
+    };
+    await page.locator('div.tabs button.tab').nth(2).click();
+    const design = page.locator('.field-design select');
+    const chosen = await design.inputValue();
+    for (const id of DESIGN_IDS) {
+        await design.selectOption(id);
+        // Off the list, which keeps the keys to itself.
+        await design.blur();
+        await page.locator('.code-run').evaluate((line) => line.scrollIntoView({ block: 'center' }));
+        if (!(await press('.code', 0))) {
+            found.push(`${id}: the number of a visible run() is not in the editor`);
+        }
+        let hidden = 0;
+        for (const end of ['top', 'bottom']) {
+            const away = await page.locator('.code').evaluate((pane, side) => {
+                pane.scrollTop = side === 'top' ? 0 : pane.scrollHeight;
+                const box = pane.getBoundingClientRect();
+                const line = pane.querySelector('.code-run')?.getBoundingClientRect();
+                return line !== undefined && (line.bottom <= box.top || line.top >= box.bottom);
+            }, end);
+            if (!away) {
+                continue;
+            }
+            hidden++;
+            if (!(await press('.code', 0))) {
+                found.push(`${id}: the number of run() leaves the editor scrolled to the ${end}`);
+            }
+            await page.screenshot({ path: `${OUT}/run-number-${id}-${end}.png` });
+            // Reached with Tab, the line is a button that presses itself.
+            await page.keyboard.press('Tab');
+            await page.locator('.code-run').evaluate((line) => (line as HTMLElement).focus({ preventScroll: true }));
+            if (!(await press('.code', 0))) {
+                found.push(`${id}: the number of a focused run() leaves the editor scrolled to the ${end}`);
+            }
+            await page.locator('.code-run').blur();
+        }
+        if (hidden === 0) {
+            found.push(`${id}: the script is too short to scroll run() away`);
+        }
+        await page.locator('.editor-tab[data-role="library"]').click();
+        // The jitter of a number, 12 px.
+        if (!(await press('.run-button', 12))) {
+            found.push(`${id}: the number is not on the run button of the library`);
+        }
+        await page.locator('.editor-tab[data-role="main"]').click();
+    }
+    await design.selectOption(chosen);
+    if (size) {
+        await page.setViewportSize(size);
     }
     return found;
 }
@@ -458,6 +545,10 @@ async function main(): Promise<void> {
         }
     }
 
+    // Check 10: the number of a keyboard run(), on the longest script of this run.
+    const numberProblems = await runNumberFaults(page);
+    log(`CHECK10 keyboard run numbers: ${numberProblems.join(', ') || 'in the editor'}`);
+
     // Check 3 and offline setup, at the ending (or the stop era).
     await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('div.tabs button.tab')[1]?.click());
     await page.waitForSelector('ul.skill-list');
@@ -547,6 +638,7 @@ async function main(): Promise<void> {
         mismatches > 0 ? `${mismatches} plan mismatches` : '',
         errors.length > 0 ? `${errors.length} console errors` : '',
         ...scriptProblems,
+        ...numberProblems,
     ].filter(Boolean);
     log(problems.length > 0 ? `FAIL: ${problems.join(', ')}` : 'PASS');
     writeFileSync(`${OUT}/run.log`, logLines.join('\n'));

@@ -7,6 +7,7 @@
     import { type DesignId, isDesignId, PHONE_QUERY, shownDesign } from './designs';
     import { GameController } from './game.svelte';
     import { fromPlayer } from './lib/input';
+    import { runPointOf } from './lib/run-point';
     import { describeTarget, shortcutFor } from './lib/shortcuts';
     import { tabInfo } from './lib/tab';
     import type { PwaState } from './pwa.svelte';
@@ -66,16 +67,22 @@
         storage.setItem(STORAGE_KEYS.design, id);
     }
 
-    /** Where a keyboard run() shows its floating number: on the run() line, in screen coordinates. */
-    function runLinePosition(): { x: number; y: number } | undefined {
+    /** The run controls: the bar of phones, the run() line of the main file, the button under the other files. */
+    const RUN_CONTROLS = ['.run-bar', '.code-run', '.run-button'];
+
+    /** Where a keyboard run() shows its floating number, in screen coordinates. */
+    function keyboardRunPoint(): { x: number; y: number } | undefined {
         const screen = document.querySelector<HTMLElement>('.screen');
-        const line = document.querySelector<HTMLElement>('.code-run');
-        if (!screen || !line) {
+        // The CSS hides the controls out of use: those have no box.
+        const control = RUN_CONTROLS.map((selector) => document.querySelector(selector)).find(
+            (element) => element && element.getClientRects().length > 0,
+        );
+        if (!screen || !control) {
             return undefined;
         }
         const screenBox = screen.getBoundingClientRect();
-        const lineBox = line.getBoundingClientRect();
-        return { x: lineBox.left - screenBox.left + 40, y: lineBox.top - screenBox.top };
+        const point = runPointOf(control);
+        return { x: point.x - screenBox.left, y: point.y - screenBox.top };
     }
 
     /** The focused control was clicked rather than reached with Tab: Space and Enter stay game keys. */
@@ -114,7 +121,7 @@
             // Held-key repeats are not prevented: off the clicked control, they cannot press it on keyup.
             event.target.blur();
         }
-        game.shortcut(action, action.type === 'run' ? runLinePosition() : undefined);
+        game.shortcut(action, action.type === 'run' ? keyboardRunPoint() : undefined);
     }
 
     onMount(() => game.start());

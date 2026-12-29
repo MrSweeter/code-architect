@@ -118,7 +118,7 @@ What each area holds, from `GameScreen.svelte`. Every design keeps all of it; on
     and stop at both ends. The card on top follows.
   - **Gems:** the colour of a card tells the Grand Refactorings: Gold (v10), Emerald (v21), Amethyst (v32), Copper
     (v43), Sapphire (v54), then Prism for good (v65 and more).
-- **Floating numbers** (`FloatingLayer.svelte`): over everything, where the player clicked.
+- **Floating numbers** (`FloatingLayer.svelte`): over everything, where the player clicked or at the run control.
 
 ## Shop
 
@@ -154,8 +154,10 @@ level. Max buys as many levels as the money allows. A batch the player can't pay
 
 - **A purchase** pulses its shop row and its lines in the editor. The editor scrolls its own pane (never the page) to
   bring those lines into view, and leaves a line already in view where it is.
-- **A run** throws a floating number from the click. A lucky cycle (`crit`) and a quantum hit (`quantum`) get their
-  own floater, at most one of each every 2 s; a clicked quantum hit also flashes and shakes the screen.
+- **A run** throws a floating number from the click. From the keyboard, it starts on the run control in use, or at the
+  nearest edge of the editor when the `run()` line is scrolled out of it (`run-point.ts`): a run always shows its
+  number. A lucky cycle (`crit`) and a quantum hit (`quantum`) get their own floater, at most one of each every 2 s; a
+  clicked quantum hit also flashes and shakes the screen.
 - **The log** (`src/ui/lib/log.ts`) has tones: `info`, `success`, `bonus`, `warn`, `error`, `crit`, `incident`,
   `lore`, coloured through the state tokens in `components.css` (`incident` in `incident.css`).
 - **The story.** The script speaks in the console, in lowercase and the first person. A previous developer leaves
