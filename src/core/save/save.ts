@@ -1,4 +1,5 @@
 import { CRITICALS } from '../data/criticals';
+import { LORE } from '../data/lore';
 import { MAX_REWRITE_TIER } from '../data/rewrites';
 import { endingRecord } from '../formulas';
 import { createInitialState, SAVE_VERSION } from '../state';
@@ -90,7 +91,10 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState {
     state.critical = normalizeCritical(data.critical, state.time);
     state.hintsShown = knownIds(data.hintsShown, HINT_IDS);
     // A save without its story keeps a fresh game's: the git log is never empty.
-    state.lore = Array.isArray(data.lore) ? knownIds(data.lore, LORE_IDS) : state.lore;
+    if (Array.isArray(data.lore)) {
+        state.lore = knownIds(data.lore, LORE_IDS);
+        addPastBranches(state);
+    }
     state.loreUnread = knownIds(data.loreUnread, LORE_IDS).filter((id) => state.lore.includes(id));
     // Live anomalies and buffs are short-lived and tied to the run clock: they are not restored.
     // A critical anomaly is: reloading the page must not skip its incident fix.
@@ -103,6 +107,22 @@ function knownIds<T extends string>(raw: unknown, ids: readonly T[]): T[] {
         return [];
     }
     return [...new Set(raw)].filter((id): id is T => ids.includes(id as T));
+}
+
+/**
+ * A story saved before prev left branches (v0.1.2-beta.1) gets those of the past eras at their place, and all of them
+ * once the game is finished. Unlocked by the engine, they would be announced at once, with nothing left to check out.
+ */
+function addPastBranches(state: GameState): void {
+    const last = state.singularityAt === null ? state.era - 1 : state.era;
+    for (const [order, id] of LORE_IDS.entries()) {
+        const { branch } = LORE[id];
+        if (branch === undefined || branch > last || state.lore.includes(id)) {
+            continue;
+        }
+        const next = state.lore.findIndex((other) => LORE_IDS.indexOf(other) > order);
+        state.lore.splice(next < 0 ? state.lore.length : next, 0, id);
+    }
 }
 
 /** All or nothing: an ending with a made-up number would be shown to other players. */

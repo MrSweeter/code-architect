@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { dueLore } from '../../src/core/engine/lore';
 import {
     deserializeState,
     exportSave,
@@ -70,7 +71,7 @@ function everyFieldSet(): GameState {
             incidents: 5,
             date: NOW - 5000,
         },
-        lore: ['p1_init', 's1_ok', 'p1_faster'],
+        lore: ['p1_init', 's1_ok', 'p1_fortran', 'p1_faster', 'p2_asm', 'p3_perl'],
         loreUnread: ['p1_faster'],
         branchClosed: 3,
         hintsShown: ['start', 'anomaly'],
@@ -176,6 +177,35 @@ describe('save', () => {
         });
         const later = { ...restored, refactorCount: 999, lastSavedAt: NOW + 5000 };
         expect(deserializeState(serializeState(later), NOW).ending).toEqual(restored.ending);
+    });
+
+    it('puts the branches of the past eras in a story saved before them, silently', () => {
+        const lore = ['p1_init', 's1_ok', 'p1_faster', 's2_ready', 'p2_port', 'p2_goto', 's3_visitors', 'p3_online'];
+        const save = { version: SAVE_VERSION, era: 3, upgrades: { html_page: 1, marquee: 1, hit_counter: 1 }, lore };
+        const restored = deserializeState(JSON.stringify(save), NOW);
+        expect(restored.lore).toEqual([
+            'p1_init',
+            's1_ok',
+            'p1_fortran',
+            'p1_faster',
+            's2_ready',
+            'p2_port',
+            'p2_asm',
+            'p2_goto',
+            's3_visitors',
+            'p3_online',
+        ]);
+        expect(restored.loreUnread).toEqual([]);
+        // The branch of the current era is still to come, with its button.
+        expect(dueLore(restored)).toContain('p3_perl');
+        expect(deserializeState(serializeState(restored), NOW).lore).toEqual(restored.lore);
+        // A finished game has no button left: its last branch is as silent as the others, even with the instructions of
+        // Era 10 gone in a Refactoring.
+        const finished = makeState({
+            patch: { era: 10, singularityAt: 9000, lore: ['p1_init', 'p10_keys', 'p_reveal'] },
+        });
+        const { lore: ended } = deserializeState(serializeState(finished), NOW);
+        expect(ended.slice(-3)).toEqual(['p10_keys', 'p10_lisp', 'p_reveal']);
     });
 
     it.each([0, 2, 99, undefined])('refuses a save of another version (%s): it is not migrated', (version) => {
