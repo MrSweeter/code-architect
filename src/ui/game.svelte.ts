@@ -26,9 +26,10 @@ import {
     type SkillId,
     type UpgradeId,
 } from '../core/types';
-import type { Locale } from '../i18n';
+import { type CurrencyCode, detectCurrency, isCurrencyCode, type Locale } from '../i18n';
 import { DEBUG_ENABLED } from './debug/flag';
 import { type CodeLanguageSetting, isCodeLanguageSetting, resolveLanguage } from './lib/code/resolve';
+import { resolveCurrency } from './lib/currency';
 import { createFormatter, type Formatter } from './lib/formatter';
 import type { Celebration } from './lib/goal';
 import { activeHint, type StuckSince, updateStuck } from './lib/hints';
@@ -81,6 +82,8 @@ const CELEBRATE_EVERY_MS = 2000;
 export class GameController {
     state: GameState = $state(createInitialState());
     locale: Locale = $state('en');
+    /** The player's own currency, picked or guessed: a UI preference, never part of the save. */
+    ownCurrency: CurrencyCode = $state('USD');
     tab: PanelTab = $state('shop');
     log: LogEntry[] = $state([]);
     floaters: Floater[] = $state([]);
@@ -116,7 +119,9 @@ export class GameController {
     /** A touch screen, set by the page (`pointer: coarse`): the text speaks of taps, not clicks and keys. */
     touch = $state(false);
 
-    fmt: Formatter = $derived(createFormatter(this.locale, this.touch));
+    /** The currency money is shown in: the player's own only once its era is reached. */
+    currency: CurrencyCode = $derived(resolveCurrency(this.ownCurrency, currentEra(this.state)));
+    fmt: Formatter = $derived(createFormatter(this.locale, this.touch, this.currency));
     /** The language the code is shown in: a pinned one only once its era is reached. */
     language: CodeLanguageId = $derived(resolveLanguage(this.codeLanguage, currentEra(this.state)));
 
@@ -158,6 +163,8 @@ export class GameController {
         const storedLanguage = this.#storage.getItem(STORAGE_KEYS.codeLanguage);
         this.codeLanguage = isCodeLanguageSetting(storedLanguage) ? storedLanguage : 'auto';
         this.locale = options.locale ?? storedLocale(this.#storage, options.languages ?? []);
+        const storedCurrency = this.#storage.getItem(STORAGE_KEYS.currency);
+        this.ownCurrency = isCurrencyCode(storedCurrency) ? storedCurrency : detectCurrency(options.languages ?? []);
         this.playerName = this.#storage.getItem(STORAGE_KEYS.playerName) ?? '';
         this.hasPrecheat = DEBUG_ENABLED && this.#storage.getItem(STORAGE_KEYS.precheatSave) !== null;
         if (options.state) {
@@ -385,6 +392,13 @@ export class GameController {
         this.locale = locale;
         if (this.#persist) {
             this.#storage.setItem(STORAGE_KEYS.locale, locale);
+        }
+    }
+
+    setCurrency(currency: CurrencyCode): void {
+        this.ownCurrency = currency;
+        if (this.#persist) {
+            this.#storage.setItem(STORAGE_KEYS.currency, currency);
         }
     }
 

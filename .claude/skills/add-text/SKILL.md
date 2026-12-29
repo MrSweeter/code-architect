@@ -21,7 +21,7 @@ from) and `src/i18n/messages/fr.ts`. Components never hard-code text. The only e
    sentence by concatenating keys: word order differs between the languages.
 5. **Format numbers, money and durations** with `src/i18n/format.ts` (`formatMoney`, `formatNumber`,
    `formatDuration`). They follow the locale: `$12.5M` in English, `12,5 M$` in French, which also uses the long scale
-   (`Md`, `Bn`).
+   (`Md`, `Bn`). In the UI, call `fmt.money`: it also shows the currency the player picked.
 
 ## French style
 

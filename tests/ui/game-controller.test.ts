@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BALANCE } from '../../src/core/data/balance';
 import { ERAS } from '../../src/core/data/eras';
 import { exportSave, serializeState } from '../../src/core/save/save';
+import type { EraId } from '../../src/core/types';
 import { GameController } from '../../src/ui/game.svelte';
+import { currencyChoices } from '../../src/ui/lib/currency';
 import { memoryStore, STORAGE_KEYS } from '../../src/ui/storage';
 import { makeState, NOW, sequenceRng } from '../helpers';
 
@@ -24,6 +26,37 @@ describe('GameController', () => {
         const reloaded = new GameController({ ...options(storage), languages: ['en-US'] });
         expect(reloaded.state.money).toBe(1);
         expect(reloaded.locale).toBe('fr');
+    });
+
+    it('guesses the currency from the browser until the player picks one', () => {
+        const storage = memoryStore({ [STORAGE_KEYS.currency]: 'doubloon' });
+        const load = () => new GameController({ ...options(storage), locale: 'en', languages: ['en-GB'] });
+        const game = load();
+        expect(game.fmt.money(5)).toBe('£5');
+        game.setCurrency('JPY');
+        expect(load().fmt.money(5)).toBe('¥5');
+    });
+
+    it('shows dollars until the era of the currency, and keeps the choice', () => {
+        const game = new GameController({ ...options(), locale: 'en', languages: ['fr-BE'] });
+        const shownIn = (era: EraId) => {
+            game.state.era = era;
+            return game.fmt.money(5);
+        };
+        expect([shownIn(3), shownIn(4)]).toEqual(['$5', '€5']);
+        game.state.era = 5;
+        game.setCurrency('BTC');
+        // Back to Era 1, as a Grand Refactoring does.
+        expect([shownIn(5), shownIn(1), shownIn(4), shownIn(5)]).toEqual(['₿5', '$5', '$5', '₿5']);
+    });
+
+    it('lets a player keep dollars before their currency appears', () => {
+        const game = new GameController({ ...options(), locale: 'en', languages: ['fr-BE'] });
+        expect(currencyChoices(game.ownCurrency, 1)).toEqual(['USD', 'EUR', 'GBP', 'JPY']);
+        game.setCurrency('USD');
+        expect(currencyChoices(game.ownCurrency, 1)).toEqual(['USD', 'GBP', 'JPY']);
+        game.state.era = 4;
+        expect(game.fmt.money(5)).toBe('$5');
     });
 
     it('grants offline gains on load and logs them', () => {
@@ -57,8 +90,10 @@ describe('GameController', () => {
         const game = new GameController({ ...options(storage), state: makeState(), persist: false });
         game.save();
         game.setLocale('fr');
+        game.setCurrency('EUR');
         expect(storage.getItem(STORAGE_KEYS.save)).toBeNull();
         expect(storage.getItem(STORAGE_KEYS.locale)).toBeNull();
+        expect(storage.getItem(STORAGE_KEYS.currency)).toBeNull();
     });
 
     it('plays from the keyboard: run, buy the n-th shop row or a lettered one, patch, switch panel', () => {

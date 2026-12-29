@@ -134,8 +134,8 @@ of the pages the service worker answers with the game. Run `npx tsx scripts/make
 ### Saves
 
 The game saves to `localStorage` every 10 s, when the tab is hidden and when the page closes. A save that cannot
-be read is kept under `code-architect/save-broken` and a new game starts. Settings (locale, sound, hints,
-design, code language, buy amount) have their own keys and are not part of the save. All keys are
+be read is kept under `code-architect/save-broken` and a new game starts. Settings (locale, currency, sound,
+hints, design, code language, buy amount) have their own keys and are not part of the save. All keys are
 `code-architect/…` and listed in `src/ui/storage.ts`.
 
 Loading rebuilds a fresh state and copies in every known field it can check: a field or id the save lacks starts at

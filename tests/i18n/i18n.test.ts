@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectLocale, formatDuration, formatMoney, formatNumber, translate } from '../../src/i18n';
+import { detectCurrency, detectLocale, formatDuration, formatMoney, formatNumber, translate } from '../../src/i18n';
 import { en } from '../../src/i18n/messages/en';
 import { fr } from '../../src/i18n/messages/fr';
 
@@ -33,6 +33,13 @@ describe('formatMoney', () => {
         expect(spaces(formatMoney(1500, 'fr'))).toBe('1 500 $');
         expect(formatMoney(12_500_000, 'en')).toBe('$12.5M');
         expect(spaces(formatMoney(12_500_000, 'fr'))).toBe('12,5 M$');
+    });
+
+    it('swaps the symbol only, where the language puts it', () => {
+        expect(formatMoney(1500, 'en', 'EUR')).toBe('€1,500');
+        expect(formatMoney(-1500, 'en', 'GBP')).toBe('-£1,500');
+        expect(spaces(formatMoney(1500, 'fr', 'JPY'))).toBe('1 500 ¥');
+        expect(spaces(formatMoney(12_500_000, 'fr', 'BTC'))).toBe('12,5 M₿');
     });
 });
 
@@ -76,5 +83,20 @@ describe('detectLocale', () => {
     it('picks the first supported browser language', () => {
         expect(detectLocale(['de-DE', 'fr-BE', 'en'])).toBe('fr');
         expect(detectLocale(['de'])).toBe('en');
+    });
+});
+
+describe('detectCurrency', () => {
+    it.each([
+        { languages: ['fr-BE', 'en-GB'], currency: 'EUR' },
+        { languages: ['fr'], currency: 'EUR' },
+        { languages: ['fr-CA'], currency: 'USD' },
+        { languages: ['en-GB'], currency: 'GBP' },
+        { languages: ['ja-JP'], currency: 'JPY' },
+        { languages: ['en'], currency: 'USD' },
+        { languages: ['en-US@posix'], currency: 'USD' },
+        { languages: [], currency: 'USD' },
+    ])('$languages -> $currency', ({ languages, currency }) => {
+        expect(detectCurrency(languages)).toBe(currency);
     });
 });
