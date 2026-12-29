@@ -179,9 +179,12 @@ outside the page, a script that clicks the shop, or an edited save: an ending fa
 - **Two labels:** the form adds `wall-of-fame`, which only sorts the issues. `on-the-wall` publishes. GitHub lets no
   visitor add a label, and `wall.yml` ignores that one unless the owner of the repository added it.
 - **Refused:** when a part is missing or altered (`src/wall/submission.ts` has the rules), the workflow says what on the
-  issue and takes the label off. Once the player has edited the issue, add it again. GitHub can't lock a form field, so
-  the game adds a check code (`check`) to the entry: a number changed by hand no longer matches. It is not proof either,
-  as the code that makes it is public.
+  issue and takes the label off. Once the player has edited the issue, add it again. GitHub can't
+  lock a form field, so the game adds a check code (`check`) to the entry: a number changed by hand no longer matches.
+  It is not proof either, as the code that makes it is public.
+- **No `check` in the entry:** refused, whatever the release. The game sends none up to v0.1.2-beta.1, so add it
+  yourself once the numbers look right: run `npx tsx scripts/wall.ts code`, paste the entry, press Enter then Ctrl+D,
+  put the result in the "Entry" of the issue, then add the label.
 - **Returning player:** the GitHub account that opened the issue tells who the player is, whatever name they typed. A
   new ending joins their others: one line on the wall, with all their cards. The `wall` branch only says which entries
   go together (`player`, the issue of the first one), not the account. Two people who share an account are one player.

@@ -2,6 +2,7 @@
  * Puts the player of a GitHub issue on the wall of fame, or takes them off (`.github/workflows/wall.yml`). `<data>` is
  * a checkout of the `wall` branch, which the page reads: `entries.json`, and `<issue>.png` for each player.
  *
+ *   npx tsx scripts/wall.ts code            the entry pasted in the terminal, with its check code
  *   npx tsx scripts/wall.ts add <data>      the issue of the event, or the reasons not to in `problems.md`
  *   npx tsx scripts/wall.ts remove <data>   the issue of the event
  */
@@ -9,7 +10,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { WallEntry } from '../src/ui/lib/wall';
 import { inOrder } from '../src/wall/ranking';
-import { imageProblem, parseSubmission, playerOf } from '../src/wall/submission';
+import { imageProblem, parseSubmission, playerOf, withCheck } from '../src/wall/submission';
 
 const [command, data = ''] = process.argv.slice(2);
 const list = join(data, 'entries.json');
@@ -58,7 +59,7 @@ function refuse(problems: string[]): never {
             '',
             ...problems.map((problem) => `- ${problem}`),
             '',
-            'Please edit the issue, then leave a comment.',
+            'If there is something to change, edit the issue, then leave a comment.',
             '',
         ].join('\n'),
     );
@@ -87,17 +88,29 @@ async function add(): Promise<void> {
     writeFileSync(join(data, `${issue.number}.png`), image);
 }
 
+/** For an entry without a code, once its numbers look right: paste it, and put the result back in the issue. */
+function code(): void {
+    const entry = withCheck(readFileSync(0, 'utf8'), Date.now());
+    if (!entry) {
+        console.error('This is not the entry of a "Wall of fame" issue.');
+        process.exit(1);
+    }
+    console.log(entry);
+}
+
 function remove(): void {
     const { number } = eventIssue();
     updateList(number);
     rmSync(join(data, `${number}.png`), { force: true });
 }
 
-if (command === 'add' && data) {
+if (command === 'code') {
+    code();
+} else if (command === 'add' && data) {
     await add();
 } else if (command === 'remove' && data) {
     remove();
 } else {
-    console.error('Usage: wall.ts add <data> | remove <data>');
+    console.error('Usage: wall.ts code | add <data> | remove <data>');
     process.exit(2);
 }

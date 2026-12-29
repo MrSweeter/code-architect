@@ -3,7 +3,7 @@ import type { EndingRecord } from '../../src/core/types';
 import { createFormatter } from '../../src/ui/lib/formatter';
 import { entryCheck, WALL_FORM_FIELDS, type WallEntry, wallFormUrl } from '../../src/ui/lib/wall';
 import { inOrder, rank } from '../../src/wall/ranking';
-import { imageProblem, parseSubmission, playerOf } from '../../src/wall/submission';
+import { imageProblem, parseSubmission, playerOf, withCheck } from '../../src/wall/submission';
 
 const ENDING: EndingRecord = {
     ngPlus: 0,
@@ -85,7 +85,11 @@ describe('a wall of fame issue', () => {
         // With the right check code: only the format is wrong.
         const refused = (change: object) => {
             const changed = { ...entry, ...change };
-            return read(issueBody({ entry: JSON.stringify({ ...changed, check: entryCheck(changed) }) })).problems;
+            return read(
+                issueBody({
+                    entry: JSON.stringify({ ...changed, check: entryCheck(changed) }),
+                }),
+            ).problems;
         };
         expect(refused({})).toEqual([]);
         for (const change of [
@@ -120,6 +124,29 @@ describe('a wall of fame issue', () => {
         ]) {
             expect(problems(change), JSON.stringify(change)).toHaveLength(1);
         }
+    });
+
+    it('is refused without a check code until the owner adds it', () => {
+        // The entry of issue #4, as the first releases filled it in.
+        const entry = {
+            id: 'rainmaker-2026-12-27',
+            name: 'RainMaker',
+            date: '2026-12-27',
+            version: 'v10.0.0',
+            playSeconds: 88_695,
+            refactors: 39,
+            commits: 377_728_231,
+        };
+        const filled = JSON.stringify(entry);
+        const { problems } = read(issueBody({ entry: filled }));
+        expect(problems).toHaveLength(1);
+        expect(problems[0]).toContain('has no check code');
+        const signed = withCheck(`${filled}\n`, NOW) ?? '';
+        expect(JSON.parse(signed)).toEqual({ ...entry, check: entryCheck(entry) });
+        expect(read(issueBody({ entry: signed })).problems).toEqual([]);
+        expect(withCheck(`\`\`\`json\n${filled}\n\`\`\``, NOW)).toBe(signed);
+        expect(withCheck(JSON.stringify({ ...entry, commits: -1 }), NOW)).toBeNull();
+        expect(withCheck('nope', NOW)).toBeNull();
     });
 
     it('is refused with an image from another site, or none', () => {
