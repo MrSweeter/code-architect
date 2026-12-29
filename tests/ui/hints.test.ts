@@ -79,6 +79,7 @@ describe('hints in the game', () => {
     it('pins the start hint after 5 s, and a dismissed hint never returns', () => {
         const storage = memoryStore();
         const game = new GameController(options(storage));
+        game.endStory();
         game.advance(1);
         game.advance(5);
         expect(game.hint).toBe('start');
@@ -92,6 +93,7 @@ describe('hints in the game', () => {
     it('stays quiet when the player turns hints off, and remembers it', () => {
         const storage = memoryStore();
         const game = new GameController(options(storage));
+        game.endStory();
         game.setHints(false);
         game.advance(1);
         game.advance(10);

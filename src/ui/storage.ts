@@ -18,6 +18,8 @@ export const STORAGE_KEYS = {
     /** Stall hints pinned in the console: shown unless set to `off`. */
     hints: 'code-architect/hints',
     design: 'code-architect/design',
+    /** The drawing of the story screens, once the player picked one. */
+    storyDrawing: 'code-architect/story-drawing',
     /** A UI preference like the locale: `auto` or a language id, never part of the save. */
     codeLanguage: 'code-architect/code-language',
     /** Levels one click buys in the shop: `1`, `10`, `100` or `max`. */

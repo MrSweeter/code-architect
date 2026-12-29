@@ -4,6 +4,7 @@ import '../ui/styles/index.css';
 import './artboard.css';
 import Artboard from './Artboard.svelte';
 import Hub from './Hub.svelte';
+import StoryBoard from './story/StoryBoard.svelte';
 
 const target = document.getElementById('app');
 if (!target) {
@@ -11,6 +12,8 @@ if (!target) {
 }
 
 const requested = document.body.dataset.artboard;
-export default isDesignId(requested)
-    ? mount(Artboard, { target, props: { design: requested } })
-    : mount(Hub, { target });
+export default requested === 'story'
+    ? mount(StoryBoard, { target })
+    : isDesignId(requested)
+      ? mount(Artboard, { target, props: { design: requested } })
+      : mount(Hub, { target });

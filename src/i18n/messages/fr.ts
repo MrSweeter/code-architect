@@ -285,7 +285,6 @@ export const fr: Messages = {
             9: 'Le code quitte le silicium : stockage ADN, auto-réplication, mutations et lien neuronal.',
             10: "Le script tourne sur des étoiles, simule des univers, puis découvre qu'il est le jeu.",
         },
-        next: 'Les nouvelles instructions vous attendent dans la boutique.',
         continue: 'Continuer',
     },
     ending: {
@@ -469,6 +468,15 @@ export const fr: Messages = {
         n7_night: "[REF] ai: les achats de nuit, c'était le script, pas moi. il a appris de nous",
         n10_loop: "[REL] core: c'est une boucle. livre quand même. laisse une note au prochain toi",
         n_third: '[REM] git: troisième fois. arrête de lire le log et joue',
+    },
+    /** The full screens of the story. */
+    story: {
+        opening: {
+            project: '1 fichier. 1 ligne. pas de README. pas de passation.',
+            handover: "prev n'est plus là. le script est à vous.",
+            start: 'Ouvrir le script',
+        },
+        drawing: { label: "Écrans de l'histoire", passage: 'Le passage', line: 'Une seule ligne' },
     },
     /** Stall hints: one at a time, pinned on top of the console, never shown twice. */
     hint: {

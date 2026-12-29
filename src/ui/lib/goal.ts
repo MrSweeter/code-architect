@@ -2,7 +2,7 @@ import { BALANCE } from '../../core/data/balance';
 import { LAST_ERA } from '../../core/data/eras';
 import { nextRelease, releaseBlocker, releaseVersion, singularityBlocker } from '../../core/engine/release';
 import { prestigeGain } from '../../core/formulas';
-import type { CodeLanguageId, EraId, GameState } from '../../core/types';
+import type { CodeLanguageId, GameState } from '../../core/types';
 import type { Locale } from '../../i18n';
 import { CODE_LANGUAGES } from './code/languages';
 import { helloWorld } from './code/render';
@@ -101,13 +101,4 @@ export function goalNeedsAttention(goal: GoalCard | null): boolean {
 /** The final release: the game's last line of code, in the code language shown. */
 export function endingCommand(version: string, language: CodeLanguageId, locale: Locale): string {
     return `git tag ${version} && ${helloWorld(CODE_LANGUAGES[language], locale)}`;
-}
-
-/** What the celebration screen shows: a shipped release opening an era, or the ending. */
-export type Celebration = { kind: 'release'; era: EraId; version: string } | { kind: 'singularity'; version: string };
-
-export function celebrationCommand(celebration: Celebration, language: CodeLanguageId, locale: Locale): string {
-    return celebration.kind === 'release'
-        ? `git tag ${celebration.version} && deploy --prod`
-        : endingCommand(celebration.version, language, locale);
 }

@@ -1,7 +1,8 @@
 /**
  * Checks the phone layout in the system Chrome: `npm run play:phone -- [--out=dir]`. Every era and language,
  * with the instructions open: the list keeps its room, the folded parts stay small and no text is cut, and an incident
- * keeps its fix button in sight. Then, in one era: a release to ship, an anomaly to patch, and the phone on its side.
+ * keeps its fix button in sight. Then, in one era: a release to ship, an anomaly to patch, a reset, the end card, and the
+ * phone on its side.
  * The games are the simulator's, seeded, with a stopped clock.
  */
 import { execFile } from 'node:child_process';
@@ -17,6 +18,7 @@ import { collectingContext } from '../src/core/engine/context';
 import { spawnCritical } from '../src/core/engine/criticals';
 import { createSeededRng } from '../src/core/rng';
 import { ERA_IDS, type EraId, type GameState } from '../src/core/types';
+import { fr } from '../src/i18n/messages/fr';
 import { arriveInEra, makeShippable } from '../src/ui/debug/cheats';
 import { DESIGN_IDS } from '../src/ui/designs';
 import { STORAGE_KEYS } from '../src/ui/storage';
@@ -87,6 +89,10 @@ async function openShop(browser: Browser, url: string, storage: Record<string, s
         }
     }, Object.entries(storage));
     await page.goto(url);
+    if (await page.locator('.story').isVisible()) {
+        // A new game opens on its story.
+        await page.locator('.story .btn-primary').tap();
+    }
     await page.locator('.bottom-nav-item').nth(1).tap();
     return page;
 }
@@ -203,7 +209,14 @@ async function momentFaults(browser: Browser, url: string, save: string): Promis
                 // Its command stands where the meter was.
                 const fits = (await faults(page)).every((fault) => fault.includes('meter'));
                 await page.locator('.goal .btn-primary').tap();
-                return fits && (await page.locator('.celebration').isVisible());
+                // The story screen: whole, with its button in reach, then gone.
+                const button = page.locator('.story .btn-primary');
+                await button.waitFor();
+                await shoot(page, 'story');
+                const box = await button.boundingBox();
+                const inReach = box !== null && box.y + box.height <= PHONE.viewport.height;
+                await button.tap();
+                return fits && inReach && (await page.locator('.story').count()) === 0;
             },
         ),
         moment(
@@ -249,6 +262,52 @@ async function momentFaults(browser: Browser, url: string, save: string): Promis
                 .locator('.status-bar')
                 .evaluate((bar) => bar.scrollWidth <= bar.clientWidth && bar.clientHeight < 48);
         }),
+        moment(
+            'new-game-plus',
+            (state) => {
+                state.ngPlus = 1;
+                state.lore.push('p_reveal');
+                makeShippable(state, ctx);
+            },
+            async (page) => {
+                await page.locator('.goal .btn-primary').tap();
+                // The first ending has fixed the author for good.
+                const author = await page.locator('.story-latest b').textContent();
+                await shoot(page, 'new-game-plus-story');
+                return author === fr.git.log.you;
+            },
+        ),
+        moment('reset', same, async (page) => {
+            await page.locator('.bottom-nav-item').last().tap();
+            await page.getByRole('button', { name: fr.settings.reset }).tap();
+            await page.getByRole('button', { name: fr.common.confirm }).tap();
+            await page.locator('.story-at-opening .btn-primary').tap();
+            await page.locator('.story').waitFor({ state: 'detached' });
+            await shoot(page, 'reset');
+            return page.locator('.area-editor').isVisible();
+        }),
+        moment(
+            'end-card',
+            (state) => {
+                state.singularityAt = state.time;
+            },
+            async (page) => {
+                await page.locator('.bottom-nav-item').nth(2).tap();
+                await page.locator('.wall-card .btn-primary').tap();
+                await page.locator('.end-card-dialog canvas').waitFor();
+                await shoot(page, 'end-card');
+                // It stands above the page, but still takes its colours and font from the design.
+                return page.locator('.end-card-dialog').evaluate((dialog) => {
+                    const { backgroundColor, fontFamily } = getComputedStyle(dialog);
+                    const screen = document.querySelector('.screen');
+                    return (
+                        backgroundColor !== 'rgba(0, 0, 0, 0)' &&
+                        screen !== null &&
+                        fontFamily === getComputedStyle(screen).fontFamily
+                    );
+                });
+            },
+        ),
         moment('design', same, async (page) => {
             const design = await page.locator('.screen').getAttribute('data-design');
             await page.locator('.bottom-nav-item').last().tap();

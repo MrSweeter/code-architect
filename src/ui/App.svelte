@@ -96,10 +96,19 @@
             // A native modal dialog: it handles its own keys, Escape included.
             return;
         }
-        if (game.celebration) {
-            // The celebration screen is modal: its focused button handles Space and Enter.
-            if (event.key === 'Escape') {
-                game.closeCelebration();
+        if (game.story || game.celebration) {
+            // Modal, the story over the celebration: the focused button handles Space and Enter.
+            if (event.repeat) {
+                // A held key closes one screen, not the next one too.
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                }
+            } else if (event.key === 'Escape') {
+                if (game.story) {
+                    game.closeStory();
+                } else {
+                    game.closeCelebration();
+                }
             }
             return;
         }

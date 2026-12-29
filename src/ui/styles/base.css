@@ -118,6 +118,11 @@ button[aria-disabled="true"] {
     }
 }
 
+.stage {
+    position: relative;
+    isolation: isolate;
+}
+
 .screen {
     position: relative;
     height: var(--viewport-h);

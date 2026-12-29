@@ -286,7 +286,6 @@ export const en = {
             9: 'Code leaves silicon: DNA storage, self-replication, mutations and a neural link.',
             10: 'The script runs on stars, simulates universes, then finds out it is the game.',
         },
-        next: 'The new instructions are waiting in the shop.',
         continue: 'Continue',
     },
     ending: {
@@ -463,6 +462,16 @@ export const en = {
         n7_night: '[REF] ai: the night purchases were the script, not me. it learned from us',
         n10_loop: "[REL] core: it's a loop. ship it anyway. leave a note for the next you",
         n_third: '[REM] git: third time. stop reading the log and play',
+    },
+    /** The full screens of the story. */
+    story: {
+        /** The opening of a new game, in the script's voice: the only text these screens add. */
+        opening: {
+            project: '1 file. 1 line. no README. no handover.',
+            handover: 'prev is gone. the script is yours.',
+            start: 'Open the script',
+        },
+        drawing: { label: 'Story screens', passage: 'The passage', line: 'One line' },
     },
     /** Stall hints: one at a time, pinned on top of the console, never shown twice. */
     hint: {

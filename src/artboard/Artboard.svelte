@@ -26,7 +26,7 @@
     import { drawEndCard, type EndCardOptions } from '../ui/end-card/draw';
     import { CODE_LANGUAGES } from '../ui/lib/code/languages';
     import { END_CARD_DESIGNS, END_CARD_FORMATS, endCardContent, isThemed } from '../ui/lib/end-card';
-    import { type Celebration, goalCard } from '../ui/lib/goal';
+    import { goalCard } from '../ui/lib/goal';
     import { hintText } from '../ui/lib/hints';
     import { upgradeRefusal } from '../ui/lib/refusal';
     import { buildScript } from '../ui/lib/script';
@@ -126,23 +126,9 @@
         ].filter((goal) => goal !== null);
     }
 
-    /** The screens seen in each era: the release that opened it, and the ending in the last era. */
-    function celebrationsOf(era: EraId): Celebration[] {
-        const opened: Celebration[] =
-            era > 1 ? [{ kind: 'release', era, version: releaseVersion((era - 1) as EraId) }] : [];
-        return era === LAST_ERA ? [...opened, { kind: 'singularity', version: releaseVersion(LAST_ERA) }] : opened;
-    }
-
-    function celebrationState(era: EraId) {
-        const base = gameFor(era).state;
-        return {
-            ...base,
-            singularityAt: era === LAST_ERA ? ENDING.playSeconds : null,
-            ending: era === LAST_ERA ? ENDING : null,
-            refactorCount: 8 * era,
-            lifetimeMoneyEarned: 3.4e18,
-            stats: { ...base.stats, playSeconds: 2400 * era, anomaliesPatched: 212, crits: 48_210, quantumHits: 1_350 },
-        };
+    /** The page of the ending, the first one and a New Game+ one. The other story screens have their own board. */
+    function endingState(era: EraId, ngPlus: number) {
+        return { ...gameFor(era).state, ngPlus, singularityAt: ENDING.playSeconds, ending: { ...ENDING, ngPlus } };
     }
 
     const noop = () => {};
@@ -376,11 +362,11 @@
         {#each goalStates(era) as goal (`${goal.kind}-${goal.ready}`)}
             <GoalCard {goal} fmt={gameFor(era).fmt} onship={noop} onopengit={noop} />
         {/each}
-        {#each celebrationsOf(era) as celebration (celebration.kind)}
+        {#each era === LAST_ERA ? [0, 1] : [] as ngPlus (ngPlus)}
             <div class="celebration-box">
                 <CelebrationScreen
-                    {celebration}
-                    state={celebrationState(era)}
+                    version={releaseVersion(era, ngPlus)}
+                    state={endingState(era, ngPlus)}
                     fmt={gameFor(era).fmt}
                     language={gameFor(era).language}
                     autofocus={false}

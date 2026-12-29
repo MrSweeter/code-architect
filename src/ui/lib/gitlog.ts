@@ -1,9 +1,8 @@
 import { LAST_ERA } from '../../core/data/eras';
-import { eraOpening, LORE } from '../../core/data/lore';
+import { LORE } from '../../core/data/lore';
 import { releaseVersion } from '../../core/engine/release';
 import type { GameState, LoreId } from '../../core/types';
 import type { Formatter } from './formatter';
-import type { Celebration } from './goal';
 
 /** One commit of the git log card: prev's (or, once revealed, the player's) side of the story. */
 export interface GitLogRow {
@@ -37,45 +36,26 @@ export function commitAuthor(fmt: Formatter, id: LoreId, revealed: boolean): str
     return voice === 'you' || revealed ? fmt.t('git.log.you') : fmt.t('git.log.prev');
 }
 
+export function commitRow(fmt: Formatter, id: LoreId, revealed: boolean): GitLogRow {
+    return {
+        id,
+        hash: commitHash(id),
+        author: commitAuthor(fmt, id, revealed),
+        own: revealed || LORE[id].voice === 'you',
+        message: fmt.t(`lore.${id}`),
+    };
+}
+
+/** The ending has fixed the author: every `prev` is `you` from there, New Game+ included. */
+export function authorRevealed(state: GameState): boolean {
+    return state.lore.includes('p_reveal');
+}
+
 /** The commits unlocked so far, newest first. Script lines are left out: they belong to the console. */
 export function gitLogRows(state: GameState, fmt: Formatter): GitLogRow[] {
-    const revealed = state.lore.includes('p_reveal');
+    const revealed = authorRevealed(state);
     return state.lore
         .filter((id) => LORE[id].voice !== 'script')
         .reverse()
-        .map((id) => ({
-            id,
-            hash: commitHash(id),
-            author: commitAuthor(fmt, id, revealed),
-            own: revealed || LORE[id].voice === 'you',
-            message: fmt.t(`lore.${id}`),
-        }));
-}
-
-/** The two voices quoted on a celebration screen: the script's line, then the commit that goes with it. */
-export interface StoryQuote {
-    script: string;
-    commit: GitLogRow;
-}
-
-/** A release quotes the two beats that open its era; the ending quotes `Hello, World` and the author fix. */
-export function storyQuote(celebration: Celebration, state: GameState, fmt: Formatter): StoryQuote | null {
-    const { script, commit } =
-        celebration.kind === 'release'
-            ? eraOpening(celebration.era)
-            : { script: 's_hello' as const, commit: 'p_reveal' as const };
-    if (!script || !commit) {
-        return null;
-    }
-    const revealed = state.lore.includes('p_reveal');
-    return {
-        script: fmt.t(`lore.${script}`),
-        commit: {
-            id: commit,
-            hash: commitHash(commit),
-            author: commitAuthor(fmt, commit, revealed),
-            own: revealed || LORE[commit].voice === 'you',
-            message: fmt.t(`lore.${commit}`),
-        },
-    };
+        .map((id) => commitRow(fmt, id, revealed));
 }

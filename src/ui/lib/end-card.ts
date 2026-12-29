@@ -65,6 +65,11 @@ function perEra<T>(value: (era: EraId) => T): Record<EraId, T> {
     return Object.fromEntries(ERA_IDS.map((era) => [era, value(era)])) as Record<EraId, T>;
 }
 
+/** The script of each era on one line, in the era's own language. */
+export function scriptPerEra(fmt: Formatter): Record<EraId, string> {
+    return perEra((era) => eraCode(era, fmt));
+}
+
 /** A script with every instruction of the era, without its comments. Not the player's: New Game+ wipes theirs. */
 function eraCode(era: EraId, fmt: Formatter): string {
     const state = createInitialState(0);
@@ -103,7 +108,7 @@ export function endCardContent(ending: EndingRecord, name: string, fmt: Formatte
         byline: `${fmt.t('app.title')}, ${date}`,
         eraNames: perEra((era) => fmt.t(`era.${era}.short`)),
         eraVersions: perEra((era) => releaseVersion(era, ending.ngPlus).replace(/\..*/, '')),
-        code: perEra((era) => eraCode(era, fmt)),
+        code: scriptPerEra(fmt),
         seed: hash(`${name.trim()}|${ending.playSeconds}|${ending.commits}`),
     };
 }
