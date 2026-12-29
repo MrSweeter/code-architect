@@ -5,6 +5,7 @@
     import { runLine } from '../lib/code/render';
     import { FILE_ROLES, type FileRole } from '../lib/code/types';
     import type { Formatter } from '../lib/formatter';
+    import { runPointOf } from '../lib/run-point';
     import type { ScriptLine } from '../lib/script';
 
     let {
@@ -93,10 +94,11 @@
 
     function run(event: MouseEvent) {
         // Keyboard activation reports (0, 0): aim the floating number at the button instead.
-        const target = event.currentTarget as HTMLElement;
-        const box = target.getBoundingClientRect();
         const fromPointer = event.clientX !== 0 || event.clientY !== 0;
-        onrun(fromPointer ? event.clientX : box.left + 40, fromPointer ? event.clientY : box.top, event);
+        const point = fromPointer
+            ? { x: event.clientX, y: event.clientY }
+            : runPointOf(event.currentTarget as HTMLElement);
+        onrun(point.x, point.y, event);
     }
 </script>
 

@@ -238,6 +238,8 @@ in about 3 minutes. Playwright's clock skips time in steps of at most 5 s, the a
 
 - It screenshots each era's opening, the ending, the offline catch-up 2 h later and the Git tab in English and
   French into `--out` (default `/tmp/ui-play`), and logs console errors.
+- It presses Space with the `run()` line scrolled out of the editor, in the three designs: the floating number must
+  stay in the editor.
 - Its 5 s steps make it about 2 h slower than the simulator.
 - It finds each instruction, skill and rewrite by its `data-upgrade`, `data-skill` or `data-rewrite` attribute,
   so reordering the shop does not break it.
