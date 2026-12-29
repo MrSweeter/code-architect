@@ -185,6 +185,8 @@ outside the page, a script that clicks the shop, or an edited save: an ending fa
 - **No `check` in the entry:** refused, whatever the release. The game sends none up to v0.1.2-beta.1, so add it
   yourself once the numbers look right: run `npx tsx scripts/wall.ts code`, paste the entry, press Enter then Ctrl+D,
   put the result in the "Entry" of the issue, then add the label.
+- **Copied entry:** an ending whose date, version and numbers are all on the wall already, from another issue, is
+  refused. It is a copy of a public issue, or the same ending sent twice.
 - **Returning player:** the GitHub account that opened the issue tells who the player is, whatever name they typed. A
   new ending joins their others: one line on the wall, with all their cards. The `wall` branch only says which entries
   go together (`player`, the issue of the first one), not the account. Two people who share an account are one player.

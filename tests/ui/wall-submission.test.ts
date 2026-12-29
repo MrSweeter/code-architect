@@ -3,7 +3,7 @@ import type { EndingRecord } from '../../src/core/types';
 import { createFormatter } from '../../src/ui/lib/formatter';
 import { entryCheck, WALL_FORM_FIELDS, type WallEntry, wallFormUrl } from '../../src/ui/lib/wall';
 import { inOrder, rank } from '../../src/wall/ranking';
-import { imageProblem, parseSubmission, playerOf, withCheck } from '../../src/wall/submission';
+import { copyProblem, imageProblem, parseSubmission, playerOf, withCheck } from '../../src/wall/submission';
 
 const ENDING: EndingRecord = {
     ngPlus: 0,
@@ -186,6 +186,32 @@ describe('an end card image', () => {
         expect(imageProblem(png(1200, 630, 11 * 1024 * 1024))).toContain('10 MB');
         expect(imageProblem(new TextEncoder().encode('<svg onload="alert(1)"></svg>'))).toContain('not a PNG');
         expect(imageProblem(new Uint8Array())).toContain('not a PNG');
+    });
+});
+
+describe('an ending already on the wall', () => {
+    const entry: WallEntry = {
+        issue: 4,
+        name: 'Zoé',
+        date: '2026-12-27',
+        version: 'v10.0.0',
+        playSeconds: 36_720,
+        refactors: 84,
+        commits: 5_200_000,
+    };
+
+    it('is refused in another issue, whatever the name, and one number apart is another ending', () => {
+        expect(copyProblem([entry], { ...entry, issue: 9, name: 'Ada' })).toContain('#4');
+        expect(copyProblem([], entry)).toBeNull();
+        for (const change of [
+            { date: '2026-12-28' },
+            { version: 'v21.0.0' },
+            { playSeconds: 1 },
+            { refactors: 1 },
+            { commits: 1 },
+        ]) {
+            expect(copyProblem([entry], { ...entry, issue: 9, ...change }), JSON.stringify(change)).toBeNull();
+        }
     });
 });
 
