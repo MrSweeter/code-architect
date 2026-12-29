@@ -108,20 +108,17 @@
     /** The goal of each era, locked, saving then ready: the next release, or the ending in the last era. */
     function goalStates(era: EraId) {
         const base = gameFor(era).state;
-        const cost = era < LAST_ERA ? ERAS[(era + 1) as EraId].releaseCost : BALANCE.singularityCost;
-        const unlocked = { ...base, lifetimeCommits: Math.max(base.lifetimeCommits, 1000) };
+        const next = era < LAST_ERA ? ERAS[(era + 1) as EraId] : null;
+        const cost = next?.releaseCost ?? BALANCE.singularityCost;
+        const unlocked = {
+            ...base,
+            lifetimeCommits: Math.max(base.lifetimeCommits, next?.unlockLifetimeCommits ?? 0),
+        };
         const fmt = gameFor(era).fmt;
         const language = gameFor(era).language;
-        const locked =
-            era < LAST_ERA
-                ? [
-                      goalCard(
-                          { ...base, lifetimeCommits: ERAS[(era + 1) as EraId].unlockLifetimeCommits - 1 },
-                          fmt,
-                          language,
-                      ),
-                  ]
-                : [];
+        const locked = next
+            ? [goalCard({ ...base, lifetimeCommits: next.unlockLifetimeCommits - 1 }, fmt, language)]
+            : [];
         return [
             ...locked,
             goalCard({ ...unlocked, money: cost * 0.35 }, fmt, language),
