@@ -14,6 +14,8 @@ export const FORM_TITLES = {
 const ATTACHMENT = /https:\/\/github\.com\/user-attachments\/assets\/[0-9a-f-]{36}(?![\w-])/;
 const IMAGE_BYTES = 10 * 1024 * 1024;
 const DAY = 86_400_000;
+/** Two endings never share all of these by chance: the play time is in seconds, the Commits are in millions. */
+const ENDING_FIELDS = ['date', 'version', 'playSeconds', 'refactors', 'commits'] as const;
 
 export type Submission = { entry: WallEntry; image: string } | { problems: string[] };
 
@@ -124,6 +126,15 @@ export function imageProblem(bytes: Uint8Array): string | null {
     return sizes.some((size) => size.width === width && size.height === height)
         ? null
         : `The end card is not ${sizes.map((size) => `${size.width}x${size.height}`).join(' or ')}: drop the file saved from the game, as it is.`;
+}
+
+/**
+ * What is wrong with an ending that is already on the wall, or `null`: issues are public, so anyone can copy an entry
+ * with its check code. The numbers are compared, which the code only sums up.
+ */
+export function copyProblem(others: readonly WallEntry[], entry: WallEntry): string | null {
+    const original = others.find((other) => ENDING_FIELDS.every((field) => other[field] === entry[field]));
+    return original ? `This ending is already on the wall, sent in #${original.issue}.` : null;
 }
 
 /**

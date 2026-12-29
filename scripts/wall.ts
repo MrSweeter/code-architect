@@ -10,7 +10,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { WallEntry } from '../src/ui/lib/wall';
 import { inOrder } from '../src/wall/ranking';
-import { imageProblem, parseSubmission, playerOf, withCheck } from '../src/wall/submission';
+import { copyProblem, imageProblem, parseSubmission, playerOf, withCheck } from '../src/wall/submission';
 
 const [command, data = ''] = process.argv.slice(2);
 const list = join(data, 'entries.json');
@@ -73,6 +73,11 @@ async function add(): Promise<void> {
     if ('problems' in submission) {
         refuse(submission.problems);
     }
+    const others = otherEntries(issue.number);
+    const copy = copyProblem(others, submission.entry);
+    if (copy) {
+        refuse([copy]);
+    }
     const response = await fetch(submission.image, { signal: AbortSignal.timeout(60_000) });
     if (!response.ok) {
         throw new Error(`GitHub answered ${response.status} for the image.`);
@@ -83,7 +88,7 @@ async function add(): Promise<void> {
         refuse([problem]);
     }
     // A deleted account has no name left to look for: its issue stands alone.
-    const player = issue.author && playerOf(otherEntries(issue.number), await publishedBy(issue.author));
+    const player = issue.author && playerOf(others, await publishedBy(issue.author));
     updateList(issue.number, player ? { ...submission.entry, player } : submission.entry);
     writeFileSync(join(data, `${issue.number}.png`), image);
 }
