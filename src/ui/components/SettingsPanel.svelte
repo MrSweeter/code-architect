@@ -27,9 +27,16 @@
     const stats = $derived(game.state.stats);
     const era = $derived(currentEra(game.state));
     const groups = $derived(languageGroups(era));
-    /** A pin from an era not reached yet is kept in storage but shows as Auto. */
+    /**
+     * A pin from an era not reached yet is kept in storage but shows as Auto. A branch has an option of its own, so
+     * that its language can still be picked for good.
+     */
     const selected = $derived(
-        game.codeLanguage === 'auto' || game.language !== game.codeLanguage ? 'auto' : game.codeLanguage,
+        game.onBranch
+            ? 'branch'
+            : game.codeLanguage === 'auto' || game.language !== game.codeLanguage
+              ? 'auto'
+              : game.codeLanguage,
     );
 
     let notice = $state('');
@@ -117,6 +124,11 @@
                 value={selected}
                 onchange={(event) => game.setCodeLanguage(event.currentTarget.value as CodeLanguageSetting)}
             >
+                {#if game.onBranch}
+                    <option value="branch" disabled>
+                        {fmt.t('settings.codeLanguageBranch', { branch: game.language })}
+                    </option>
+                {/if}
                 <option value="auto">
                     {fmt.t('settings.codeLanguageAuto', { language: languageName(nativeLanguage(era), fmt) })}
                 </option>

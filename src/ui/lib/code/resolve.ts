@@ -15,6 +15,11 @@ export function nativeLanguage(era: EraId): CodeLanguageId {
     return ERAS[era].languages[0];
 }
 
+/** The other language of an era: the branch prev left, which its commit offers to check out. */
+export function branchLanguage(era: EraId): CodeLanguageId {
+    return ERAS[era].languages[1];
+}
+
 /** The two languages of every era reached so far: nothing from later eras is listed. */
 export function languageGroups(era: EraId): { era: EraId; languages: readonly [CodeLanguageId, CodeLanguageId] }[] {
     return ERA_IDS.filter((id) => id <= era).map((id) => ({ era: id, languages: ERAS[id].languages }));

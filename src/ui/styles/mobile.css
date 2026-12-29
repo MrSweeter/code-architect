@@ -542,6 +542,15 @@
         display: none;
     }
 
+    /* The command to type is wider than "Got it": the line needs the room of its mark and hash. */
+    .screen[data-view][data-console="ticker"] .console-pin:has(.console-checkout) :is(.story-mark, .git-log-hash) {
+        display: none;
+    }
+
+    .screen[data-view][data-console="ticker"] .console-pin:has(.console-checkout) .git-log-author {
+        margin-left: 0;
+    }
+
     .screen[data-view][data-console="ticker"] :is(.anomaly-label, .console-hint-text) {
         flex: 1 1 auto;
         min-width: 0;

@@ -267,7 +267,9 @@
                     ondismiss={() => game.dismissHint()}
                     {pin}
                     {drawing}
+                    checkout={game.checkout}
                     onunpin={() => game.unpin()}
+                    oncheckout={() => game.switchBranch()}
                     onopenlog={openGitLog}
                 />
             </section>

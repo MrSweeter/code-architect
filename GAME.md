@@ -185,17 +185,17 @@ Today, active bot, `--runs=8` (seeds 42-49), measured on 2026-12-29:
 
 | Era | Target | Bot | `--human` | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | ~2 min (a tutorial, set by the 3 Commit threshold) | 1 min 28 | 2 min 37 | On target |
-| 2 | ~2 min (set by the 10 Commit threshold) | 1 min 43 | 3 min 16 | On target |
-| 3 | 20-30 min | 16 min | 20 min | Accepted: short for the bot, on target with `--human` (threshold 80) |
+| 1 | ~2 min (a tutorial, set by the 3 Commit threshold) | 1 min 28 | 2 min 42 | On target |
+| 2 | ~2 min (set by the 10 Commit threshold) | 1 min 43 | 3 min 22 | On target |
+| 3 | 20-30 min | 16 min | 21 min | Accepted: short for the bot, on target with `--human` (threshold 80) |
 | 4 | 20-30 min | 25 min | 28 min | On target |
-| 5 | ~1 h | 1 h 17 | 1 h 22 | Accepted over |
-| 6 | 1-1.75 h | 1 h 45 | 1 h 52 | Accepted over |
-| 7 | 1-1.75 h | 1 h 45 | 1 h 50 | Accepted over |
-| 8 | 1-1.75 h | 1 h 14 | 1 h 15 | On target |
-| 9 | 1-1.75 h | 1 h 41 | 1 h 42 | On target, at the edge |
-| 10 | 1-1.75 h | 1 h 07 | 1 h 12 | On target |
-| Ending | 10-12 h in all | 9 h 36 (9 h 32-9 h 44) | 10 h 10 | Accepted: bot just short, on target with `--human` |
+| 5 | ~1 h | 1 h 17 | 1 h 24 | Accepted over |
+| 6 | 1-1.75 h | 1 h 45 | 1 h 53 | Accepted over |
+| 7 | 1-1.75 h | 1 h 45 | 1 h 52 | Accepted over |
+| 8 | 1-1.75 h | 1 h 14 | 1 h 14 | On target |
+| 9 | 1-1.75 h | 1 h 41 | 1 h 49 | On target, at the edge; just over with `--human` |
+| 10 | 1-1.75 h | 1 h 07 | 1 h 11 | On target |
+| Ending | 10-12 h in all | 9 h 36 (9 h 32-9 h 44) | 10 h 20 | Accepted: bot just short, on target with `--human` |
 
 Other bots: the casual one ends in about 14 h, the speedrunner in 7 h 54. The hoarder and the afk bots do not reach
 the ending in 20 h, as expected. In each late era Commits, not a long run saving for the release, set the pace.

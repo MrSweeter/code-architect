@@ -70,10 +70,16 @@ They show each language's style; the editor's exact output comes from `src/ui/li
   reset, an imported save or New Game+. The pin is kept and comes back once that era is reached again.
 - **Era unlock:** one console line announces the new languages, e.g. "New code languages: Go, Scala (Settings)" /
   "Nouveaux langages : Go, Scala (Paramètres)".
+- **Checkout:** the second language is a branch prev left. Its commit ([lore.md](lore.md)) is pinned in the console
+  once three of the era's instructions are installed, with a `git checkout perl` button, then `git checkout main` to go
+  back. A branch wins over the settings and ends at the next release, so each era still opens in its own language. A
+  language picked in the settings, a hard reset or an imported save ends it too.
 - **Settings UI:** a "Code language" select under Design. The first option is "Auto (C)", with the current native
   language in brackets, then one `<optgroup>` per reached era, labelled with the era name, holding its two languages.
+  On a branch, a first option says so.
 - **Storage:** a UI preference in localStorage (`code-architect/code-language`, value `auto` or a language id), like the
-  design and sound settings. It is not part of the save, so exports and imports do not carry it.
+  design and sound settings. It is not part of the save, so exports and imports do not carry it. The branch has its own
+  key, `code-architect/checkout`: it survives a reload.
 - **Reference signatures:** the signatures in `UPGRADES` (`src/core/data/upgrades.ts`) are JavaScript-like pseudo-code
   that gives each instruction its meaning. The game always shows them in the chosen language.
 

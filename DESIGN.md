@@ -188,6 +188,10 @@ level. Max buys as many levels as the money allows. A batch the player can't pay
   the save). Lines that have a full screen (`hasOwnScreen`) are neither pinned nor unread. After a reload, the console
   starts with the last words of the script. In the two-line ticker of phones, a line is cut and waits for the anomalies
   to be patched: they can expire, it cannot.
+- **A branch of prev's** ([docs/code-languages.md](docs/code-languages.md#rules)) is a pinned commit with a
+  `git checkout` button, the only bordered one there, in place of the link to the git log. It stays 30 s at least, and
+  30 s more once on the branch, where the line says so and the button goes back to `main`. In the ticker of phones the
+  button takes the place of "Got it", and the line drops its mark and its hash.
 - **Stall hints** (`src/ui/lib/hints.ts`): one at a time, pinned above the log as `// hint: ...`, with a "Got it"
   button. A hint shows only after its condition has held for its delay (`HINTS`, 5 to 60 s of play). It never shows
   twice, and it is done once the player gets past it. Settings can turn hints off. A new hint is a rule in `HINTS`, an

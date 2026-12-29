@@ -26,6 +26,7 @@
     import { DESIGN_IDS, DESIGNS, type DesignId, PHONE_QUERY, shownDesign } from '../ui/designs';
     import { drawEndCard, type EndCardOptions } from '../ui/end-card/draw';
     import { CODE_LANGUAGES } from '../ui/lib/code/languages';
+    import { branchLanguage } from '../ui/lib/code/resolve';
     import { END_CARD_DESIGNS, END_CARD_FORMATS, endCardContent, isThemed } from '../ui/lib/end-card';
     import { commitRow } from '../ui/lib/gitlog';
     import { goalCard } from '../ui/lib/goal';
@@ -135,7 +136,14 @@
 
     /** A commit of the era as it comes in the console: one that no full screen shows. */
     function newCommit(era: EraId) {
-        const id = LORE_IDS.find((id) => id.startsWith(`p${era}_`) && LORE[id].voice === 'prev' && !hasOwnScreen(id));
+        const id = LORE_IDS.find(
+            (id) => id.startsWith(`p${era}_`) && LORE[id].voice === 'prev' && !hasOwnScreen(id) && !LORE[id].branch,
+        );
+        return id ? commitRow(gameFor(era).fmt, id, false) : null;
+    }
+
+    function branchCommit(era: EraId) {
+        const id = LORE_IDS.find((id) => LORE[id].branch === era);
         return id ? commitRow(gameFor(era).fmt, id, false) : null;
     }
 
@@ -362,6 +370,21 @@
                 pin={newCommit(era)}
             />
         </div>
+        {#each [branchLanguage(era), 'main'] as const as checkout (checkout)}
+            <div class="fixed-height">
+                <ConsolePanel
+                    anomalies={[]}
+                    log={gameFor(era).log}
+                    time={gameFor(era).state.time}
+                    {era}
+                    fmt={gameFor(era).fmt}
+                    language={checkout === 'main' ? branchLanguage(era) : gameFor(era).language}
+                    onpatch={noop}
+                    pin={branchCommit(era)}
+                    {checkout}
+                />
+            </div>
+        {/each}
     {/snippet}
 
     {#snippet git(era: EraId)}
@@ -428,7 +451,7 @@
     {@render eraColumns('Script editor', 'The generated script; the run() line is clickable, the let x line shows the purchase pulse.', editor)}
     {@render eraColumns('Instruction states', 'Every state a shop row can take.', shopStates)}
     {@render eraColumns('Refused purchases', 'What blinks when the player cannot buy: the reason on the row or the skill, and what lacks (a figure of the status bar, the release to ship, the instruction to install first). Slower than in the game, and in a loop. Click blocked rows in the full screens to play it.', refusals)}
-    {@render eraColumns('Console and anomalies', 'The pinned stall hint, active anomalies (click to patch), then one line of each log tone, the script talking to itself included.', consoleView)}
+    {@render eraColumns('Console and anomalies', 'The pinned stall hint, active anomalies (click to patch), then one line of each log tone, the script talking to itself included. Then a new commit, and the branch prev left: before and after its checkout.', consoleView)}
     {@render eraColumns('Refactoring', 'Not available yet (fresh run), then the confirmation step.', refactorStates)}
     {@render eraColumns('Releases and Singularity', 'The goal card of each era (saving, then ready): release vN.0 opens the next era, the Singularity ends the game. Below, the screen that opened the era, quoting the script and prev, and, in the last era, the ending.', goals)}
     {@render eraColumns('Git panel', 'Refactor card, the goal card of the era, the six skills in their states and the git log of the story so far (era 10: after the ending, every author is you).', git)}

@@ -40,6 +40,10 @@ export async function storyFaults(browser: Browser, url: string, watch: (page: P
     shippable.critical = null;
     makeShippable(shippable, collectingContext(createSeededRng(SEED)));
     const last = arriveBeforeEnding(SEED, DATE);
+    const branched = arriveInEra(3, SEED, DATE);
+    branched.critical = null;
+    branched.lore = branched.lore.filter((id) => id !== 'p3_perl');
+    Object.assign(branched.upgrades, { html_page: 1, marquee: 1, hit_counter: 1 });
 
     const gone = async (page: Page, selector: string) => (await page.locator(selector).count()) === 0;
     /** Past both ends of a modal screen, the focus never lands in the game behind. */
@@ -78,6 +82,23 @@ export async function storyFaults(browser: Browser, url: string, watch: (page: P
             await page.locator('.celebration').waitFor();
             await page.clock.runFor(SETTLED);
             return staysOut(page);
+        }),
+        check('a branch is not checked out from the console, kept, then left', open(branched), async (page) => {
+            const editor = page.locator('.area-editor');
+            const perl = async () => (await editor.textContent())?.includes('my $') ?? false;
+            const button = page.locator('.console-checkout');
+            await page.clock.runFor(1000);
+            await button.click();
+            const switched = await perl();
+            // The button keeps the focus of the click: Space still runs the script.
+            await page.keyboard.press('Space');
+            const kept = await perl();
+            await page.reload();
+            await page.waitForSelector('button.code-run');
+            const reloaded = await perl();
+            await page.clock.runFor(1000);
+            await button.click();
+            return switched && kept && reloaded && !(await perl()) && gone(page, '.console-pin');
         }),
         check('Escape during the entrance brings the old era back', ship(shippable), async (page) => {
             const before = await page.locator('.story-ghost').count();

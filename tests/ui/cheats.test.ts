@@ -45,9 +45,17 @@ describe('debug cheats', () => {
         const state = makeState({ patch: { hintsShown: ['start'] } });
         const ctx = collectingContext(createSeededRng(1));
         unlockLore(state, 3, ctx);
-        expect(state.lore).toEqual(['p1_init', 's3_visitors', 'p3_online', 's3_404', 'p3_counter', 'p3_guestbook']);
+        expect(state.lore).toEqual([
+            'p1_init',
+            's3_visitors',
+            'p3_online',
+            'p3_perl',
+            's3_404',
+            'p3_counter',
+            'p3_guestbook',
+        ]);
         unlockLore(state, 'all', ctx);
-        expect(state.lore).toHaveLength(60);
+        expect(state.lore).toHaveLength(70);
         resetHints(state);
         expect(state.hintsShown).toEqual([]);
     });

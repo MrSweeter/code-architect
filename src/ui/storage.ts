@@ -22,6 +22,8 @@ export const STORAGE_KEYS = {
     storyDrawing: 'code-architect/story-drawing',
     /** A UI preference like the locale: `auto` or a language id, never part of the save. */
     codeLanguage: 'code-architect/code-language',
+    /** The branch of prev's checked out from the console, a language id: gone at the next release. */
+    checkout: 'code-architect/checkout',
     /** Levels one click buys in the shop: `1`, `10`, `100` or `max`. */
     buyAmount: 'code-architect/buy-amount',
     /** The name on the end card, typed once. */

@@ -23,7 +23,9 @@
         ondismiss = () => {},
         pin = null,
         drawing = 'passage',
+        checkout = null,
         onunpin = () => {},
+        oncheckout = () => {},
         onopenlog = () => {},
     }: {
         anomalies: ActiveAnomaly[];
@@ -41,7 +43,10 @@
         /** The new line of the story: a commit, or what the script says. */
         pin?: GitLogRow | string | null;
         drawing?: StoryDrawing;
+        /** The branch the pinned commit offers; `main` once the player is on it, in `language`. */
+        checkout?: CodeLanguageId | 'main' | null;
         onunpin?: () => void;
+        oncheckout?: () => void;
         onopenlog?: () => void;
     } = $props();
 
@@ -56,7 +61,9 @@
     {#if pin && !critical}
         <div class="console-pin" role="status">
             <StoryMark {drawing} />
-            {#if typeof pin === 'string'}
+            {#if checkout === 'main'}
+                <p class="git-log-row">{fmt.t('story.onBranch', { branch: language })}</p>
+            {:else if typeof pin === 'string'}
                 <p class="log-lore story-script">{pin}</p>
             {:else}
                 <p class="git-log-row" class:git-log-own={pin.own}>
@@ -66,10 +73,15 @@
                 </p>
             {/if}
             <span class="console-pin-actions">
-                {#if typeof pin !== 'string'}
+                {#if typeof pin !== 'string' && !checkout}
                     <button type="button" onclick={onopenlog}>{fmt.t('story.openLog')}</button>
                 {/if}
                 <button type="button" onclick={onunpin}>{fmt.t('hint.dismiss')}</button>
+                {#if checkout}
+                    <button type="button" class="console-checkout" onclick={oncheckout}
+                        ><code>git checkout {checkout}</code></button
+                    >
+                {/if}
             </span>
         </div>
     {/if}
