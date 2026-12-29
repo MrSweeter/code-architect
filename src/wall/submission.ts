@@ -47,10 +47,13 @@ function isPastDay(value: unknown, now: number): value is string {
     return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value) && value <= isoDay(now + DAY);
 }
 
-function parseEntry(answer: string, now: number): Omit<WallEntry, 'issue' | 'name' | 'player'> | null {
+type EntryNumbers = Parameters<typeof entryCheck>[0];
+
+/** The entry of the form and its check code, which is still to compare, or `null` when the format is wrong. */
+function readEntry(answer: string, now: number): { raw: object; entry: EntryNumbers; check: unknown } | null {
     let raw: unknown;
     try {
-        raw = JSON.parse(answer.replace(/^```\w*\n|\n```$/g, ''));
+        raw = JSON.parse(answer.trim().replace(/^```\w*\n|\n```$/g, ''));
     } catch {
         return null;
     }
@@ -65,11 +68,13 @@ function parseEntry(answer: string, now: number): Omit<WallEntry, 'issue' | 'nam
         isCount(playSeconds) &&
         isCount(refactors) &&
         isCount(commits);
-    if (!valid) {
-        return null;
-    }
-    const entry = { date, version, playSeconds, refactors, commits };
-    return check === entryCheck(entry) ? entry : null;
+    return valid ? { raw, entry: { date, version, playSeconds, refactors, commits }, check } : null;
+}
+
+/** The entry with the check code of its numbers, for the owner to put in an issue, or `null` if it is not an entry. */
+export function withCheck(answer: string, now: number): string | null {
+    const read = readEntry(answer, now);
+    return read && JSON.stringify({ ...read.raw, check: entryCheck(read.entry) });
 }
 
 /**
@@ -81,7 +86,7 @@ export function parseSubmission(issue: number, body: string, now: number): Submi
     const answer = (field: keyof typeof FORM_TITLES) => answers.get(FORM_TITLES[field]) ?? '';
     const name = answer('name');
     const image = answer('card').match(ATTACHMENT)?.[0];
-    const entry = parseEntry(answer('entry'), now);
+    const read = readEntry(answer('entry'), now);
     const problems: string[] = [];
     if (!name) {
         problems.push(`"${FORM_TITLES.name}" is missing.`);
@@ -89,18 +94,19 @@ export function parseSubmission(issue: number, body: string, now: number): Submi
     if (!image) {
         problems.push(`"${FORM_TITLES.card}" has no image: drop the one saved from the game there.`);
     }
-    if (!entry) {
-        // A game still open on a version without the check code has to be reloaded.
+    if (read && read.check === undefined) {
         problems.push(
-            `"${FORM_TITLES.entry}" is not what the game filled in: reload the game, then open the form from it again.`,
+            `"${FORM_TITLES.entry}" has no check code, which older versions of the game don't add. Leave it as it is: the author of the game adds the code after a look.`,
         );
+    } else if (!read || read.check !== entryCheck(read.entry)) {
+        problems.push(`"${FORM_TITLES.entry}" is not what the game filled in: open the form from the game again.`);
     }
     if (!/^- \[x\] /im.test(answer('consent'))) {
         problems.push(`The box under "${FORM_TITLES.consent}" is not ticked.`);
     }
-    return problems.length > 0 || !entry || !image
+    return problems.length > 0 || !read || !image
         ? { problems }
-        : { entry: { issue, name: cleanName(name), ...entry }, image };
+        : { entry: { issue, name: cleanName(name), ...read.entry }, image };
 }
 
 /** What is wrong with a downloaded image, or `null` for an end card as the game saves it. */
