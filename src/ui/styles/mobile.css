@@ -7,7 +7,9 @@
 /* Phone-only pieces. */
 .area-run,
 .area-nav,
-.console-toggle {
+.console-toggle,
+.fold-toggle,
+.goal-progress {
     display: none;
 }
 
@@ -41,8 +43,14 @@
 }
 
 .bottom-nav-item {
-    min-height: 44px;
-    padding: 4px 6px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 48px;
+    padding: 4px 2px;
     overflow: hidden;
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -50,8 +58,29 @@
     color: var(--muted);
     font-family: var(--font-code);
     font-size: 0.85em;
+    line-height: 1.2;
+}
+
+.nav-icon {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: square;
+}
+
+.nav-label {
+    max-width: 100%;
+    overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+}
+
+.bottom-nav-item .tab-badge {
+    position: absolute;
+    top: 6px;
+    right: calc(50% - 18px);
 }
 
 .bottom-nav-item-active {
@@ -121,7 +150,47 @@
         display: none;
     }
 
-    /* Status: money on its own row, the other stats as a small 3-column grid. */
+    /* The whole bar or card is the button; its own buttons stay above it. */
+    .screen[data-view] :is(.status-bar, .goal) {
+        position: relative;
+    }
+
+    .screen[data-view] .fold-toggle {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-family: var(--font-code);
+        font-size: 0.85em;
+    }
+
+    /* On the red status bar of an incident. */
+    .screen[data-view].incident .status-bar .fold-toggle {
+        color: var(--bg);
+    }
+
+    .screen[data-view] .fold-toggle::before {
+        content: "\25be";
+        position: absolute;
+        top: 8px;
+        right: 10px;
+    }
+
+    .screen[data-view] .fold-toggle[aria-expanded="true"]::before {
+        content: "\25b4";
+    }
+
+    .screen[data-view] .brand-title > button,
+    .screen[data-view] .goal .btn {
+        position: relative;
+        z-index: 2;
+    }
+
+    /* Status, open: money on its own row, the other stats as a small 3-column grid. */
     .screen[data-view] .status-bar {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -187,6 +256,204 @@
 
     .screen[data-view] .stat:not(.stat-money) .stat-sub:not(.stat-alert) {
         display: none;
+    }
+
+    /* Status, folded: the money and the era, then the stats a purchase is paid with (`compactStats`). */
+    .screen[data-view][data-status="folded"] .status-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        /* Tight: the four stats of the last eras fill the row. */
+        gap: 0 6px;
+    }
+
+    /* The line break between the two rows. */
+    .screen[data-view][data-status="folded"] .status-bar::before {
+        content: "";
+        order: 2;
+        flex: 0 0 100%;
+    }
+
+    .screen[data-view][data-status="folded"] :is(.brand, .stat) {
+        order: 3;
+        flex: 0 0 auto;
+        flex-direction: row;
+        align-items: baseline;
+        gap: 0 4px;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+        white-space: nowrap;
+    }
+
+    /* The downtime keeps its banner. */
+    .screen[data-view][data-status="folded"] :is(.brand, .stat:not(.stat-incident)) {
+        background: none;
+    }
+
+    .screen[data-view][data-status="folded"] .stat-money {
+        order: 0;
+        gap: 0 10px;
+    }
+
+    .screen[data-view][data-status="folded"] .brand {
+        order: 1;
+        flex: 1 1 0;
+        flex-wrap: nowrap;
+        justify-content: flex-end;
+        /* Clear of the chevron. */
+        margin-right: 16px;
+    }
+
+    .screen[data-view][data-status="folded"] .stat-incident {
+        order: 1;
+        flex: 0 0 100%;
+        padding: 2px 6px;
+    }
+
+    .screen[data-view][data-status="folded"]
+        :is(
+            .stat-detail,
+            .brand-era-name,
+            .stat-money .stat-label,
+            .stat-speed .stat-label,
+            .stat-ram .stat-label,
+            .stat-stars .stat-label,
+            .stat-ram .meter,
+            .stat-alert
+        ),
+    .screen[data-view][data-status="folded"] .brand-title::before,
+    .screen[data-view][data-status="folded"] .stat-stars::after {
+        display: none;
+    }
+
+    .screen[data-view][data-status="folded"] .brand-era {
+        padding: 0;
+        animation: none;
+    }
+
+    /* After the figure, like a unit. */
+    .screen[data-view][data-status="folded"] .stat:not(.stat-incident) .stat-label {
+        order: 1;
+        font-size: 0.75em;
+        letter-spacing: normal;
+        text-transform: none;
+    }
+
+    .screen[data-view][data-status="folded"] .stat-stars .stat-value::after {
+        content: "\00a0\2605";
+    }
+
+    .screen[data-view][data-status="folded"] .stat-money .stat-value {
+        font-size: 1.5em;
+        line-height: 1.3;
+    }
+
+    .screen[data-view][data-status="folded"] .stat:not(.stat-money) .stat-value {
+        font-size: 0.85em;
+    }
+
+    /* Not during an incident: the whole bar is that red. */
+    .screen[data-view][data-status="folded"]:not(.incident) .stat-ram-locked .stat-value {
+        color: var(--danger);
+    }
+
+    /* Goal card: the title, the progress and the meter on one line; the rest opens with a tap. */
+    .screen[data-view] .goal {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: baseline;
+        gap: 6px 8px;
+        margin-bottom: 4px;
+        padding: 8px 28px 8px 10px;
+    }
+
+    .screen[data-view] .goal > :not(.card-title, .goal-progress, .fold-toggle) {
+        grid-column: 1 / -1;
+    }
+
+    .screen[data-view] .goal .card-title {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .screen[data-view] .goal-progress {
+        display: block;
+        font-family: var(--font-code);
+        font-size: 0.85em;
+        white-space: nowrap;
+    }
+
+    .screen[data-view] .goal .meter {
+        order: 1;
+        height: 4px;
+        margin-right: -18px;
+    }
+
+    .screen[data-view] .goal :is(.card-text, .card-hint, .btn) {
+        order: 2;
+    }
+
+    /* The progress is beside the title already. */
+    .screen[data-view] .goal .goal-label {
+        display: none;
+    }
+
+    .screen[data-view] .goal .btn {
+        min-height: 40px;
+        min-width: 0;
+    }
+
+    .screen[data-view] .goal .btn code {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .screen[data-view][data-goal="folded"] .goal :is(.card-text, .card-hint) {
+        display: none;
+    }
+
+    .screen[data-view][data-goal="folded"] .goal:not(.goal-ready) .btn {
+        display: none;
+    }
+
+    /* Ready: the command to run takes the line, one tap away. */
+    .screen[data-view][data-goal="folded"] .goal-ready {
+        padding: 4px 28px 4px 4px;
+    }
+
+    .screen[data-view][data-goal="folded"] .goal-ready :is(.card-title, .goal-progress, .meter) {
+        display: none;
+    }
+
+    .screen[data-view][data-goal="folded"] .goal-ready .fold-toggle::before {
+        top: 50%;
+        transform: translateY(-50%);
+    }
+
+    /* Buy amount: small buttons, but 44 px for the finger, the bar's own padding and 8 px under it included. */
+    .screen[data-view] .buy-amount-bar {
+        top: 0;
+        padding: 4px 0;
+    }
+
+    .screen[data-view] .buy-amount-option {
+        position: relative;
+        min-height: 26px;
+        padding: 0 11px;
+    }
+
+    .screen[data-view] .buy-amount-option::after {
+        content: "";
+        position: absolute;
+        inset: -5px 0 -13px;
+    }
+
+    /* Bold small print blurs with the 8-bit smear. */
+    [data-era="2"].screen[data-view] {
+        text-shadow: none;
     }
 
     /* Console: a two-line ticker, newest first; the pinned hint and the anomalies come before the log. */
@@ -267,6 +534,15 @@
         text-overflow: ellipsis;
     }
 
+    /* One line beside a panel, which needs the room; a patch or a hint to tap keeps the two lines. */
+    .screen[data-view="panel"][data-console="ticker"] .console:not(:has(.anomaly, .console-hint)) {
+        height: 32px;
+    }
+
+    .screen[data-view="panel"][data-console="ticker"] .console:not(:has(.anomaly, .console-hint)) .log::before {
+        display: none;
+    }
+
     /* The sheet covers the view; the console keeps its own background, so hide what is under it. */
     .screen[data-view][data-console="open"] .area-console {
         grid-row: view-start / console-end;
@@ -305,7 +581,7 @@
     }
 
     /* Fingers, not a mouse: 44 px targets (the run bar and the nav set their own). */
-    .screen[data-view] :is(.shop-era-toggle, .upgrade-button, .skill-button, .buy-amount-option) {
+    .screen[data-view] :is(.shop-era-toggle, .upgrade-button, .skill-button) {
         min-height: 44px;
     }
 
@@ -385,6 +661,27 @@
         padding: 4px 8px;
     }
 
+    .screen[data-view][data-status="folded"] .status-bar {
+        flex-wrap: nowrap;
+    }
+
+    .screen[data-view][data-status="folded"] .status-bar::before {
+        display: none;
+    }
+
+    .screen[data-view][data-status="folded"] .stat-incident {
+        flex-basis: auto;
+    }
+
+    /* The chevron ends the row, after the last stat. */
+    .screen[data-view][data-status="folded"] .status-bar {
+        padding-right: 28px;
+    }
+
+    .screen[data-view][data-status="folded"] .brand {
+        margin-right: 0;
+    }
+
     .screen[data-view] :is(.brand, .stat-money, .stat-incident) {
         grid-column: auto;
     }
@@ -394,7 +691,7 @@
     }
 
     .screen[data-view] .stat-money .stat-sub,
-    .screen[data-view] .meter {
+    .screen[data-view] .status-bar .meter {
         display: none;
     }
 

@@ -25,6 +25,7 @@ export interface Formatter {
 const TOUCH_WORDING: Partial<Record<MessageKey, MessageKey>> = {
     'script.runHint': 'script.runHintTouch',
     'console.patch': 'console.patchTouch',
+    'release.openGit': 'release.openGitTouch',
     'hint.start': 'hint.touch.start',
     'hint.anomaly': 'hint.touch.anomaly',
 };

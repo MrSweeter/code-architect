@@ -79,6 +79,10 @@
     let consoleOpen = $state(false);
     const sheet = $derived(consoleOpen || game.state.critical !== null);
 
+    /** Phones fold the status bar to two rows and the goal card to one line. UI state only, not saved. */
+    let statusOpen = $state(false);
+    let goalOpen = $state(false);
+
     /** A tap on the ticker opens it, except on its own buttons (patch, dismiss the hint). */
     function tapConsole(event: MouseEvent) {
         if (!sheet && !(event.target instanceof Element && event.target.closest('button'))) {
@@ -110,10 +114,10 @@
     ]);
     const def = $derived(CODE_LANGUAGES[game.language]);
     const navItems = $derived<{ id: NavItemId; label: string; badge?: string }[]>([
-        { id: 'script', label: def.files.main },
+        { id: 'script', label: fmt.t('nav.script') },
         {
             id: 'shop',
-            label: fmt.t('tab.shop'),
+            label: fmt.t('nav.shop'),
             // The goal card sits above the panel tabs: only the script view hides it.
             badge: view === 'script' && goalNeedsAttention(goal) ? fmt.t('release.badge') : undefined,
         },
@@ -155,11 +159,19 @@
     data-key-hints={game.keyHintsOn ? 'on' : 'off'}
     data-view={view}
     data-console={sheet ? 'open' : 'ticker'}
+    data-status={statusOpen ? 'open' : 'folded'}
+    data-goal={goalOpen ? 'open' : 'folded'}
     lang={game.locale}
 >
     <div class="bezel">
         <header class="area-status">
-            <StatusBar state={game.state} {fmt} titleAction={DebugToggle && showDebug ? debugToggle : undefined} />
+            <StatusBar
+                state={game.state}
+                {fmt}
+                titleAction={DebugToggle && showDebug ? debugToggle : undefined}
+                open={statusOpen}
+                ontoggle={() => (statusOpen = !statusOpen)}
+            />
         </header>
         <main class="area-editor">
             <ScriptEditor
@@ -205,6 +217,8 @@
                     {fmt}
                     onship={() => game.ship()}
                     onopengit={game.tab === 'git' ? undefined : () => game.setTab('git')}
+                    open={goalOpen}
+                    ontoggle={() => (goalOpen = !goalOpen)}
                 />
             {/if}
             <Tabs {tabs} active={game.tab} onselect={(tab) => game.setTab(tab)} label={fmt.t('app.title')} />

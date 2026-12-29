@@ -219,11 +219,21 @@ beat the rules of each era, which have no narrow-screen version.
 and Desk apart, a wide grid and a desk around the screen, has no room there. The choice is kept for a wider screen, and
 its setting is hidden meanwhile. `PHONE_QUERY` repeats the media query of `mobile.css`, and a test keeps them the same.
 
-While the script shows, the nav's shop item carries the release badge, since the goal card above the tabs is out of
-sight. Touch screens hide the key caps and the key line. The page never scrolls, so anything taller than the screen (the
-ending) scrolls itself, and the end card dialog fills the screen. Fields are 16 px on touch screens: under that, iOS
-zooms the page in on them. The build is also an installable, offline PWA
-([docs/development.md](docs/development.md#phones-and-the-pwa)).
+The list of instructions comes first, so what surrounds it folds and opens with a tap (`.fold-toggle`, over the whole
+part):
+
+- **Status bar** (`data-status`): two rows, the money and the era, then what a purchase takes, and the speed before
+  Era 5 (`compactStats` in `src/ui/lib/status.ts`). An incident adds a row for its downtime. Open, it shows every stat.
+- **Goal card** (`data-goal`): the title, the progress and the meter. Once the release is ready, its command takes the
+  line, one tap away.
+- **Console:** one line beside a panel, two beside the script or when there is a patch or a hint to tap.
+- **Buy amount:** 28 px buttons with a 44 px touch area, which runs 8 px over the top of the list.
+
+The nav has icons and short names of its own (`nav.*`), as the file and tab names don't fit. While the script shows, the
+nav's shop item carries the release badge, since the goal card above the tabs is out of sight. Touch screens hide the
+key caps and the key line. The page never scrolls, so anything taller than the screen (the ending) scrolls itself, and
+the end card dialog fills the screen. Fields are 16 px on touch screens: under that, iOS zooms the page in on them. The
+build is also an installable, offline PWA ([docs/development.md](docs/development.md#phones-and-the-pwa)).
 
 ## Accessibility
 

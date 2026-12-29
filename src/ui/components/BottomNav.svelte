@@ -1,4 +1,7 @@
-<script lang="ts" generics="T extends string">
+<script lang="ts">
+    import type { NavItemId } from '../lib/nav';
+    import NavIcon from './NavIcon.svelte';
+
     let {
         items,
         active,
@@ -6,10 +9,10 @@
         label,
     }: {
         /** `badge` is the accessible text of a dot drawing attention to the item. */
-        items: { id: T; label: string; badge?: string }[];
+        items: { id: NavItemId; label: string; badge?: string }[];
         /** The item shown; `null` when the view open has no item (the debug panel). */
-        active: T | null;
-        onselect: (id: T) => void;
+        active: NavItemId | null;
+        onselect: (id: NavItemId) => void;
         label: string;
     } = $props();
 </script>
@@ -25,7 +28,7 @@
                 class:bottom-nav-item-active={item.id === active}
                 aria-selected={item.id === active}
                 onclick={() => onselect(item.id)}
-                >{item.label}{#if item.badge}<span class="tab-badge" role="img" aria-label={item.badge}></span>{/if}</button
+                ><NavIcon id={item.id} /><span class="nav-label">{item.label}</span>{#if item.badge}<span class="tab-badge" role="img" aria-label={item.badge}></span>{/if}</button
             >
         {/each}
     </div>

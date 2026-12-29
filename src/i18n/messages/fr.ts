@@ -115,6 +115,12 @@ export const fr: Messages = {
         momentum: 'Élan x{value}',
         era: 'Ère',
         ramLocked: '{value} bloqués',
+        expand: 'Afficher toutes les stats',
+        collapse: 'Afficher moins de stats',
+    },
+    nav: {
+        script: 'code',
+        shop: 'achats',
     },
     tab: {
         script: 'main.js',
@@ -196,7 +202,7 @@ export const fr: Messages = {
         quantum: 'SUPERPOSITION ! +{amount}',
         purchase: '{name} -> niveau {level}',
         aiPurchase: '[IA] {name} -> niveau {level}',
-        releaseReady: "Release {version} débloquée : livrez-la depuis l'onglet instructions",
+        releaseReady: 'Release {version} débloquée : livrez-la depuis sa carte, au-dessus des instructions',
         refactor: 'Refactoring taggé {version} : +{commits} Commits',
         offline: 'Déploiement Cloud : +{amount} gagnés en {duration} hors-ligne',
         languages: 'Nouveaux langages : {first}, {second} (Paramètres)',
@@ -241,7 +247,11 @@ export const fr: Messages = {
         cost: '{money} / {cost} sur cette partie',
         locked: 'Requiert {commits} Commits gagnés au total. Un Refactoring (onglet Git) convertit cette partie en Commits : +{gain} maintenant.',
         commits: '{current} / {commits} Commits',
+        progressShort: '{value} / {max}',
         openGit: "Ouvrir l'onglet Git (G)",
+        openGitTouch: "Ouvrir l'onglet Git",
+        expand: 'Afficher le détail de la release',
+        collapse: 'Masquer le détail de la release',
         badge: 'Une release vous attend',
     },
     singularity: {
