@@ -5,7 +5,7 @@ import { checkLore, dueLore, markHintShown, markLoreRead } from '../../src/core/
 import { grandRefactor, shipRelease } from '../../src/core/engine/release';
 import { manualRun } from '../../src/core/engine/tick';
 import { deserializeState, serializeState } from '../../src/core/save/save';
-import { ERA_IDS, type EraId, type GameEvent, LORE_IDS } from '../../src/core/types';
+import { ERA_IDS, type EraId, type GameEvent, LORE_IDS, type UpgradeId } from '../../src/core/types';
 import { makeContext, makeState, NOW } from '../helpers';
 
 const loreOf = (events: GameEvent[]) => events.flatMap((event) => (event.type === 'lore' ? [event.id] : []));
@@ -23,6 +23,7 @@ describe('lore', () => {
     it('unlocks each beat once, in story order', () => {
         const state = makeState({
             patch: { lifetimeCommits: 3, money: ERAS[2].releaseCost, refactorCount: 1, eraRefactors: 1 },
+            upgrades: { while_loop: 1, printf_x: 1, fork_proc: 1 },
         });
         state.lore = [...state.lore, ...dueLore(state)];
         const ctx = makeContext();
@@ -39,9 +40,33 @@ describe('lore', () => {
         expect(dueLore(state)).not.toContain('s3_404');
     });
 
+    it('leaves a branch in every era, named after its second language', () => {
+        const branches = LORE_IDS.filter((id) => LORE[id].branch !== undefined);
+        expect(branches).toEqual(ERA_IDS.map((era) => `p${era}_${ERAS[era].languages[1]}`));
+    });
+
+    it('commits the branch once three instructions of its era are installed, levels aside', () => {
+        const due = (upgrades: Partial<Record<UpgradeId, number>>) =>
+            dueLore(makeState({ patch: { era: 3 }, upgrades })).includes('p3_perl');
+        const twoOfThree = { var_x: 9, while_loop: 1, gosub: 3, html_page: 12, marquee: 5 };
+        expect(due(twoOfThree)).toBe(false);
+        expect(due({ ...twoOfThree, hit_counter: 1 })).toBe(true);
+        // What a new game starts with was not installed by the player.
+        const first = makeState({ upgrades: { while_loop: 1, fork_proc: 1 } });
+        expect(dueLore(first)).not.toContain('p1_fortran');
+        first.upgrades.var_x = 2;
+        expect(dueLore(first)).toContain('p1_fortran');
+    });
+
     it('leaves a commit unread until the git log shows it, unless a full screen just did', () => {
         const state = makeState({
-            patch: { lifetimeCommits: 3, money: ERAS[2].releaseCost, refactorCount: 1, eraRefactors: 1 },
+            patch: {
+                lore: ['p1_init', 'p1_fortran'],
+                lifetimeCommits: 3,
+                money: ERAS[2].releaseCost,
+                refactorCount: 1,
+                eraRefactors: 1,
+            },
         });
         const ctx = makeContext();
         checkLore(state, ctx);

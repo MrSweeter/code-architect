@@ -30,12 +30,19 @@ import {
 } from '../core/types';
 import { type CurrencyCode, detectCurrency, isCurrencyCode, type Locale } from '../i18n';
 import { DEBUG_ENABLED } from './debug/flag';
-import { type CodeLanguageSetting, isCodeLanguageSetting, resolveLanguage } from './lib/code/resolve';
+import { branchLanguage, type CodeLanguageSetting, isCodeLanguageSetting, resolveLanguage } from './lib/code/resolve';
 import { resolveCurrency } from './lib/currency';
 import { createFormatter, type Formatter } from './lib/formatter';
 import { activeHint, type StuckSince, updateStuck } from './lib/hints';
 import { storedLocale } from './lib/locale';
-import { type LogDraft, type LogEntry, languagesUnlockedLog, logForEvent, scriptRefusedLog } from './lib/log';
+import {
+    checkoutLog,
+    type LogDraft,
+    type LogEntry,
+    languagesUnlockedLog,
+    logForEvent,
+    scriptRefusedLog,
+} from './lib/log';
 import { type Refusal, skillRefusal, upgradeRefusal } from './lib/refusal';
 import { type SaveDownload, saveDownload } from './lib/save-file';
 import { type EraFolds, type ShopGroup, shopGroups, shortcutRows } from './lib/shop';
@@ -111,6 +118,8 @@ export class GameController {
     buyAmount: BuyAmount = $state(1);
     /** What the player picked in the settings; `auto` follows the era. */
     codeLanguage: CodeLanguageSetting = $state('auto');
+    /** The branch checked out from the console. It wins over the settings until the era ends. */
+    #checkedOut: CodeLanguageId | null = $state(null);
     /** The screen of the ending, until the player closes it. */
     celebration: { version: string } | null = $state(null);
     /** The full screen of the story shown now, over the celebration too. */
@@ -138,8 +147,26 @@ export class GameController {
     /** The currency money is shown in: the player's own only once its era is reached. */
     currency: CurrencyCode = $derived(resolveCurrency(this.ownCurrency, currentEra(this.state)));
     fmt: Formatter = $derived(createFormatter(this.locale, this.touch, this.currency));
-    /** The language the code is shown in: a pinned one only once its era is reached. */
-    language: CodeLanguageId = $derived(resolveLanguage(this.codeLanguage, currentEra(this.state)));
+    /** The era's branch of prev's is checked out. */
+    onBranch: boolean = $derived(this.#checkedOut === branchLanguage(currentEra(this.state)));
+    /** The language the code is shown in: the branch checked out, else a pinned one once its era is reached. */
+    language: CodeLanguageId = $derived(
+        this.onBranch
+            ? branchLanguage(currentEra(this.state))
+            : resolveLanguage(this.codeLanguage, currentEra(this.state)),
+    );
+    /** What the pinned commit offers to check out, while its era lasts. */
+    checkout: CodeLanguageId | 'main' | null = $derived.by(() => {
+        const era = currentEra(this.state);
+        const id = this.pins[0];
+        if (!id || LORE[id].branch !== era) {
+            return null;
+        }
+        if (this.onBranch) {
+            return 'main';
+        }
+        return this.language === branchLanguage(era) ? null : branchLanguage(era);
+    });
 
     readonly #storage: KeyValueStore;
     readonly #persist: boolean;
@@ -180,6 +207,8 @@ export class GameController {
         this.buyAmount = BUY_AMOUNTS.find((amount) => String(amount) === storedAmount) ?? 1;
         const storedLanguage = this.#storage.getItem(STORAGE_KEYS.codeLanguage);
         this.codeLanguage = isCodeLanguageSetting(storedLanguage) ? storedLanguage : 'auto';
+        const storedCheckout = this.#storage.getItem(STORAGE_KEYS.checkout);
+        this.#checkedOut = isCodeLanguageSetting(storedCheckout) && storedCheckout !== 'auto' ? storedCheckout : null;
         const storedDrawing = this.#storage.getItem(STORAGE_KEYS.storyDrawing);
         this.drawing = isStoryDrawing(storedDrawing) ? storedDrawing : null;
         this.locale = options.locale ?? storedLocale(this.#storage, options.languages ?? []);
@@ -284,7 +313,7 @@ export class GameController {
             return;
         }
         this.#pinSeen += seconds;
-        if (this.#pinSeen >= pinSeconds(this.fmt.t(`lore.${id}`))) {
+        if (this.#pinSeen >= pinSeconds(this.fmt.t(`lore.${id}`), this.checkout !== null)) {
             this.unpin();
         }
     }
@@ -304,9 +333,51 @@ export class GameController {
         if (!id) {
             return;
         }
+        const switched = this.checkout === 'main';
         this.pins = this.pins.slice(1);
         this.#pinSeen = 0;
         this.#logLore(id);
+        if (switched) {
+            this.pushLog(checkoutLog(this.language));
+        }
+    }
+
+    /** The button of the pinned commit: to prev's branch, then back to what the settings say. */
+    switchBranch(): void {
+        const target = this.checkout;
+        if (target === 'main') {
+            this.#setCheckedOut(null);
+            this.unpin();
+            this.pushLog(checkoutLog(null));
+        } else if (target) {
+            this.#setCheckedOut(target);
+            this.#pinSeen = 0;
+        }
+    }
+
+    #setCheckedOut(branch: CodeLanguageId | null): void {
+        this.#checkedOut = branch;
+        if (!this.#persist) {
+            return;
+        }
+        if (branch) {
+            this.#storage.setItem(STORAGE_KEYS.checkout, branch);
+        } else {
+            this.#storage.removeItem(STORAGE_KEYS.checkout);
+        }
+    }
+
+    /** The era of the branch ends: back on main, and the line that offered it has nothing left to say. */
+    #endCheckout(): void {
+        if (this.#checkedOut === null) {
+            return;
+        }
+        const [first] = this.pins;
+        if (first && LORE[first].branch !== undefined) {
+            this.pins = this.pins.slice(1);
+            this.#pinSeen = 0;
+        }
+        this.#setCheckedOut(null);
     }
 
     #logLore(id: LoreId): void {
@@ -513,6 +584,7 @@ export class GameController {
 
     setCodeLanguage(setting: CodeLanguageSetting): void {
         this.codeLanguage = setting;
+        this.#setCheckedOut(null);
         if (this.#persist) {
             this.#storage.setItem(STORAGE_KEYS.codeLanguage, setting);
         }
@@ -586,18 +658,24 @@ export class GameController {
 
     importSave(text: string): boolean {
         try {
-            this.state = importSave(text, this.#now());
+            this.#changeGame(importSave(text, this.#now()));
         } catch (error) {
             if (error instanceof SaveError) {
                 return false;
             }
             throw error;
         }
-        this.log = [];
-        this.#resetHints();
-        this.#resetStory();
         this.save();
         return true;
+    }
+
+    /** Another game takes the place of this one. */
+    #changeGame(state: GameState): void {
+        this.state = state;
+        this.log = [];
+        this.#setCheckedOut(null);
+        this.#resetHints();
+        this.#resetStory();
     }
 
     /** Starts the era's critical anomaly now, from the settings: a drill of the incident fix. */
@@ -608,16 +686,17 @@ export class GameController {
     }
 
     hardReset(): void {
-        this.state = createInitialState(this.#now());
-        this.log = [];
-        this.#resetHints();
-        this.#resetStory();
+        this.#changeGame(createInitialState(this.#now()));
         this.save();
     }
 
     #load(): void {
         const saved = this.#loadSave();
         this.#resetStory();
+        if (this.onBranch) {
+            // The line that offers the way back is gone: say why the code is not in the era's language.
+            this.pushLog(checkoutLog(this.language));
+        }
         if (saved) {
             applyOfflineProgress(this.state, this.#now(), this.#ctx);
         }
@@ -749,10 +828,7 @@ export class GameController {
     }
 
     #replaceState(state: GameState): void {
-        this.state = state;
-        this.log = [];
-        this.#resetHints();
-        this.#resetStory();
+        this.#changeGame(state);
         this.eraFolds = {};
     }
 
@@ -763,6 +839,9 @@ export class GameController {
         const cue = cueFor(event);
         if (cue && this.soundOn) {
             this.#sound?.play(cue, currentEra(this.state));
+        }
+        if (event.type === 'released' || event.type === 'singularity' || event.type === 'grand-refactor') {
+            this.#endCheckout();
         }
         if (event.type === 'released') {
             this.#showStory({ kind: 'release', era: event.era, version: event.version });

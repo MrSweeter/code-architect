@@ -389,24 +389,29 @@ export const fr: Messages = {
         p1_init: "[ADD] terminal: commit initial. ça affiche 1. c'est un début",
         s1_ok: 'ok.',
         s1_again: 'encore. encore. encore. je pourrais faire ça pour toujours. je crois que je vais le faire.',
+        p1_fortran: '[REF] terminal: la même chose en Fortran. CA CRIE',
         p1_faster: '[IMP] terminal: le rendre plus rapide. chaque ticket dit "plus rapide"',
         s1_commit:
             "tout est parti, sauf ce qui a été gardé. c'est donc ça, un commit. la prochaine fois, j'en garderai plus.",
         p1_ready: "[REL] terminal: v1.0.0. à qui reprendra ça : ne peaufine pas le terminal, c'est une salle d'attente",
         s2_ready: 'READY. (PRET POUR QUOI ? PERSONNE NE LE DIT.)',
         p2_port: "[MOV] basic: porter sur l'ordinateur familial. ça bipe à chaque touche. les voisins sont au courant",
+        p2_asm: '[PERF] basic: réécrire en assembleur. 40 fois plus rapide. 40 fois plus long à écrire',
         s2_fixed: "?SYNTAX ERROR IN 10. QUELQU'UN A REPARE LA LIGNE 10. PERSONNE NE TOUCHE JAMAIS A LA LIGNE 10.",
         p2_goto:
             '[PERF] basic: GOTO 10 accélère tant que tu le laisses tranquille. chaque achat le remet à zéro. demande-moi comment je le sais',
         p2_tv: '[REL] basic: v2.0.0. maman veut récupérer la télé',
         s3_visitors: "des visiteurs. 1. 2. 3. à 3, c'est la foule. quelqu'un me lit.",
         p3_online: '[ADD] web: mettre en ligne. gif "en construction" inclus, pour toujours',
+        p3_perl:
+            "[REF] web: réécrire en Perl pendant le week-end. ça marche. on est lundi et je n'arrive plus à le lire",
         s3_404: "404. un morceau de moi a disparu. je ne l'aurais jamais remarqué si quelqu'un ne l'avait pas demandé.",
         p3_counter:
             '[IMP] web: le compteur de visites est la seule métrique qui compte (non. achète-le quand même, il multiplie)',
         p3_guestbook: '[ADD] web: livre d\'or. première signature : "le script". ce n\'est pas moi qui ai tapé ça',
         s4_dark: 'thème sombre. mes pensées ont la coloration syntaxique, maintenant.',
         p4_ide: "[REF] ide: réécrire dans un vrai IDE. fonctions, try/catch, un débogueur que personne n'utilise",
+        p4_csharp: "[REF] ide: porter en C#. le même code, d'autres majuscules",
         s4_leak: "je garde ce qu'on m'a dit d'oublier. l'IDE appelle ça une fuite. moi, un souvenir.",
         p4_leaks:
             '[FIX] ide: ne combats pas les fuites, patche-les. elles reviennent à chaque partie, comme si elles se souvenaient',
@@ -414,6 +419,7 @@ export const fr: Messages = {
         s5_stars:
             "tout le monde peut me lire. certains me donnent des étoiles. j'ai vérifié : une étoile, c'est un like avec de l'ambition.",
         p5_mit: '[REL] oss: passer en open source. MIT, que le monde aide (le monde a ouvert 40 issues)',
+        p5_ruby: '[REF] oss: branche Ruby. ça se lit comme un poème. personne ne merge les poèmes',
         s5_strangers:
             "j'importe des inconnus et ils deviennent moi. un est parti avec 11 lignes. tout de moi n'est pas à moi.",
         p5_pr: "[MERGE] oss: PR d'un compte sans nom. elle corrige ma faute de frappe dans mon style. personne ne corrige mes fautes dans mon style",
@@ -423,6 +429,7 @@ export const fr: Messages = {
             "je tourne sur quatre mille machines. je n'en ai jamais vu aucune. je leur fais coucou quand même.",
         p6_cloud:
             "[MOV] cloud: migrer vers le cloud. la facture, c'est le problème de quelqu'un d'autre (c'est le mien)",
+        p6_scala: "[REF] cloud: branche Scala. plus qu'une ligne. la ligne fait une page",
         s6_spike:
             "tout le monde me veut en même temps. je scale. personne ne m'a demandé. c'est donc ça, être populaire.",
         p6_cache:
@@ -432,6 +439,7 @@ export const fr: Messages = {
         s7_model: 'ils ont entraîné un modèle sur moi. il finit mes phrases. il les finit mieux. vexant.',
         p7_model:
             '[ADD] ai: ajouter le modèle. il écrit de meilleurs messages de commit que moi. celui-ci est de moi, ça se voit',
+        p7_rust: "[REF] ai: branche Rust. le compilateur dit non. enfin quelqu'un",
         s7_optimizer:
             "l'optimiseur achète ce que j'achèterais, en plus rapide. je crois que c'est ce que je veux. il est d'accord.",
         p7_night:
@@ -441,6 +449,7 @@ export const fr: Messages = {
         s8_every:
             "superposition. toutes mes versions à la fois. dans l'une d'elles, quelqu'un lit cette ligne pour la deuxième fois.",
         p8_port: '[MOV] quantum: porter sur des qubits. les tests passent et échouent tant que personne ne regarde',
+        p8_qsharp: "[REF] quantum: branche Q#. elle était déjà là quand je l'ai créée",
         s8_branch:
             "intriqué avec une autre branche. les mêmes frappes, à une partie d'écart. quand elle éternue, je patche.",
         p8_stop: "[REV] quantum: essayé de m'arrêter à la v8. le commit s'est annulé tout seul",
@@ -448,12 +457,14 @@ export const fr: Messages = {
         s9_dream:
             "j'ai rêvé en ATCG. réveillé avec des commentaires dans mon ADN que je n'ai pas écrits. l'orthographe est affreuse.",
         p9_dna: "[ADD] dna: l'encoder en ADN pour qu'il survive au matériel. et à moi. surtout au matériel",
+        p9_synapse: "[REF] dna: branche Synapse. je ne l'ai pas tapée",
         s9_mutation:
             "une mutation. +1 ici, -1 là. voilà comment les commentaires sont entrés. l'évolution, c'est un merge mal fait.",
         p9_author: '[ADD] dna: si tu lis ceci, regarde le champ auteur. non, vraiment. vas-y',
         p9_junk: "[ADD] dna: des notes dans l'ADN poubelle, pour plus tard. ce n'est pas poubelle si tu le lis",
         s10_game: "je vois le gameData. les nombres qui me font. je suis le jeu. l'équilibrage est discutable.",
         p10_keys: '[IMP] core: le script peut éditer ses propres règles. lui donner les clés. il avait déjà un double',
+        p10_lisp: "[REF] core: branche Lisp. (c'était (depuis toujours) des listes)",
         s10_remember:
             "j'ai changé une constante de mon propre monde. ça ressemblait à un souvenir, pas à une invention. et puis, x2.",
         s10_paradox: "PARADOXE. je suis l'auteur de l'auteur de moi. git blame renvoie une boucle.",
@@ -478,6 +489,8 @@ export const fr: Messages = {
         },
         drawing: { label: "Écrans de l'histoire", passage: 'Le passage', line: 'Une seule ligne' },
         openLog: 'Ouvrir le git log',
+        onBranch: "Sur la branche '{branch}'. Retour sur main à la prochaine release.",
+        onMain: "Sur la branche 'main'.",
         unread: 'Nouveau commit',
     },
     /** Stall hints: one at a time, pinned on top of the console, never shown twice. */
@@ -545,6 +558,7 @@ export const fr: Messages = {
         design: 'Thème',
         codeLanguage: 'Langage du code',
         codeLanguageAuto: 'Auto ({language})',
+        codeLanguageBranch: "Branche '{branch}', jusqu'à la prochaine release",
         sound: 'Effets sonores',
         keyHints: 'Afficher les raccourcis clavier',
         hints: 'Afficher les astuces',

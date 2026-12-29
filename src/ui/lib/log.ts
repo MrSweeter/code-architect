@@ -76,6 +76,14 @@ export function languagesUnlockedLog(era: EraId): LogDraft {
     };
 }
 
+/** What git answers to a checkout; `null` is back on main. */
+export function checkoutLog(branch: CodeLanguageId | null): LogDraft {
+    return {
+        tone: 'info',
+        render: (fmt) => (branch ? fmt.t('story.onBranch', { branch }) : fmt.t('story.onMain')),
+    };
+}
+
 /** The answer to a script that presses the keys or clicks run() for the player. */
 export function scriptRefusedLog(): LogDraft {
     return { tone: 'warn', render: (fmt) => fmt.t('console.scriptRefused') };

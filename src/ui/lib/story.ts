@@ -43,9 +43,12 @@ export function openingDue(state: GameState): boolean {
     return state.stats.manualRuns === 0 && state.ngPlus === 0 && state.era === 1;
 }
 
+/** A line with a `git checkout` stays longer: there is a choice to make, then the code to look at. */
+const CHECKOUT_SECONDS = 30;
+
 /** How long a line stays pinned in the console: the time to notice it, then to read it. */
-export function pinSeconds(text: string): number {
-    return 4 + text.length * 0.1;
+export function pinSeconds(text: string, checkout = false): number {
+    return Math.max(4 + text.length * 0.1, checkout ? CHECKOUT_SECONDS : 0);
 }
 
 export interface SceneLayout {

@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BALANCE } from '../../src/core/data/balance';
 import { ERAS } from '../../src/core/data/eras';
+import { LORE } from '../../src/core/data/lore';
 import { unlockBeat } from '../../src/core/engine/lore';
 import { exportSave, serializeState } from '../../src/core/save/save';
-import type { EraId, LoreId } from '../../src/core/types';
+import { type EraId, LORE_IDS, type LoreId } from '../../src/core/types';
 import { GameController } from '../../src/ui/game.svelte';
 import { currencyChoices } from '../../src/ui/lib/currency';
 import { pinSeconds } from '../../src/ui/lib/story';
@@ -361,6 +362,96 @@ describe('GameController', () => {
                 'p2_tv',
             );
             expect(game.pins).toEqual(['s1_ok', 'p1_faster', 's1_commit', 'p1_ready', 'p2_tv']);
+        });
+    });
+
+    describe("prev's branches", () => {
+        /** Era 3, played from a save so that a second controller can reload it, with prev's Perl commit pinned. */
+        const offered = () => {
+            const state = makeState({
+                patch: { era: 3, money: ERAS[4].releaseCost, lifetimeCommits: 1e6 },
+                upgrades: { html_page: 1, marquee: 1, hit_counter: 1 },
+            });
+            state.lore = LORE_IDS.filter((id) => LORE[id].when(state));
+            const storage = memoryStore({ [STORAGE_KEYS.save]: serializeState(state) });
+            const game = new GameController(options(storage));
+            game.forcePin('p3_perl');
+            return { game, storage };
+        };
+        const said = (game: GameController) => game.log.at(-1)?.render(game.fmt, game.language);
+
+        it('checks out the branch from its commit, then main', () => {
+            const { game } = offered();
+            expect([game.language, game.checkout]).toEqual(['javascript', 'perl']);
+            game.switchBranch();
+            expect([game.language, game.checkout]).toEqual(['perl', 'main']);
+            game.switchBranch();
+            expect([game.language, game.checkout]).toEqual(['javascript', null]);
+            expect(game.pins).toEqual([]);
+            expect(said(game)).toBe("Switched to branch 'main'.");
+        });
+
+        it('gives the time to choose, then as much to come back', () => {
+            const { game } = offered();
+            const wait = (seconds: number) => {
+                for (let second = 0; second < seconds; second++) {
+                    game.advance(1);
+                }
+            };
+            wait(29);
+            expect(game.checkout).toBe('perl');
+            game.switchBranch();
+            wait(29);
+            expect(game.checkout).toBe('main');
+            wait(1);
+            expect(game.pins).toEqual([]);
+            expect(game.language).toBe('perl');
+            expect(said(game)).toBe("Switched to branch 'perl'. Back on main at the next release.");
+        });
+
+        it('stays on the branch after a reload, and says so', () => {
+            const { game, storage } = offered();
+            game.switchBranch();
+            game.save();
+            const reloaded = new GameController(options(storage));
+            expect(reloaded.language).toBe('perl');
+            expect(said(reloaded)).toContain("'perl'");
+        });
+
+        it('is back on main at the next release, for good', () => {
+            const { game, storage } = offered();
+            game.setCodeLanguage('basic');
+            game.switchBranch();
+            expect(game.language).toBe('perl');
+            game.ship();
+            expect(game.state.era).toBe(4);
+            expect(game.language).toBe('basic');
+            expect(game.pins).not.toContain('p3_perl');
+            expect(storage.getItem(STORAGE_KEYS.checkout)).toBeNull();
+        });
+
+        it('leaves the branch for a language picked in the settings, a new game or another save', () => {
+            const leave = (act: (game: GameController) => void) => {
+                const { game, storage } = offered();
+                game.switchBranch();
+                act(game);
+                return [game.onBranch, storage.getItem(STORAGE_KEYS.checkout)];
+            };
+            expect(leave((game) => game.setCodeLanguage('auto'))).toEqual([false, null]);
+            expect(leave((game) => game.hardReset())).toEqual([false, null]);
+            expect(leave((game) => game.importSave(exportSave(game.state, '1.0.0', new Date(NOW))))).toEqual([
+                false,
+                null,
+            ]);
+        });
+
+        it('has nothing to check out for a player already on that language, or in a later era', () => {
+            const { game } = offered();
+            game.setCodeLanguage('perl');
+            expect(game.checkout).toBeNull();
+            game.setCodeLanguage('auto');
+            game.forcePin('p2_asm');
+            expect(game.checkout).toBeNull();
         });
     });
 

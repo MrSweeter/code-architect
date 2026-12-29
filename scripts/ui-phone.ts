@@ -2,7 +2,7 @@
  * Checks the phone layout in the system Chrome: `npm run play:phone -- [--out=dir]`. Every era and language,
  * with the instructions open: the list keeps its room, the folded parts stay small and no text is cut, and an incident
  * keeps its fix button in sight. Then, in one era: a release to ship, an anomaly to patch, a new line of the story, a
- * reset, the end card, and the phone on its side.
+ * reset, a branch checked out, the end card, and the phone on its side.
  * The games are the simulator's, seeded, with a stopped clock.
  */
 import { execFile } from 'node:child_process';
@@ -320,6 +320,47 @@ async function momentFaults(browser: Browser, url: string, save: string): Promis
                 return patchable && page.locator('.console-pin').isVisible();
             },
             ANOMALY_LUCK,
+        ),
+        moment(
+            'checkout',
+            (state) => {
+                state.lore = state.lore.filter((id) => LORE[id].branch !== state.era);
+                Object.assign(state.upgrades, { gpu_cluster: 1, neural_net: 1, fine_tune: 1 });
+            },
+            async (page) => {
+                const pin = page.locator('.console-pin');
+                const button = pin.locator('.console-checkout');
+                const inTicker = async (name: string) => {
+                    await shoot(page, name);
+                    return pin.evaluate((line) => {
+                        const box = line.closest('.console')?.getBoundingClientRect();
+                        const words = line.querySelector('p');
+                        const { left, right } = line.querySelector('.console-checkout')?.getBoundingClientRect() ?? {};
+                        return (
+                            box !== undefined &&
+                            words !== null &&
+                            left !== undefined &&
+                            right !== undefined &&
+                            // Two words a line at least beside the button.
+                            words.clientWidth >= 130 &&
+                            words.getBoundingClientRect().right <= left &&
+                            right <= box.right
+                        );
+                    });
+                };
+                await page.clock.runFor(1000);
+                await button.waitFor();
+                const offered = await inTicker('checkout');
+                const before = await page.locator('.area-editor').textContent();
+                await button.tap();
+                const switched = await inTicker('checkout-after');
+                const changed = (await page.locator('.area-editor').textContent()) !== before;
+                await page.locator('.console-toggle').tap();
+                await shoot(page, 'checkout-open');
+                const both = await pin.locator('button:visible').count();
+                await button.tap();
+                return offered && switched && changed && both === 2 && (await pin.count()) === 0;
+            },
         ),
         moment(
             'unread',
