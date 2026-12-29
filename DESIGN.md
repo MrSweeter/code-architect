@@ -172,7 +172,7 @@ level. Max buys as many levels as the money allows. A batch the player can't pay
   waiting release (the Singularity only once the player can afford it).
 - **An incident** (a critical anomaly): the incident card tops the console with the downtime, what is blocked and the
   fix steps (`✓` done, `▶` current, `·` to come), and a fix button that runs one step. The status bar counts the
-  downtime. The shop shows a notice, and every instruction greys out except `run()`. The browser tab gets a flagged
+  downtime. The shop shows a notice, and every instruction greys out, `run()` included. The browser tab gets a flagged
   title and the red favicon (`src/ui/lib/tab.ts`).
 
 ## Keyboard
@@ -210,7 +210,7 @@ hover and while the "keyboard shortcuts" setting is on (`data-key-hints` on `.sc
   `.screen-flash-quantum`, `.code-line-pulse`, `.upgrade-pulse`, plus the era backdrops of Eras 7, 9 and 10.
 - **Paradox** (`.glitch`, Era 10 anomaly): the editor and console flicker, with some text mirrored.
 - **Incident** (`.incident` on `.screen`, `incident.css`): `--accent` and `--tok-keyword` turn to `--danger`, the bezel
-  pulses, and every instruction greys out except `run()`. Each design adds its own touch.
+  pulses, and every instruction greys out. The `run()` buttons are disabled. Each design adds its own touch.
 
 ## Small screens
 

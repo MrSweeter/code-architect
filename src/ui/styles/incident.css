@@ -1,6 +1,6 @@
 /*
  * Critical anomaly: production is down. The whole screen turns to the era's danger colour, every
- * instruction greys out except run(), and the console pins the incident card. Each design adds its own touch.
+ * instruction greys out, run() included, and the console pins the incident card. Each design adds its own touch.
  * `[data-design][data-era]` beats the era palettes, which set the same variables.
  */
 
@@ -45,7 +45,7 @@
     color: var(--danger);
 }
 
-/* Script: every line stops, run() is the one still alive. */
+/* Script: every line stops, run() included. */
 
 .incident .code-line {
     position: relative;
@@ -61,13 +61,14 @@
     filter: none;
 }
 
-.incident .code-line:has(.code-run) {
-    opacity: 1;
-    filter: none;
+.incident :is(.run-button, .run-bar) {
+    opacity: 0.4;
+    filter: grayscale(1);
 }
 
-.incident .code-line:has(.code-run)::after {
-    content: none;
+/* Beats the blinking run() of Era 1: a blocked line must not ask for a click. */
+[data-design][data-era].incident .code-run {
+    animation: none;
 }
 
 /* Shop and Git: paused rows, held buttons. */

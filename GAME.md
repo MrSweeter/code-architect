@@ -134,9 +134,9 @@ A Refactoring with Code Legacy keeps `floor(level × share)`, so a one-shot pare
   more imports from Era 5), up to a cap, one of each kind at a time. `try_catch` makes them rarer. Each applies a
   penalty while it is shown. Patching it gives a reward, such as a hotfix of production or an overclock. The Garbage
   Collector skill patches them on its own, with half the reward.
-- **Criticals** (`src/core/data/criticals.ts`): one per era, listed above, striking from Era 2. Production stops, the
-  screen turns to the danger colour, and the player follows the fix steps in the incident card. Refactoring and
-  releases wait for the fix.
+- **Criticals** (`src/core/data/criticals.ts`): one per era, listed above, striking from Era 2. Production stops,
+  `run()` included: no click pays or counts until the fix. The screen turns to the danger colour, and the player
+  follows the fix steps in the incident card. Refactoring and releases wait for the fix.
 - **Skills** (`src/core/data/skills.ts`), bought with Commits: JIT Compiler (speed), Garbage Collector (auto-patch),
   Code Legacy (keeps instruction levels across a Refactoring), Cloud Deployment (offline income), Memory Expansion
   (RAM), Git Optimization (more Commits per Refactoring).
@@ -185,18 +185,18 @@ Today, active bot, `--runs=8` (seeds 42-49), measured on 2026-12-29:
 | Era | Target | Bot | `--human` | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | ~2 min (a tutorial, set by the 3 Commit threshold) | 1 min 28 | 2 min 37 | On target |
-| 2 | ~2 min (set by the 10 Commit threshold) | 1 min 43 | 3 min 15 | On target |
-| 3 | 20-30 min | 17 min | 21 min | Accepted: short for the bot, on target with `--human` (threshold 80) |
-| 4 | 20-30 min | 24 min | 28 min | On target |
-| 5 | ~1 h | 1 h 19 | 1 h 23 | Accepted over |
-| 6 | 1-1.75 h | 1 h 45 | 1 h 51 | Accepted over |
-| 7 | 1-1.75 h | 1 h 50 | 1 h 52 | Accepted over |
-| 8 | 1-1.75 h | 1 h 14 | 1 h 13 | On target |
-| 9 | 1-1.75 h | 1 h 45 | 1 h 39 | On target, at the edge |
-| 10 | 1-1.75 h | 1 h 06 | 1 h 14 | On target |
-| Ending | 10-12 h in all | 9 h 46 (9 h 13-10 h 19) | 10 h 09 | Accepted: bot just short, on target with `--human` |
+| 2 | ~2 min (set by the 10 Commit threshold) | 1 min 43 | 3 min 16 | On target |
+| 3 | 20-30 min | 16 min | 20 min | Accepted: short for the bot, on target with `--human` (threshold 80) |
+| 4 | 20-30 min | 25 min | 28 min | On target |
+| 5 | ~1 h | 1 h 17 | 1 h 22 | Accepted over |
+| 6 | 1-1.75 h | 1 h 45 | 1 h 52 | Accepted over |
+| 7 | 1-1.75 h | 1 h 45 | 1 h 50 | Accepted over |
+| 8 | 1-1.75 h | 1 h 14 | 1 h 15 | On target |
+| 9 | 1-1.75 h | 1 h 41 | 1 h 42 | On target, at the edge |
+| 10 | 1-1.75 h | 1 h 07 | 1 h 12 | On target |
+| Ending | 10-12 h in all | 9 h 36 (9 h 32-9 h 44) | 10 h 10 | Accepted: bot just short, on target with `--human` |
 
-Other bots: the casual one ends in about 14 h, the speedrunner in 8 h 06. The hoarder and the afk bots do not reach
+Other bots: the casual one ends in about 14 h, the speedrunner in 7 h 54. The hoarder and the afk bots do not reach
 the ending in 20 h, as expected. In each late era Commits, not a long run saving for the release, set the pace.
 
 "Accepted" means the miss was reviewed and kept on 2026-12-22: the ending is on target for a human player, so the

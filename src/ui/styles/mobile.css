@@ -27,7 +27,7 @@
     user-select: none;
 }
 
-.run-bar:active {
+.run-bar:not(:disabled):active {
     transform: translateY(1px);
 }
 

@@ -292,12 +292,12 @@ a.btn {
 }
 
 @media (hover: hover) {
-    .code-run:hover {
+    .code-run:not(:disabled):hover {
         background: var(--surface-2);
     }
 }
 
-.code-run:active {
+.code-run:not(:disabled):active {
     transform: translateY(1px);
 }
 
@@ -392,7 +392,6 @@ a.btn {
     border: 1px dashed var(--accent);
     border-radius: var(--radius);
     font-family: var(--font-code);
-    cursor: pointer;
 }
 
 .editor:not([data-file="main"]) .run-button-hint {

@@ -230,7 +230,7 @@ export const fr: Messages = {
         },
         tabTitle: '{down} · {title}',
         downtime: "À l'arrêt depuis {duration}",
-        blocked: 'Toutes les instructions sont bloquées : run() rapporte {amount} par clic.',
+        blocked: 'Toutes les instructions sont bloquées, run() compris : pas de correctif, pas de revenu.',
         held: "Refactoring et releases attendent le correctif d'incident.",
         loss: "Perte estimée jusqu'ici : {amount}",
         fix: "Correctif d'incident {step}/{steps}",

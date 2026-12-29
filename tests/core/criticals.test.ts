@@ -48,7 +48,7 @@ describe('critical anomaly data', () => {
 });
 
 describe('critical anomaly effect', () => {
-    it('stops every instruction and leaves run() at the bare minimum', () => {
+    it('stops every instruction, run() included, until the fix', () => {
         const state = busyState();
         const ctx = makeContext();
         expect(incomePerSecond(state)).toBeGreaterThan(0);
@@ -61,8 +61,14 @@ describe('critical anomaly effect', () => {
         expect(anomalyChancePerSecond(state)).toBe(0);
         const before = state.money;
         tick(state, 10, ctx);
+        expect(manualRun(state, ctx)).toBe(0);
         expect(state.money).toBe(before);
-        expect(manualRun(state, ctx)).toBe(BALANCE.criticalGain);
+        expect(state.stats.manualRuns).toBe(0);
+        while (state.critical) {
+            incidentFixStep(state, ctx);
+        }
+        expect(manualRun(state, ctx)).toBeGreaterThan(0);
+        expect(state.stats.manualRuns).toBe(1);
     });
 
     it('holds Refactorings, releases, the ending and New Game+ until the fix', () => {

@@ -123,8 +123,6 @@ export const BALANCE = {
     criticalIdleGrace: 120,
     /** Growth of the rate per idle second past the grace: half the idle players are hit within ~20 min. */
     criticalIdleRamp: (2 * Math.LN2) / 1200 ** 2,
-    /** Money of one run() click while production is down. */
-    criticalGain: 1,
     /** Ticks longer than this are catch-up ticks: no anomaly spawns. */
     maxAnomalyTickSeconds: 5,
 } as const;

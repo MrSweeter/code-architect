@@ -14,6 +14,7 @@
         language,
         highlight = null,
         file,
+        held = false,
         onfile,
         onrun,
     }: {
@@ -22,6 +23,8 @@
         language: CodeLanguageId;
         highlight?: UpgradeId | null;
         file: FileRole;
+        /** A critical anomaly holds run() until its incident fix. */
+        held?: boolean;
         onfile: (role: FileRole) => void;
         onrun: (x: number, y: number, event: MouseEvent) => void;
     } = $props();
@@ -130,7 +133,7 @@
                 style:--indent={line.indent}
             >
                 {#if line.runnable}
-                    <button type="button" class="code-run" onclick={run}>
+                    <button type="button" class="code-run" disabled={held} onclick={run}>
                         {#each line.tokens as token, tokenIndex (tokenIndex)}<span class="tok tok-{token.kind}"
                                 >{token.text}</span
                             >{/each}
@@ -144,8 +147,8 @@
         {/each}
     </ol>
     <p class="key-hint">{fmt.t('script.keys')}</p>
-    <button type="button" class="run-button" aria-keyshortcuts="Space Enter" onclick={run}>
+    <button type="button" class="run-button" aria-keyshortcuts="Space Enter" disabled={held} onclick={run}>
         <span class="run-button-code">{runLine(def, fmt.locale)}</span>
-        <span class="run-button-hint">{fmt.t('script.runHint')}</span>
+        <span class="run-button-hint">{fmt.t(held ? 'incident.heldButton' : 'script.runHint')}</span>
     </button>
 </div>

@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { BALANCE } from '../../core/data/balance';
     import { CRITICALS } from '../../core/data/criticals';
     import type { ActiveCritical } from '../../core/types';
     import type { Formatter } from '../lib/formatter';
@@ -27,7 +26,7 @@
         <span class="incident-downtime">{fmt.t('incident.downtime', { duration: fmt.duration(downtime) })}</span>
     </header>
     <ul class="incident-info">
-        <li>{fmt.t('incident.blocked', { amount: fmt.money(BALANCE.criticalGain) })}</li>
+        <li>{fmt.t('incident.blocked')}</li>
         <li>{fmt.t('incident.held')}</li>
         <li>{fmt.t('incident.loss', { amount: fmt.money(critical.incomeBefore * downtime) })}</li>
     </ul>

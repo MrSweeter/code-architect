@@ -231,7 +231,7 @@ export const en = {
         /** The browser tab's title while production is down. */
         tabTitle: '{down} · {title}',
         downtime: 'Down for {duration}',
-        blocked: 'Every instruction is blocked: run() pays {amount} per click.',
+        blocked: 'Every instruction is blocked, run() included: no fix, no income.',
         held: 'Refactoring and releases wait for the incident fix.',
         loss: 'Estimated loss so far: {amount}',
         fix: 'Incident fix {step}/{steps}',
