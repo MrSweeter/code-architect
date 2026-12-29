@@ -1,8 +1,10 @@
 /**
- * Puts the player of a GitHub issue on the wall of fame, or takes them off (`.github/workflows/wall.yml`). `<data>` is
- * a checkout of the `wall` branch, which the page reads: `entries.json`, and `<issue>.png` for each player.
+ * Puts the player of a GitHub issue on the wall of fame, or takes them off (`.github/workflows/wall.yml`), or only
+ * checks the issue (`wall-check.yml`). `<data>` is a checkout of the `wall` branch, which the page reads:
+ * `entries.json`, and `<issue>.png` for each player.
  *
  *   npx tsx scripts/wall.ts code            the entry pasted in the terminal, with its check code
+ *   npx tsx scripts/wall.ts check <data>    the issue of the event: the answer to its player in `answer.md`
  *   npx tsx scripts/wall.ts add <data>      the issue of the event, or the reasons not to in `problems.md`
  *   npx tsx scripts/wall.ts remove <data>   the issue of the event
  */
@@ -51,32 +53,15 @@ async function publishedBy(author: string): Promise<number[]> {
     return issues.map(({ number }) => number);
 }
 
-function refuse(problems: string[]): never {
-    writeFileSync(
-        'problems.md',
-        [
-            "This can't go on the wall of fame yet:",
-            '',
-            ...problems.map((problem) => `- ${problem}`),
-            '',
-            'If there is something to change, edit the issue, then leave a comment.',
-            '',
-        ].join('\n'),
-    );
-    console.error(problems.join('\n'));
-    process.exit(1);
-}
-
-async function add(): Promise<void> {
-    const issue = eventIssue();
-    const submission = parseSubmission(issue.number, issue.body, Date.now());
+/** What to publish for this issue, or everything the player has to fix. */
+async function readIssue(issue: number, body: string): Promise<{ entry: WallEntry; image: Uint8Array } | string[]> {
+    const submission = parseSubmission(issue, body, Date.now());
     if ('problems' in submission) {
-        refuse(submission.problems);
+        return submission.problems;
     }
-    const others = otherEntries(issue.number);
-    const copy = copyProblem(others, submission.entry);
+    const copy = copyProblem(otherEntries(issue), submission.entry);
     if (copy) {
-        refuse([copy]);
+        return [copy];
     }
     const response = await fetch(submission.image, { signal: AbortSignal.timeout(60_000) });
     if (!response.ok) {
@@ -84,12 +69,39 @@ async function add(): Promise<void> {
     }
     const image = new Uint8Array(await response.arrayBuffer());
     const problem = imageProblem(image);
-    if (problem) {
-        refuse([problem]);
+    return problem ? [problem] : { entry: submission.entry, image };
+}
+
+function refusal(problems: string[]): string {
+    return [
+        "This can't go on the wall of fame yet:",
+        '',
+        ...problems.map((problem) => `- ${problem}`),
+        '',
+        'If there is something to change, edit the issue, then leave a comment.',
+        '',
+    ].join('\n');
+}
+
+async function check(): Promise<void> {
+    const { number, body } = eventIssue();
+    const result = await readIssue(number, body);
+    const accepted = 'Everything is there. The author of the game now looks at it, then puts it on the wall of fame.\n';
+    writeFileSync('answer.md', Array.isArray(result) ? refusal(result) : accepted);
+}
+
+async function add(): Promise<void> {
+    const issue = eventIssue();
+    const result = await readIssue(issue.number, issue.body);
+    if (Array.isArray(result)) {
+        writeFileSync('problems.md', refusal(result));
+        console.error(result.join('\n'));
+        process.exit(1);
     }
+    const { entry, image } = result;
     // A deleted account has no name left to look for: its issue stands alone.
-    const player = issue.author && playerOf(others, await publishedBy(issue.author));
-    updateList(issue.number, player ? { ...submission.entry, player } : submission.entry);
+    const player = issue.author && playerOf(otherEntries(issue.number), await publishedBy(issue.author));
+    updateList(issue.number, player ? { ...entry, player } : entry);
     writeFileSync(join(data, `${issue.number}.png`), image);
 }
 
@@ -111,11 +123,13 @@ function remove(): void {
 
 if (command === 'code') {
     code();
+} else if (command === 'check' && data) {
+    await check();
 } else if (command === 'add' && data) {
     await add();
 } else if (command === 'remove' && data) {
     remove();
 } else {
-    console.error('Usage: wall.ts code | add <data> | remove <data>');
+    console.error('Usage: wall.ts code | check <data> | add <data> | remove <data>');
     process.exit(2);
 }

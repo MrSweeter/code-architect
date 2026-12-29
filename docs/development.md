@@ -168,9 +168,13 @@ screen of "The passage" (opening, releases, ending) in `en/` and `fr/`, for a de
 The player's side is in the [README](../README.md#wall-of-fame). The button "Join the wall" opens the
 [wall-of-fame issue form](../.github/ISSUE_TEMPLATE/wall-of-fame.yml) with the player's entry filled in.
 
+The workflow checks the issue when it is opened and when you comment `verify()`, and answers on it. That publishes
+nothing.
+
 To put a player on the wall, look at the name, the numbers and the image of their issue, and at the save if there is one
 (none of them is proof: a save can be edited). Then add the label **`on-the-wall`** to the issue. A few minutes later
-the player is on the wall, and their issue is answered and closed.
+the player is on the wall, and their issue is answered and closed. The label checks the issue again and publishes it as
+it is at that moment: if GitHub shows an edit since you looked, look again.
 
 The game ignores the keys and `run()` clicks of a script pasted in the browser's console. It can't see an autoclicker
 outside the page, a script that clicks the shop, or an edited save: an ending far quicker than those of
@@ -179,12 +183,14 @@ outside the page, a script that clicks the shop, or an edited save: an ending fa
 - **Two labels:** the form adds `wall-of-fame`, which only sorts the issues. `on-the-wall` publishes. GitHub lets no
   visitor add a label, and `wall.yml` ignores that one unless the owner of the repository added it.
 - **Refused:** when a part is missing or altered (`src/wall/submission.ts` has the rules), the workflow says what on the
-  issue and takes the label off. Once the player has edited the issue, add it again. GitHub can't
+  issue, and takes the label off if you had added it. The player edits the issue, then you add the label. GitHub can't
   lock a form field, so the game adds a check code (`check`) to the entry: a number changed by hand no longer matches.
   It is not proof either, as the code that makes it is public.
 - **No `check` in the entry:** refused, whatever the release. The game sends none up to v0.1.2-beta.1, so add it
   yourself once the numbers look right: run `npx tsx scripts/wall.ts code`, paste the entry, press Enter then Ctrl+D,
   put the result in the "Entry" of the issue, then add the label.
+- **Edited issue:** an edit starts no check, as a visitor could repeat it without end. Comment `verify()`, or add the
+  label, which checks too.
 - **Copied entry:** an ending whose date, version and numbers are all on the wall already, from another issue, is
   refused. It is a copy of a public issue, or the same ending sent twice.
 - **Returning player:** the GitHub account that opened the issue tells who the player is, whatever name they typed. A
@@ -273,6 +279,7 @@ GitHub Actions, in [.github/workflows/](../.github/workflows/):
 | `ci.yml` | Every push to `master` and every PR | `biome ci`, `npm run check`, `npm test`, `npm run build:game`. |
 | `balance.yml` | PRs that touch `src/core/` or `src/sim/` | `npm run sim -- all 20 --runs=8 --eras` on the PR, posted as one PR comment (tables) to read against [GAME.md](../GAME.md#pacing), updated on each push. It never blocks. On a fork PR it stays in the job summary. |
 | `release.yml` | A `v*` tag | The CI checks, then `build:game` deployed to GitHub Pages, then a GitHub Release with generated notes, the Pages link and a zip of the game. |
+| `wall-check.yml` | A wall of fame issue opened, or `verify()` commented by the owner | The entry checked, and the result commented on the issue. It publishes nothing. |
 | `wall.yml` | The label `on-the-wall` added or removed | The player of the issue added to or removed from the `wall` branch, which the page reads: see [Wall of fame](#managing-the-wall-of-fame). |
 
 Ship a version from an up-to-date `master`:

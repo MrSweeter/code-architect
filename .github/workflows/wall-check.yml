@@ -1,0 +1,49 @@
+name: Wall of fame check
+
+# Tells a player at once what is wrong with their "Wall of fame" issue, when they open it, or when the owner of the
+# repository comments `verify()`. Not when it is edited: a visitor could start a run with each edit, without end. It
+# publishes nothing: that takes the label `on-the-wall` (wall.yml), which checks the issue again.
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check the entry
+    # Any visitor can open an issue: this only reads the repository, and answers on the issue of the event.
+    if: >-
+      contains(github.event.issue.labels.*.name, 'wall-of-fame') && !github.event.issue.pull_request && (
+        github.event_name == 'issues'
+        || (startsWith(github.event.comment.body, 'verify()') && github.event.sender.login == github.repository_owner)
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: wall
+          path: wall-data
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Check the entry
+        run: npx tsx scripts/wall.ts check wall-data
+      - name: Answer the player
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: gh issue comment "$ISSUE" --body-file answer.md
