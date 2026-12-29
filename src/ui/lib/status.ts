@@ -1,7 +1,21 @@
 import { UPGRADES } from '../../core/data/upgrades';
 import { autoClicksPerSecond, hitCounterFactor, level } from '../../core/formulas';
-import type { GameState } from '../../core/types';
+import type { EraId, GameState } from '../../core/types';
 import type { Formatter } from './formatter';
+
+export type StatId = 'speed' | 'ram' | 'commits' | 'visitors' | 'stars' | 'qubits' | 'momentum';
+
+/**
+ * The stats a phone keeps on its folded status bar, beside the money. Late eras have seven, too many for one row: what
+ * a purchase takes stays (RAM, Commits, Stars, Qubits), the others wait in the open bar. The speed stays while there is
+ * room.
+ */
+export function compactStats(era: EraId): readonly StatId[] {
+    if (era >= 8) {
+        return ['ram', 'commits', 'stars', 'qubits'];
+    }
+    return era >= 5 ? ['ram', 'commits', 'stars'] : ['speed', 'ram', 'commits'];
+}
 
 /** What Visitors do right now, or which instruction would make them count. */
 export function visitorEffect(state: GameState, fmt: Formatter): string {

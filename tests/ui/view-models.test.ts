@@ -9,7 +9,7 @@ import { goalCard, goalNeedsAttention } from '../../src/ui/lib/goal';
 import { logForEvent } from '../../src/ui/lib/log';
 import { buildScript } from '../../src/ui/lib/script';
 import { shopGroups, shortcutRows, skillRows, upgradeRows } from '../../src/ui/lib/shop';
-import { visitorEffect, visitorTip } from '../../src/ui/lib/status';
+import { compactStats, visitorEffect, visitorTip } from '../../src/ui/lib/status';
 import { makeState } from '../helpers';
 
 const en = createFormatter('en');
@@ -125,6 +125,15 @@ describe('upgradeRows buy amount', () => {
     });
 });
 
+describe('compactStats', () => {
+    it('keeps every currency of the era on the folded status bar of a phone', () => {
+        expect(compactStats(4)).not.toContain('stars');
+        expect(compactStats(5)).toContain('stars');
+        expect(compactStats(7)).not.toContain('qubits');
+        expect(compactStats(8)).toEqual(['ram', 'commits', 'stars', 'qubits']);
+    });
+});
+
 describe('goalCard', () => {
     it('shows the next release locked while it needs Commits, with what a Refactoring would give', () => {
         const locked = goalCard(makeState({ patch: { lifetimeCommits: 1, money: 1e30 } }), en, 'c');
@@ -134,6 +143,7 @@ describe('goalCard', () => {
             value: 1,
             max: 3,
             progressLabel: '1 / 3 Commits',
+            progressShort: '1 / 3',
             ready: false,
         });
         expect(locked?.description).toContain('+0 now');
@@ -145,6 +155,7 @@ describe('goalCard', () => {
     it('offers the release of the current era, ready once the run can pay it', () => {
         const saving = goalCard(makeState({ patch: { lifetimeCommits: 3, money: 0 } }), en, 'c');
         expect(saving).toMatchObject({ kind: 'release', title: 'Release v1.0.0', ready: false });
+        expect(saving?.progressShort).toBe(`${en.money(0)} / ${en.money(ERAS[2].releaseCost)}`);
         expect(saving?.command).toBe('git tag v1.0.0 && deploy --prod');
         const ready = goalCard(makeState({ patch: { lifetimeCommits: 3, money: ERAS[2].releaseCost } }), en, 'c');
         expect(ready?.ready).toBe(true);
@@ -214,7 +225,7 @@ describe('logForEvent', () => {
 
     it('names releases after the era they complete', () => {
         expect(logForEvent({ type: 'release-unlocked', era: 2, version: 'v1.0.0' }, 1)?.render(en, 'c')).toBe(
-            'Release v1.0.0 unlocked: ship it from the instructions tab',
+            'Release v1.0.0 unlocked: ship it from its card, above the instructions',
         );
         expect(logForEvent({ type: 'released', era: 6, version: 'v5.0.0' }, 1)?.render(en, 'c')).toBe(
             'Shipped v5.0.0: welcome to the Cloud & Big Data era',

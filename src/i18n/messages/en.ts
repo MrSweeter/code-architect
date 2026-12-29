@@ -107,6 +107,14 @@ export const en = {
         momentum: 'Momentum x{value}',
         era: 'Era',
         ramLocked: '{value} locked',
+        /** Phones: the status bar folds to two rows. */
+        expand: 'Show every stat',
+        collapse: 'Show fewer stats',
+    },
+    /** The phone's bottom nav, where the tab names are too long. */
+    nav: {
+        script: 'code',
+        shop: 'shop',
     },
     tab: {
         script: 'main.js',
@@ -191,7 +199,7 @@ export const en = {
         quantum: 'SUPERPOSITION! +{amount}',
         purchase: '{name} -> level {level}',
         aiPurchase: '[AI] {name} -> level {level}',
-        releaseReady: 'Release {version} unlocked: ship it from the instructions tab',
+        releaseReady: 'Release {version} unlocked: ship it from its card, above the instructions',
         refactor: 'Refactoring tagged {version}: +{commits} Commits',
         offline: 'Cloud Deployment: +{amount} earned in {duration} offline',
         languages: 'New code languages: {first}, {second} (Settings)',
@@ -238,7 +246,12 @@ export const en = {
         cost: '{money} / {cost} this run',
         locked: 'Needs {commits} Commits earned in total. A Refactoring (Git tab) turns this run into Commits: +{gain} now.',
         commits: '{current} / {commits} Commits',
+        /** Phones: the progress on the one-line card, without its unit. */
+        progressShort: '{value} / {max}',
         openGit: 'Open the Git tab (G)',
+        openGitTouch: 'Open the Git tab',
+        expand: 'Show the details of the release',
+        collapse: 'Hide the details of the release',
         /** The phone nav's dot on the shop, while the script view hides the goal card. */
         badge: 'A release is waiting',
     },

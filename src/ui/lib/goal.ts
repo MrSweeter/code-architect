@@ -22,6 +22,8 @@ export interface GoalCard {
     value: number;
     max: number;
     progressLabel: string;
+    /** The same without its unit, for the one-line card of phones. */
+    progressShort: string;
     ready: boolean;
     /** Ready but for a critical anomaly: nothing ships while production is down. */
     held: boolean;
@@ -33,6 +35,7 @@ export function goalCard(state: GameState, fmt: Formatter, language: CodeLanguag
         value: state.money,
         max: cost,
         progressLabel: fmt.t('release.cost', { money: fmt.money(state.money), cost: fmt.money(cost) }),
+        progressShort: fmt.t('release.progressShort', { value: fmt.money(state.money), max: fmt.money(cost) }),
     });
     if (next) {
         const blocker = releaseBlocker(state);
@@ -53,6 +56,10 @@ export function goalCard(state: GameState, fmt: Formatter, language: CodeLanguag
                 progressLabel: fmt.t('release.commits', {
                     current: fmt.number(state.lifetimeCommits),
                     commits: fmt.number(commits),
+                }),
+                progressShort: fmt.t('release.progressShort', {
+                    value: fmt.number(state.lifetimeCommits),
+                    max: fmt.number(commits),
                 }),
                 ready: false,
                 held: false,
