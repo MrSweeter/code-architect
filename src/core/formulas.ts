@@ -89,7 +89,9 @@ export function costReduction(state: GameState): number {
 
 export function upgradeCost(state: GameState, id: UpgradeId): number {
     const def = UPGRADES[id];
-    return levelCost(def.baseCost, def.costMult, state.upgrades[id]) * (1 - costReduction(state));
+    // Only bought levels raise the price: `x` starts at level 1 for free. A damaged save can hold less than that.
+    const bought = Math.max(0, state.upgrades[id] - def.initialLevel);
+    return levelCost(def.baseCost, def.costMult, bought) * (1 - costReduction(state));
 }
 
 /** Price of the next `count` levels of an instruction, bought at once: the sum of each level's cost. */

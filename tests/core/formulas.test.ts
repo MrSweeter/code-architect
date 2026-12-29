@@ -27,8 +27,13 @@ import { makeState } from '../helpers';
 
 describe('costs', () => {
     it('uses each upgrade own multiplier', () => {
-        expect(upgradeCost(makeState({ upgrades: { var_x: 1 } }), 'var_x')).toBeCloseTo(11.8);
+        expect(upgradeCost(makeState({ upgrades: { var_x: 2 } }), 'var_x')).toBeCloseTo(11.8);
         expect(upgradeCost(makeState({ upgrades: { sleep_time: 2 } }), 'sleep_time')).toBeCloseTo(25 * 1.35 ** 2);
+    });
+
+    it('does not count the free starting level in the price', () => {
+        expect(upgradeCost(makeState(), 'var_x')).toBe(10);
+        expect(upgradeCost(makeState({ upgrades: { var_x: 0 } }), 'var_x')).toBe(10);
     });
 
     it('charges the base cost for one-shot purchases', () => {

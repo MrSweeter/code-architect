@@ -227,6 +227,7 @@ export interface UpgradeDef {
     era: EraId;
     /** Instruction as shown in the shop, e.g. `let x = [niv]`. */
     signature: string;
+    /** Price of the first level bought, on top of `initialLevel`. */
     baseCost: number;
     /** `null` for one-shot purchases. */
     costMult: number | null;
