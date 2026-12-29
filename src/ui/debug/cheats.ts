@@ -1,5 +1,6 @@
 import { BALANCE } from '../../core/data/balance';
 import type { EngineContext } from '../../core/engine/context';
+import { unlockBeat } from '../../core/engine/lore';
 import { earnCommits, grandRefactor, nextRelease } from '../../core/engine/release';
 import { tickLive } from '../../core/engine/tick';
 import { createInitialState } from '../../core/state';
@@ -94,8 +95,7 @@ function loreEra(id: LoreId): EraId | null {
 export function unlockLore(state: GameState, scope: EraId | 'all', ctx: EngineContext): void {
     for (const id of LORE_IDS) {
         if (!state.lore.includes(id) && (scope === 'all' || loreEra(id) === scope)) {
-            state.lore.push(id);
-            ctx.emit({ type: 'lore', id });
+            unlockBeat(state, id, ctx);
         }
     }
 }

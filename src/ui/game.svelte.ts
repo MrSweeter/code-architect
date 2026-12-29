@@ -1,8 +1,9 @@
 import { BALANCE } from '../core/data/balance';
+import { hasOwnScreen, LORE } from '../core/data/lore';
 import { patchAnomaly } from '../core/engine/anomalies';
 import type { EngineContext } from '../core/engine/context';
 import { incidentFixStep, spawnCritical } from '../core/engine/criticals';
-import { markHintShown } from '../core/engine/lore';
+import { markHintShown, markLoreRead } from '../core/engine/lore';
 import { applyOfflineProgress, recordSessionAverage } from '../core/engine/offline';
 import { refactor } from '../core/engine/prestige';
 import { buySkill, buyUpgrade, upgradeCount } from '../core/engine/purchase';
@@ -21,6 +22,7 @@ import {
     type GameEvent,
     type GameState,
     type HintId,
+    type LoreId,
     type RewriteId,
     type Rng,
     type SkillId,
@@ -38,7 +40,7 @@ import { type Refusal, skillRefusal, upgradeRefusal } from './lib/refusal';
 import { type SaveDownload, saveDownload } from './lib/save-file';
 import { type EraFolds, type ShopGroup, shopGroups, shortcutRows } from './lib/shop';
 import type { ShortcutAction, ShortcutTab } from './lib/shortcuts';
-import { isStoryDrawing, openingDue, type StoryDrawing, type StoryMoment } from './lib/story';
+import { isStoryDrawing, openingDue, pinSeconds, type StoryDrawing, type StoryMoment } from './lib/story';
 import type { SoundCue, SoundPlayer } from './sound';
 import { type KeyValueStore, STORAGE_KEYS } from './storage';
 
@@ -78,6 +80,10 @@ const REFUSED_MS = 1000;
 const CRIT_LOG_EVERY_MS = 1000;
 /** Floater of a clicked lucky cycle or quantum hit: at most one of each every 2 s, or fast clicking fills the screen. */
 const CELEBRATE_EVERY_MS = 2000;
+/** Story lines waiting for the console. Above it, the oldest go straight to the log. */
+const PIN_LIMIT = 5;
+/** A frame longer than this was a hidden tab, not a player reading. */
+const PIN_FRAME_MAX = 1;
 
 export class GameController {
     state: GameState = $state(createInitialState());
@@ -113,6 +119,10 @@ export class GameController {
     storyLeaving = $state(false);
     /** The drawing the player picked for the story screens; `null` until then. */
     drawing: StoryDrawing | null = $state(null);
+    /** The new lines of the story, the first one pinned in the console. Never saved. */
+    pins: LoreId[] = $state.raw([]);
+    /** The console has no room for a line now: it shows later, for its whole reading time. */
+    pinWaits = $state(false);
     /** The end card dialog, over everything else. */
     endCardOpen = $state(false);
     /** The name on the end card: kept like a setting, never in the save. */
@@ -154,6 +164,8 @@ export class GameController {
     #stuckSince: StuckSince = {};
     /** Debug builds: a hint shown on demand, whatever its rule says, until dismissed. */
     #forcedHint: HintId | null = null;
+    /** Seconds the first pin has been in sight. */
+    #pinSeen = 0;
 
     constructor(options: GameControllerOptions) {
         this.#storage = options.storage;
@@ -233,6 +245,7 @@ export class GameController {
             tick(this.state, elapsed, this.#ctx);
         }
         this.#updateHint();
+        this.#updatePin(Math.min(seconds, PIN_FRAME_MAX));
     }
 
     #updateHint(): void {
@@ -264,6 +277,49 @@ export class GameController {
     //#endregion
     //#region Story
 
+    /** The pinned line leaves after its reading time, in real seconds, counted only while it can be read. */
+    #updatePin(seconds: number): void {
+        const id = this.pins[0];
+        if (!id || this.pinWaits || this.state.critical || this.story || this.celebration || this.endCardOpen) {
+            return;
+        }
+        this.#pinSeen += seconds;
+        if (this.#pinSeen >= pinSeconds(this.fmt.t(`lore.${id}`))) {
+            this.unpin();
+        }
+    }
+
+    #pin(id: LoreId): void {
+        if (this.pins.length >= PIN_LIMIT) {
+            const [shown, skipped, ...next] = this.pins as [LoreId, LoreId, ...LoreId[]];
+            this.#logLore(skipped);
+            this.pins = [shown, ...next];
+        }
+        this.pins = [...this.pins, id];
+    }
+
+    /** The line was read: it goes to the log and the next one takes its place. */
+    unpin(): void {
+        const id = this.pins[0];
+        if (!id) {
+            return;
+        }
+        this.pins = this.pins.slice(1);
+        this.#pinSeen = 0;
+        this.#logLore(id);
+    }
+
+    #logLore(id: LoreId): void {
+        const draft = logForEvent({ type: 'lore', id }, this.state.era);
+        if (draft) {
+            this.pushLog(draft);
+        }
+    }
+
+    readGitLog(): void {
+        markLoreRead(this.state);
+    }
+
     #showStory(moment: StoryMoment): void {
         this.story = moment;
         this.storyLeaving = false;
@@ -281,12 +337,18 @@ export class GameController {
         this.storyLeaving = false;
     }
 
-    /** Another game is loaded: a new one starts with the opening. */
+    /** Another game is loaded: its story starts with the opening, or with the last thing the script said. */
     #resetStory(): void {
+        this.pins = [];
+        this.#pinSeen = 0;
         this.celebration = null;
         this.endStory();
         if (openingDue(this.state)) {
             this.#showStory({ kind: 'opening' });
+        }
+        const last = this.state.lore.filter((id) => LORE[id].voice === 'script').at(-1);
+        if (last) {
+            this.#logLore(last);
         }
     }
 
@@ -373,10 +435,15 @@ export class GameController {
     /** New Game+: a fresh run with Commits x2; the ending screen and the old run's log go away. */
     grandRefactor(): void {
         const before = this.log.length;
-        if (grandRefactor(this.state, this.#ctx)) {
+        const pins = this.pins;
+        this.pins = [];
+        if (!grandRefactor(this.state, this.#ctx)) {
+            this.pins = pins;
+        } else {
             // The lines of the Grand Refactoring itself stay: its tag and the script remembering the way.
             this.log = this.log.slice(before);
             this.#resetHints();
+            this.#pinSeen = 0;
             this.celebration = null;
             this.endStory();
             this.eraFolds = {};
@@ -616,6 +683,15 @@ export class GameController {
         this.#showStory(moment);
     }
 
+    /** Pins a line of the story now, unlocked or not. */
+    forcePin(id: LoreId): void {
+        if (!DEBUG_ENABLED) {
+            return;
+        }
+        this.#pinSeen = 0;
+        this.pins = [id];
+    }
+
     /** Opens the debug panel in place of the panel tabs, or goes back to the tab it replaced. */
     toggleDebug(): void {
         if (!DEBUG_ENABLED) {
@@ -719,6 +795,11 @@ export class GameController {
                 return;
             }
             this.#lastCritLog = now;
+        }
+        if (event.type === 'lore' && !hasOwnScreen(event.id)) {
+            // It joins the log once read.
+            this.#pin(event.id);
+            return;
         }
         const draft = logForEvent(event, this.state.era);
         if (draft) {

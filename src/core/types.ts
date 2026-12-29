@@ -396,6 +396,8 @@ export interface GameState {
     ending: EndingRecord | null;
     /** Story beats unlocked, in the order they came: the git log and the console follow it. Kept forever. */
     lore: LoreId[];
+    /** The commits among them that the player has not had on screen yet: a dot on the Git tab until then. */
+    loreUnread: LoreId[];
     /** Stall hints already shown once: they never come back. Kept forever. */
     hintsShown: HintId[];
 }

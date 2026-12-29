@@ -19,6 +19,8 @@
         onbuyskill,
         ongrand = () => {},
         onendcard = () => {},
+        covered = false,
+        onread = () => {},
     }: {
         state: GameState;
         fmt: Formatter;
@@ -27,6 +29,9 @@
         onbuyskill: (id: SkillId) => void;
         ongrand?: () => void;
         onendcard?: () => void;
+        /** Something stands over the panel: the git log is not in sight. */
+        covered?: boolean;
+        onread?: () => void;
     } = $props();
 
     const rows = $derived(skillRows(state, fmt));
@@ -40,6 +45,7 @@
     {#if hasEnded(state)}
         <WallCard {fmt} onmake={state.ending ? onendcard : undefined} />
     {/if}
+    <GitLogCard {state} {fmt} {covered} {onread} />
     <section class="card skills">
         <h3 class="card-title">{fmt.t('git.title')}</h3>
         <p class="card-text">{fmt.t('git.available', { commits: fmt.number(state.commits) })}</p>
@@ -56,5 +62,4 @@
             {/each}
         </ul>
     </section>
-    <GitLogCard {state} {fmt} />
 </div>

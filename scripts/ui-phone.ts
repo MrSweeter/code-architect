@@ -1,8 +1,8 @@
 /**
  * Checks the phone layout in the system Chrome: `npm run play:phone -- [--out=dir]`. Every era and language,
  * with the instructions open: the list keeps its room, the folded parts stay small and no text is cut, and an incident
- * keeps its fix button in sight. Then, in one era: a release to ship, an anomaly to patch, a reset, the end card, and the
- * phone on its side.
+ * keeps its fix button in sight. Then, in one era: a release to ship, an anomaly to patch, a new line of the story, a
+ * reset, the end card, and the phone on its side.
  * The games are the simulator's, seeded, with a stopped clock.
  */
 import { execFile } from 'node:child_process';
@@ -14,10 +14,11 @@ import { promisify } from 'node:util';
 import { type Browser, chromium, type Page } from 'playwright';
 import { build, preview } from 'vite';
 import { BALANCE } from '../src/core/data/balance';
+import { LORE } from '../src/core/data/lore';
 import { collectingContext } from '../src/core/engine/context';
 import { spawnCritical } from '../src/core/engine/criticals';
 import { createSeededRng } from '../src/core/rng';
-import { ERA_IDS, type EraId, type GameState } from '../src/core/types';
+import { ERA_IDS, type EraId, type GameState, type LoreId } from '../src/core/types';
 import { fr } from '../src/i18n/messages/fr';
 import { arriveInEra, makeShippable } from '../src/ui/debug/cheats';
 import { DESIGN_IDS } from '../src/ui/designs';
@@ -286,6 +287,49 @@ async function momentFaults(browser: Browser, url: string, save: string): Promis
             await shoot(page, 'reset');
             return page.locator('.area-editor').isVisible();
         }),
+        moment(
+            'pinned-line',
+            (state) => {
+                // The first anomaly of these kinds unlocks a line of the script, which comes with it.
+                const lines: readonly LoreId[] = ['s3_404', 's4_leak', 's5_strangers', 's6_spike'];
+                state.lore = state.lore.filter((id) => !lines.includes(id));
+            },
+            async (page) => {
+                await page.clock.runFor(3000);
+                await shoot(page, 'pinned-line');
+                const patchable = await page.evaluate(() => {
+                    const bottom = document.querySelector('.console')?.getBoundingClientRect().bottom ?? 0;
+                    const anomaly = document.querySelector('.anomaly')?.getBoundingClientRect();
+                    return anomaly !== undefined && anomaly.bottom <= bottom;
+                });
+                while ((await page.locator('.anomaly').count()) > 0) {
+                    await page.locator('.anomaly').first().tap();
+                }
+                await shoot(page, 'pinned-line-after');
+                return patchable && page.locator('.console-pin').isVisible();
+            },
+            ANOMALY_LUCK,
+        ),
+        moment(
+            'unread',
+            (state) => {
+                state.loreUnread = state.lore.filter((id) => LORE[id].voice === 'prev').slice(-1);
+            },
+            async (page) => {
+                const git = page.locator('.bottom-nav-item').nth(2);
+                const dot = git.locator('.tab-badge');
+                await page.locator('.console-toggle').tap();
+                await git.tap();
+                const seen = page.locator('.git-log li').first();
+                await seen.evaluate((commit) => commit.scrollIntoView());
+                // An observer answers with the next frames, which the stopped clock does not hold.
+                await page.waitForTimeout(300);
+                const waits = await dot.isVisible();
+                await page.locator('.console-toggle').tap();
+                await dot.waitFor({ state: 'detached' });
+                return waits;
+            },
+        ),
         moment(
             'end-card',
             (state) => {

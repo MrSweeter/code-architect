@@ -3,8 +3,11 @@
     import type { ActiveAnomaly, ActiveCritical, CodeLanguageId, EraId } from '../../core/types';
     import { anomalyReward } from '../lib/descriptions';
     import type { Formatter } from '../lib/formatter';
+    import type { GitLogRow } from '../lib/gitlog';
     import { anomalyPenalty, type LogEntry } from '../lib/log';
+    import type { StoryDrawing } from '../lib/story';
     import IncidentCard from './IncidentCard.svelte';
+    import StoryMark from './StoryMark.svelte';
 
     let {
         anomalies,
@@ -18,6 +21,10 @@
         onfix = () => {},
         hint = null,
         ondismiss = () => {},
+        pin = null,
+        drawing = 'passage',
+        onunpin = () => {},
+        onopenlog = () => {},
     }: {
         anomalies: ActiveAnomaly[];
         critical?: ActiveCritical | null;
@@ -31,6 +38,11 @@
         /** The stall hint line, prompt included, pinned above everything but the incident. */
         hint?: string | null;
         ondismiss?: () => void;
+        /** The new line of the story: a commit, or what the script says. */
+        pin?: GitLogRow | string | null;
+        drawing?: StoryDrawing;
+        onunpin?: () => void;
+        onopenlog?: () => void;
     } = $props();
 
     const recent = $derived([...log].reverse().slice(0, 30));
@@ -40,6 +52,26 @@
     <header class="console-title">{fmt.t('console.title')}</header>
     {#if critical}
         <IncidentCard {critical} {time} {fmt} {onfix} />
+    {/if}
+    {#if pin && !critical}
+        <div class="console-pin" role="status">
+            <StoryMark {drawing} />
+            {#if typeof pin === 'string'}
+                <p class="log-lore story-script">{pin}</p>
+            {:else}
+                <p class="git-log-row" class:git-log-own={pin.own}>
+                    <span class="git-log-hash">{pin.hash}</span>
+                    <span class="git-log-author">{pin.author}</span>
+                    <span class="git-log-message">{pin.message}</span>
+                </p>
+            {/if}
+            <span class="console-pin-actions">
+                {#if typeof pin !== 'string'}
+                    <button type="button" onclick={onopenlog}>{fmt.t('story.openLog')}</button>
+                {/if}
+                <button type="button" onclick={onunpin}>{fmt.t('hint.dismiss')}</button>
+            </span>
+        </div>
     {/if}
     {#if hint}
         <p class="console-hint" role="status">

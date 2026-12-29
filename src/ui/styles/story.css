@@ -1,5 +1,5 @@
 /*
- * The full screens of the story (StoryScene.svelte). The drawings are on a canvas;
+ * The full screens of the story (StoryScene.svelte) and its lines pinned in the console. The drawings are on a canvas;
  * the words over them are laid out here, in the units of `sceneLayout`. Colours are Classic's in the three designs.
  */
 .story {
@@ -417,4 +417,50 @@
 
 .story-passage[data-phase="leave"] .story-words {
     animation: story-out 180ms forwards;
+}
+
+/* A new line of the story, in full on top of the console until it is read. */
+.console-pin {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 12px;
+    align-items: start;
+    margin: 8px 12px 0;
+    padding: 8px 12px;
+    border: 1px solid var(--accent);
+    border-left-width: 4px;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    color: var(--fg);
+}
+
+.console-pin .story-mark {
+    margin-top: 1px;
+    color: var(--accent);
+}
+
+.console-pin p {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Who speaks is half of the story. */
+.console-pin .git-log-row:not(.git-log-own) .git-log-author {
+    color: inherit;
+}
+
+.console-pin-actions {
+    display: flex;
+    grid-column: 2;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px 16px;
+}
+
+.console-pin-actions button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    text-decoration: underline;
 }

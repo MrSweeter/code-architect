@@ -140,6 +140,7 @@ export function grandRefactor(state: GameState, ctx: EngineContext): boolean {
     fresh.offlineIncomePerSec = state.offlineIncomePerSec;
     fresh.ending = state.ending;
     fresh.lore = state.lore;
+    fresh.loreUnread = state.loreUnread;
     fresh.hintsShown = state.hintsShown;
     Object.assign(state, fresh);
     ctx.emit({ type: 'grand-refactor', ngPlus: state.ngPlus, version: formatVersion(currentVersion(state)) });
