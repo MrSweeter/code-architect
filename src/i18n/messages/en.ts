@@ -88,6 +88,7 @@ export const en = {
         paradox: { penalty: 'Production frozen', reward: 'Causal loop: +{pct} Commits on the next Refactoring' },
     },
     status: {
+        title: 'Status',
         money: 'Money',
         income: 'Income',
         perSecond: '{value}/s',

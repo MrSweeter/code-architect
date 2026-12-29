@@ -16,9 +16,10 @@ player back here, so the story ends where it started.
 
 ## Look
 
-A phosphor terminal: green text on near-black (`#0a140a`, `#33ff33`), monospace, with a glow. In the Classic design it
-is text only: no button chrome (buttons read `> label`, in inverse video on hover), no syntax colours, no line numbers
-and no RAM bar.
+A phosphor terminal: green text on near-black (`#0a140a`, `#33ff33`), in a terminal font, with a glow. In the Classic
+and Desk designs it is a text-mode screen: areas framed in double lines with their title in the border, dotted leaders up
+to the prices, a RAM gauge written `[##......]`, a block cursor in the console. No button chrome (buttons read `> label`,
+in inverse video on hover), no syntax colours, no line numbers. `run()` is always in inverse video.
 
 ## Mechanic
 

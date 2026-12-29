@@ -387,6 +387,59 @@ async function refusalFaults(page: Page): Promise<string[]> {
     return found;
 }
 
+/**
+ * The first screen of a new game, in the designs that frame it: every title whole in its border, run() in sight on a
+ * small laptop, and blinking until the first click only. A skill out of reach has the faint colour of the shop rows.
+ */
+async function terminalFaults(open: () => Promise<Page>, home: string): Promise<string[]> {
+    const found: string[] = [];
+    for (const id of ['classic', 'desk']) {
+        // A game of its own: a page saves on its way out, and the next design would open a started one.
+        const page = await open();
+        await page.goto(new URL(`/?design=${id}`, home).href);
+        await page.waitForSelector('.code-run-new');
+        const hidden = await page.evaluate(() =>
+            ['.status-title', '.editor-title', '.console-title', '.goal > .card-title'].filter((selector) => {
+                const title = document.querySelector(selector);
+                const box = title?.getBoundingClientRect();
+                // The top and the bottom of a title are what its frame could cut.
+                return ![2, (box?.height ?? 0) - 2].every(
+                    (y) => box && document.elementFromPoint(box.left + box.width / 2, box.top + y) === title,
+                );
+            }),
+        );
+        if (hidden.length > 0) {
+            found.push(`${id}: ${hidden.join(', ')} cut or covered in Era 1`);
+        }
+        const inSight = await page.evaluate(() => {
+            const run = document.querySelector('.code-run')?.getBoundingClientRect();
+            const pane = document.querySelector('.code')?.getBoundingClientRect();
+            return run !== undefined && pane !== undefined && run.bottom <= pane.bottom;
+        });
+        if (!inSight) {
+            found.push(`${id}: run() is out of sight in a new game`);
+        }
+        await page.screenshot({ path: `${OUT}/terminal-${id}.png` });
+        await page.locator('.code-run').click();
+        if ((await page.locator('.code-run-new').count()) > 0) {
+            found.push(`${id}: run() still asks for its first click`);
+        }
+        const colour = (selector: string) =>
+            page
+                .locator(selector)
+                .first()
+                .evaluate((text) => getComputedStyle(text).color);
+        const faint = await colour('.upgrade-requires .upgrade-signature');
+        await page.locator('div.tabs button.tab').nth(1).click();
+        if ((await colour('.skill-funds .skill-name')) !== faint) {
+            found.push(`${id}: a skill out of reach looks like one to buy`);
+        }
+        await page.screenshot({ path: `${OUT}/terminal-${id}-git.png` });
+        await page.close();
+    }
+    return found;
+}
+
 /** An instruction whose parent is missing, asked by its key from the Git tab: the shop opens on the parent. */
 async function parentFaults(page: Page, home: string): Promise<string[]> {
     await page.goto(new URL('/?design=classic', home).href);
@@ -728,6 +781,14 @@ async function main(): Promise<void> {
     const incidentProblems = await incidentFixFaults(page3, url);
     log(`CHECK11 incident fix button: ${incidentProblems.join(', ') || 'in sight and readable'}`);
 
+    const newGame = async () => {
+        const page4 = await browser.newPage({ ...options, viewport: { width: 1280, height: 720 } });
+        watch(page4, 'terminal');
+        return page4;
+    };
+    const terminalProblems = await terminalFaults(newGame, url);
+    log(`CHECK13 terminal of a new game: ${terminalProblems.join(', ') || 'framed, run() in sight'}`);
+
     const distinct = [...new Set(errors)];
     log(`CHECK7 console/page errors: ${errors.length} total, ${distinct.length} distinct`);
     for (const e of distinct) {
@@ -751,6 +812,7 @@ async function main(): Promise<void> {
         ...numberProblems,
         ...incidentProblems,
         ...refusalProblems,
+        ...terminalProblems,
     ].filter(Boolean);
     log(problems.length > 0 ? `FAIL: ${problems.join(', ')}` : 'PASS');
     writeFileSync(`${OUT}/run.log`, logLines.join('\n'));

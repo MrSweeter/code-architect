@@ -27,8 +27,9 @@ Load order (`src/ui/styles/index.css`), later wins:
 3. `effects.css`: era backdrops and the game's juice.
 4. `designs/classic.css`, `designs/dashboard.css`, `designs/desk.css`: one token set per era, plus each design's
    own layout.
-5. `incident.css`: the critical incident, which overrides every era palette.
-6. `mobile.css`: the phone app shell, at 860 px or less, always in Classic.
+5. `terminal.css`: the text-mode screen of Era 1, shared by Classic and Desk.
+6. `incident.css`: the critical incident, which overrides every era palette.
+7. `mobile.css`: the phone app shell, at 860 px or less, always in Classic.
 
 ## Tokens
 
@@ -43,7 +44,7 @@ Defined with neutral defaults on `[data-design]` in `base.css`. Every design set
 | Type | `--font-code`, `--font-ui` |
 | Shape | `--radius`, `--gap`, `--shadow` |
 | Syntax | `--tok-keyword`, `--tok-function`, `--tok-variable`, `--tok-number`, `--tok-string`, `--tok-comment`, `--tok-operator` |
-| Optional | `--scrollbar-thumb` (else `--border`), `--danger-fg` (text on `--danger`, else `--bg`: set it where `--bg` is see-through), `--backdrop` (era backdrop, `effects.css`) |
+| Optional | `--scrollbar-thumb` (else `--border`), `--danger-fg` (text on `--danger`, else `--bg`: set it where `--bg` is see-through), `--backdrop` (era backdrop, `effects.css`), `--faint` (Era 1: rows that can't be bought yet, still 4.5:1 on `--bg`), `--frame-bg` (Era 1: what a title hides of its frame) |
 | Layout | `--viewport-h` (artboard frames override it) |
 
 ## Layout
@@ -60,9 +61,17 @@ settings tabs) on the right. Long lists scroll inside their panel, never the pag
 | `dashboard` | B - Ops Dashboard | Numbers first: its own grid, KPI tiles in the status bar, the shop as a card grid, the script as a narrow live view. |
 | `desk` | D - Retro Desk | The screen is a wooden desk and the bezel is the era's hardware: beige CRT, home computer, tower, LCD, laptop, triple monitors, workstation, hologram, petri dish, porthole. |
 
-Classic's Era 1 is the one structural exception: no button chrome (`> label` text, inverse video on hover), no RAM bar,
-no line numbers, because the design doc says "no graphic button". The era themes are listed in
-[GAME.md](GAME.md#eras).
+Era 1 is the one structural exception, in Classic and Desk (`terminal.css`): a text-mode screen, because the design doc
+says "no graphic button". The era themes are listed in [GAME.md](GAME.md#eras).
+
+- **Frames:** double lines with a title set in the border (Status, the file name, Console, the release), the tabs in the
+  one of the list. Phones get single lines and no titles.
+- **Inverse video** marks what is chosen, what can be bought, and `run()`, which blinks until the very first click
+  (`fresh` in `ScriptEditor.svelte`). On a phone, the run bar takes that part.
+- **Text gauges:** the meters are written `[##......]`, in whole characters (`--share`, set by `Meter.svelte`).
+- **No dimming:** the colour alone tells the state of a row. `tests/docs/terminal.test.ts` checks the contrasts.
+- **Font:** VT323 (`src/ui/fonts/`, OFL licence in `public/licenses/`), the only bundled one. It has one weight and no
+  italics. The end cards keep the system font: a canvas does not wait for a bundled one.
 
 ## Screen map
 
@@ -250,7 +259,7 @@ build is also an installable, offline PWA ([docs/development.md](docs/developmen
 ## Accessibility
 
 - `prefers-reduced-motion: reduce` must stop every animation. Add each new animation to the reduced-motion blocks at
-  the end of `effects.css` and `incident.css`. Scrolls in the editor turn instant.
+  the end of `effects.css`, `terminal.css` and `incident.css`. Scrolls in the editor turn instant.
 - Blocked instructions and skills keep the focus (`aria-disabled`), so a screen reader reads why. A refused purchase
   stays under three flashes a second, and shows a still mark instead of its blink with reduced motion.
 - `:focus-visible` draws a 2 px `--accent` outline. Don't remove it.

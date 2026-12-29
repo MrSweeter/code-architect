@@ -96,6 +96,7 @@ export const fr: Messages = {
         paradox: { penalty: 'Production gelée', reward: 'Boucle causale : +{pct} de Commits au prochain Refactoring' },
     },
     status: {
+        title: 'État',
         money: 'Argent',
         income: 'Revenu',
         perSecond: '{value}/s',

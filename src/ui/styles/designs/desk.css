@@ -24,18 +24,22 @@
     --surface: transparent;
     --surface-2: #0d230d;
     --fg: #41ff6a;
-    --muted: #22a33f;
+    --muted: #2fc552;
+    --faint: #22a33f;
     --accent: #41ff6a;
     --accent-fg: #071407;
-    --border: #14501f;
+    --border: #1f7d33;
+    --danger: #ff7a4d;
+    --warn: #c8ff33;
+    --success: #41ff6a;
     --crit: #d4ffd9;
-    --font-code: "Courier New", monospace;
+    --font-code: "VT323", "Courier New", "DejaVu Sans Mono", monospace;
     --font-ui: var(--font-code);
     --radius: 0;
     --tok-keyword: var(--fg);
     --tok-function: var(--fg);
 
-    text-shadow: 0 0 5px rgb(65 255 106 / 0.6);
+    text-shadow: 0 0 5px rgb(65 255 106 / 0.4);
 }
 
 [data-design="desk"][data-era="1"] .bezel {
@@ -43,25 +47,12 @@
     border-bottom-width: 64px;
     border-radius: 48px;
     box-shadow:
-        inset 0 0 80px rgb(0 0 0 / 0.9),
+        inset 0 0 70px rgb(0 0 0 / 0.6),
         inset 0 0 0 6px #0b0b0b,
         0 30px 60px rgb(0 0 0 / 0.6);
     background:
-        repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px),
-        radial-gradient(ellipse at center, #0c220c, #050d05);
-}
-
-[data-design="desk"][data-era="1"] .editor-tabs,
-[data-design="desk"][data-era="1"] .meter {
-    display: none;
-}
-
-[data-design="desk"][data-era="1"] .status-bar,
-[data-design="desk"][data-era="1"] .editor,
-[data-design="desk"][data-era="1"] .console,
-[data-design="desk"][data-era="1"] .upgrade-button,
-[data-design="desk"][data-era="1"] .card {
-    border-color: transparent;
+        repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.16) 0 1px, transparent 1px 3px),
+        radial-gradient(ellipse at center, #0a1b0a, #061006);
 }
 
 /* Era 4: black LCD with a thin bezel and a power LED. */
