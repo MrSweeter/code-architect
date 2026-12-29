@@ -1,7 +1,7 @@
 /**
  * Checks the phone layout in the system Chrome: `npm run play:phone -- [--out=dir]`. Every era and language,
- * with the instructions open: the list keeps its room, the folded parts stay small and no text is cut. Then, in one
- * era: a release to ship, an anomaly to patch, an incident, and the phone on its side.
+ * with the instructions open: the list keeps its room, the folded parts stay small and no text is cut, and an incident
+ * keeps its fix button in sight. Then, in one era: a release to ship, an anomaly to patch, and the phone on its side.
  * The games are the simulator's, seeded, with a stopped clock.
  */
 import { execFile } from 'node:child_process';
@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { type Browser, chromium, type Page } from 'playwright';
 import { build, preview } from 'vite';
+import { BALANCE } from '../src/core/data/balance';
 import { collectingContext } from '../src/core/engine/context';
 import { spawnCritical } from '../src/core/engine/criticals';
 import { createSeededRng } from '../src/core/rng';
@@ -143,6 +144,32 @@ async function foldFaults(page: Page): Promise<string[]> {
     return found;
 }
 
+/** The fix button of an incident stays in sight, however the phone is held: only the fix brings production back. */
+async function incidentFaults(browser: Browser, url: string, era: EraId, save: string): Promise<string[]> {
+    const state = JSON.parse(save) as GameState;
+    spawnCritical(state, collectingContext(createSeededRng(SEED)));
+    const page = await openShop(browser, url, {
+        [STORAGE_KEYS.save]: JSON.stringify(state),
+        [STORAGE_KEYS.locale]: 'fr',
+    });
+    const found: string[] = [];
+    for (const [side, size] of Object.entries({ upright: PHONE.viewport, landscape: LANDSCAPE })) {
+        await page.setViewportSize(size);
+        const name = `incident-${String(era).padStart(2, '0')}-${side}`;
+        await page.screenshot({ path: join(OUT, `${name}.png`), animations: 'disabled' });
+        const hidden = await page.evaluate(() => {
+            const button = document.querySelector('.incident-fix')?.getBoundingClientRect();
+            const sheet = document.querySelector('.console')?.getBoundingClientRect();
+            return button && sheet ? Math.ceil(Math.max(button.bottom - sheet.bottom, sheet.top - button.top)) : null;
+        });
+        if (hidden === null || hidden > 0) {
+            found.push(`${name}: the fix button is ${hidden === null ? 'missing' : `${hidden} px out of sight`}`);
+        }
+    }
+    await page.context().close();
+    return found;
+}
+
 /** What the phone does in the moments that change its layout. */
 async function momentFaults(browser: Browser, url: string, save: string): Promise<string[]> {
     const ctx = collectingContext(createSeededRng(SEED));
@@ -191,11 +218,6 @@ async function momentFaults(browser: Browser, url: string, save: string): Promis
                 return (await page.locator('.anomaly').count()) === waiting - 1;
             },
             ANOMALY_LUCK,
-        ),
-        moment(
-            'incident',
-            (state) => spawnCritical(state, ctx),
-            (page) => page.locator('.incident-card button').isVisible(),
         ),
         moment(
             'locked-ram',
@@ -274,8 +296,10 @@ async function main(): Promise<void> {
                 { name: locale, locale, save },
                 { name: `${locale}-late`, locale, save: lateSave(save) },
             ]);
-            const results = await Promise.all(
-                cases.map(async ({ name: suffix, locale, save: played }) => {
+            const incident = era !== undefined && era >= BALANCE.criticalFirstEra;
+            const results = await Promise.all([
+                ...(incident ? [incidentFaults(browser, url, era, save)] : []),
+                ...cases.map(async ({ name: suffix, locale, save: played }) => {
                     const name = `era-${String(era).padStart(2, '0')}-${suffix}`;
                     const page = await openShop(browser, url, {
                         [STORAGE_KEYS.save]: played,
@@ -286,7 +310,7 @@ async function main(): Promise<void> {
                     await page.context().close();
                     return found.map((fault) => `${name}: ${fault}`);
                 }),
-            );
+            ]);
             failures.push(...results.flat());
             if (era === MOMENTS_ERA) {
                 failures.push(...(await momentFaults(browser, url, save)));

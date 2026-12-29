@@ -10,7 +10,7 @@ import { refactor } from '../src/core/engine/prestige';
 import { createSeededRng } from '../src/core/rng';
 import { deserializeState } from '../src/core/save/save';
 import type { GameState } from '../src/core/types';
-import { SKILL_IDS } from '../src/core/types';
+import { ERA_IDS, SKILL_IDS } from '../src/core/types';
 import { fr } from '../src/i18n/messages/fr';
 import { PROFILES, savingForGoal, shipGoals, shouldRefactor, spendCommits, spendMoney } from '../src/sim/policy';
 import { DESIGN_IDS } from '../src/ui/designs';
@@ -310,6 +310,35 @@ async function runNumberFaults(page: Page): Promise<string[]> {
     await design.selectOption(chosen);
     if (size) {
         await page.setViewportSize(size);
+    }
+    return found;
+}
+
+/** The fix button of an incident: only the fix brings production back, so in sight without scrolling, in every era. */
+async function incidentFixFaults(page: Page, home: string): Promise<string[]> {
+    const found: string[] = [];
+    for (const id of DESIGN_IDS) {
+        await page.goto(new URL(`/artboards/${id}.html?only=critical-incident`, home).href);
+        await page.waitForSelector('.incident-fix');
+        const eras = await page.locator('.screen.incident').evaluateAll((screens) =>
+            screens.map((screen) => {
+                const button = screen.querySelector('.incident-fix')?.getBoundingClientRect();
+                const inSight = ['.incident-card', '.console'].every((selector) => {
+                    const box = screen.querySelector(selector)?.getBoundingClientRect();
+                    // Half a pixel of slack: the artboards scale the screens down.
+                    return button && box && button.top >= box.top - 0.5 && button.bottom <= box.bottom + 0.5;
+                });
+                return { era: screen.getAttribute('data-era'), inSight };
+            }),
+        );
+        if (eras.length !== ERA_IDS.length) {
+            found.push(`${id}: ${eras.length} incidents on the artboard`);
+        }
+        const hidden = eras.filter(({ inSight }) => !inSight).map(({ era }) => era);
+        if (hidden.length > 0) {
+            found.push(`${id}: the incident fix button is out of sight in Era ${hidden.join(', ')}`);
+        }
+        await page.screenshot({ path: `${OUT}/incident-${id}.png`, fullPage: true });
     }
     return found;
 }
@@ -618,6 +647,11 @@ async function main(): Promise<void> {
         scriptProblems.push("the debug panel's autoclicker still runs once the panel is closed");
     }
 
+    const page3 = await browser.newPage(options);
+    watch(page3, 'artboards');
+    const incidentProblems = await incidentFixFaults(page3, url);
+    log(`CHECK11 incident fix button: ${incidentProblems.join(', ') || 'in sight'}`);
+
     const distinct = [...new Set(errors)];
     log(`CHECK7 console/page errors: ${errors.length} total, ${distinct.length} distinct`);
     for (const e of distinct) {
@@ -639,6 +673,7 @@ async function main(): Promise<void> {
         errors.length > 0 ? `${errors.length} console errors` : '',
         ...scriptProblems,
         ...numberProblems,
+        ...incidentProblems,
     ].filter(Boolean);
     log(problems.length > 0 ? `FAIL: ${problems.join(', ')}` : 'PASS');
     writeFileSync(`${OUT}/run.log`, logLines.join('\n'));
