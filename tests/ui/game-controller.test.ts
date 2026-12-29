@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BALANCE } from '../../src/core/data/balance';
 import { ERAS } from '../../src/core/data/eras';
 import { exportSave, serializeState } from '../../src/core/save/save';
@@ -125,6 +125,55 @@ describe('GameController', () => {
         expect(new GameController(options(storage)).buyAmount).toBe('max');
         storage.setItem(STORAGE_KEYS.buyAmount, 'bogus');
         expect(new GameController(options(storage)).buyAmount).toBe(1);
+    });
+
+    describe('refused purchases', () => {
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('shows a refusal for a second, once however long the key is held', () => {
+            vi.useFakeTimers();
+            const game = new GameController(options());
+            game.buy('var_x');
+            const shown = game.refused;
+            expect(shown).toEqual({ source: 'var_x', target: { type: 'stat', stat: 'money' } });
+            vi.advanceTimersByTime(600);
+            game.shortcut({ type: 'buyUpgrade', id: 'var_x' });
+            expect(game.refused).toBe(shown);
+            vi.advanceTimersByTime(400);
+            expect(game.refused).toBeNull();
+            game.buySkill('jit_compiler');
+            expect(game.refused).toEqual({ source: 'jit_compiler', target: { type: 'stat', stat: 'commits' } });
+        });
+
+        it('stops at the next purchase', () => {
+            const game = new GameController(options());
+            game.buy('var_x');
+            game.state.money = 1000;
+            game.buy('var_x');
+            expect(game.refused).toBeNull();
+        });
+
+        it('opens the shop and unfolds the era of the missing parent', () => {
+            const game = new GameController({ ...options(), state: makeState({ patch: { era: 7, money: 1e30 } }) });
+            game.setTab('git');
+            // By hand: an era with instructions left to buy starts open.
+            game.toggleEra(3);
+            expect(game.eraFolds[3]).toBe(false);
+            game.buy('cgi_form');
+            expect(game.refused?.target).toEqual({ type: 'upgrade', id: 'html_page' });
+            expect(game.eraFolds[3]).toBe(true);
+            expect(game.tab).toBe('shop');
+        });
+
+        it('stays on the tab when what lacks shows in all of them', () => {
+            const game = new GameController(options());
+            game.setTab('git');
+            game.shortcut({ type: 'buyUpgrade', id: 'var_x' });
+            expect(game.refused?.target).toEqual({ type: 'stat', stat: 'money' });
+            expect(game.tab).toBe('git');
+        });
     });
 
     it('ships a release: next era, celebration screen and save', () => {

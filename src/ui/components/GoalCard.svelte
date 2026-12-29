@@ -7,6 +7,7 @@
     let {
         goal,
         fmt,
+        refused = false,
         onship,
         onopengit,
         open = false,
@@ -14,6 +15,8 @@
     }: {
         goal: GoalCard;
         fmt: Formatter;
+        /** An instruction of a later era was just refused: the release that opens it blinks. */
+        refused?: boolean;
         onship: () => void;
         /** Shown on a locked card only: where the Commits it needs are earned. */
         onopengit?: () => void;
@@ -23,7 +26,7 @@
     } = $props();
 </script>
 
-<section class="card goal goal-{goal.kind}" class:goal-ready={goal.ready}>
+<section class="card goal goal-{goal.kind}" class:goal-ready={goal.ready} class:goal-refused={refused}>
     <h3 class="card-title">{goal.title}</h3>
     <span class="goal-progress" aria-hidden="true">{goal.progressShort}</span>
     <p class="card-text">{goal.description}</p>

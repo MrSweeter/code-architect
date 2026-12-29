@@ -115,6 +115,8 @@ async function perform(page: Page, actions: Action[]): Promise<number> {
                 await settle();
             }
         };
+        // A blocked row still takes the click, to answer with what it lacks.
+        const blocked = (btn: HTMLButtonElement) => btn.disabled || btn.getAttribute('aria-disabled') === 'true';
         let failed = 0;
         for (const a of acts) {
             if (a.t === 'buy') {
@@ -127,7 +129,7 @@ async function perform(page: Page, actions: Action[]): Promise<number> {
                 const btn = document.querySelector<HTMLButtonElement>(
                     `li[data-upgrade="${a.id}"] button.upgrade-button`,
                 );
-                if (!btn || btn.disabled) {
+                if (!btn || blocked(btn)) {
                     failed++;
                 } else {
                     btn.click();
@@ -135,7 +137,7 @@ async function perform(page: Page, actions: Action[]): Promise<number> {
             } else if (a.t === 'skill') {
                 await go(1);
                 const btn = document.querySelector<HTMLButtonElement>(`li[data-skill="${a.id}"] button.skill-button`);
-                if (!btn || btn.disabled) {
+                if (!btn || blocked(btn)) {
                     failed++;
                 } else {
                     btn.click();
@@ -352,6 +354,61 @@ async function incidentFixFaults(page: Page, home: string): Promise<string[]> {
         await page.screenshot({ path: `${OUT}/incident-${id}.png`, fullPage: true });
     }
     return found;
+}
+
+/** The answer to a purchase out of reach, by click then by key: the price and the money blink, then stop. */
+async function refusalFaults(page: Page): Promise<string[]> {
+    const found: string[] = [];
+    await page.locator('div.tabs button.tab').first().click();
+    const row = page.locator('[data-upgrade="var_x"]');
+    const answers = async () =>
+        (await page.locator('.stat-money.stat-refused').count()) + (await page.locator('.upgrade-refused').count());
+    // A batch no run can pay at this point, whatever money is left.
+    await page.locator('.buy-amount-option').nth(2).click();
+    if ((await row.locator('button').getAttribute('aria-disabled')) !== 'true') {
+        return ['100 levels of x are not out of reach: nothing to refuse'];
+    }
+    for (const [name, act] of [
+        // Not `click()` of Playwright, which waits for a button that is not aria-disabled.
+        ['click', () => row.locator('button').click({ force: true })],
+        ['key', () => page.keyboard.press('x')],
+    ] as const) {
+        await act();
+        if ((await answers()) !== 2) {
+            found.push(`a refused ${name} does not show the price and the money`);
+        }
+        await page.screenshot({ path: `${OUT}/refused-${name}.png` });
+        await page.clock.runFor(1100);
+        if ((await answers()) !== 0) {
+            found.push(`the answer to a refused ${name} stays`);
+        }
+    }
+    await page.locator('.buy-amount-option').first().click();
+    return found;
+}
+
+/** An instruction whose parent is missing, asked by its key from the Git tab: the shop opens on the parent. */
+async function parentFaults(page: Page, home: string): Promise<string[]> {
+    await page.goto(new URL('/?design=classic', home).href);
+    await page.waitForSelector('.code-run');
+    const key = await page.locator('[data-upgrade="sleep_time"] button').getAttribute('aria-keyshortcuts');
+    await page.locator('div.tabs button.tab').nth(1).click();
+    await page.keyboard.press(key ?? '');
+    const shown = await page
+        .locator('[data-upgrade="while_loop"].upgrade-wanted')
+        .evaluate(
+            (row) => {
+                const box = row.getBoundingClientRect();
+                const top = document.querySelector('.buy-amount-bar')?.getBoundingClientRect().bottom ?? 0;
+                const bottom = document.querySelector('.panel-body')?.getBoundingClientRect().bottom ?? 0;
+                return box.top >= top - 1 && box.bottom <= bottom + 1;
+            },
+            undefined,
+            { timeout: 2000 },
+        )
+        .catch(() => false);
+    await page.screenshot({ path: `${OUT}/refused-parent.png` });
+    return shown ? [] : ['the key of an instruction without its parent does not show the parent'];
 }
 
 async function main(): Promise<void> {
@@ -589,6 +646,14 @@ async function main(): Promise<void> {
     const numberProblems = await runNumberFaults(page);
     log(`CHECK10 keyboard run numbers: ${numberProblems.join(', ') || 'in the editor'}`);
 
+    // Check 12: a purchase the player cannot make.
+    const refusalProblems = await refusalFaults(page);
+    const newcomer = await browser.newPage(options);
+    watch(newcomer, 'new game');
+    refusalProblems.push(...(await parentFaults(newcomer, url)));
+    await newcomer.close();
+    log(`CHECK12 refused purchases: ${refusalProblems.join(', ') || 'answered'}`);
+
     // Check 3 and offline setup, at the ending (or the stop era).
     await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('div.tabs button.tab')[1]?.click());
     await page.waitForSelector('ul.skill-list');
@@ -685,6 +750,7 @@ async function main(): Promise<void> {
         ...scriptProblems,
         ...numberProblems,
         ...incidentProblems,
+        ...refusalProblems,
     ].filter(Boolean);
     log(problems.length > 0 ? `FAIL: ${problems.join(', ')}` : 'PASS');
     writeFileSync(`${OUT}/run.log`, logLines.join('\n'));

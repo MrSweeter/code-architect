@@ -132,7 +132,8 @@ player can open or fold any earlier era, and that choice wins.
 
 **A row** (`UpgradeRow.svelte`) shows the signature in the code language, the level (or the RAM it takes before it is
 installed), the description, the action (Install or Upgrade, with `xN` when one click buys more than one level) and
-the price or why it can't be bought. Anything but `ready` disables the button. Statuses, in the order
+the price or why it can't be bought. Only `maxed` disables the button: the other blocked rows are `aria-disabled`, so
+they still take the click and answer with [what they lack](#feedback-and-guidance). Statuses, in the order
 `upgradeBlocker` checks them:
 
 | Status | When | Shown |
@@ -154,6 +155,11 @@ level. Max buys as many levels as the money allows. A batch the player can't pay
 
 - **A purchase** pulses its shop row and its lines in the editor. The editor scrolls its own pane (never the page) to
   bring those lines into view, and leaves a line already in view where it is.
+- **A refused purchase**, by click or key, blinks twice in inverse video (`src/ui/lib/refusal.ts`, `refused` in
+  `effects.css`): the reason on the row or the skill, and what lacks. That is the figure of the status bar (money,
+  Stars, Qubits, RAM, Commits), the parent to install first (the Shop opens, its era unfolds and the list scrolls to
+  it), or the goal card for a later era. It lasts a second, does not start again while it shows, and stops at the next
+  purchase.
 - **A run** throws a floating number from the click. From the keyboard, it starts on the run control in use, or at the
   nearest edge of the editor when the `run()` line is scrolled out of it (`run-point.ts`): a run always shows its
   number. A lucky cycle (`crit`) and a quantum hit (`quantum`) get their own floater, at most one of each every 2 s; a
@@ -245,6 +251,8 @@ build is also an installable, offline PWA ([docs/development.md](docs/developmen
 
 - `prefers-reduced-motion: reduce` must stop every animation. Add each new animation to the reduced-motion blocks at
   the end of `effects.css` and `incident.css`. Scrolls in the editor turn instant.
+- Blocked instructions and skills keep the focus (`aria-disabled`), so a screen reader reads why. A refused purchase
+  stays under three flashes a second, and shows a still mark instead of its blink with reduced motion.
 - `:focus-visible` draws a 2 px `--accent` outline. Don't remove it.
 - `[hidden]` always wins over a design's `display`.
 - Keyboard hints show unless the player turns them off. Touch screens hide them.

@@ -5,7 +5,7 @@ import { eraOpening } from '../core/data/lore';
 import { UPGRADES } from '../core/data/upgrades';
 import { dueLore } from '../core/engine/lore';
 import { currentVersion, formatVersion, releaseVersion } from '../core/engine/release';
-import { incomePerSecond } from '../core/formulas';
+import { currentEra, incomePerSecond } from '../core/formulas';
 import { createSeededRng } from '../core/rng';
 import { createInitialState } from '../core/state';
 import type {
@@ -23,6 +23,7 @@ import type { Locale } from '../i18n';
 import { GameController } from '../ui/game.svelte';
 import { CODE_LANGUAGES } from '../ui/lib/code/languages';
 import { signatureLine } from '../ui/lib/code/render';
+import { upgradeDescriptionParams } from '../ui/lib/descriptions';
 import type { Formatter } from '../ui/lib/formatter';
 import { logForEvent } from '../ui/lib/log';
 import type { UpgradeRow } from '../ui/lib/shop';
@@ -342,6 +343,7 @@ export function fixtureController(era: EraId, locale: Locale, incident = false):
 export function rowStateShowcase(state: GameState, fmt: Formatter, language: CodeLanguageId): UpgradeRow[] {
     const rows = upgradeRows(state, fmt, language);
     const signature = (id: UpgradeId) => signatureLine(id, CODE_LANGUAGES[language], fmt.locale);
+    const description = (id: UpgradeId) => fmt.t(`upgrade.${id}`, upgradeDescriptionParams(fmt, id));
     const pick = (id: UpgradeId) => rows.find((row) => row.id === id) ?? (rows[0] as UpgradeRow);
     const install = { ...pick('while_loop'), level: 0, action: 'install' as const, status: 'ready' as const };
     const ready = { ...pick('var_x'), status: 'ready' as const };
@@ -350,7 +352,7 @@ export function rowStateShowcase(state: GameState, fmt: Formatter, language: Cod
         ...pick('while_loop'),
         id: 'try_catch' as const,
         signature: signature('try_catch'),
-        description: fmt.t('upgrade.try_catch'),
+        description: description('try_catch'),
         level: 0,
         action: 'install' as const,
         status: 'ram' as const,
@@ -360,21 +362,32 @@ export function rowStateShowcase(state: GameState, fmt: Formatter, language: Cod
         ...pick('var_x'),
         id: 'func_compress' as const,
         signature: signature('func_compress'),
-        description: fmt.t('upgrade.func_compress'),
+        description: description('func_compress'),
         level: 15,
         levelLabel: fmt.t('shop.levelMax', { level: 15, max: 15 }),
         status: 'maxed' as const,
         statusLabel: fmt.t('shop.maxed'),
     };
-    const locked = {
+    const requires = {
+        ...pick('while_loop'),
+        id: 'cgi_form' as const,
+        signature: signature('cgi_form'),
+        description: description('cgi_form'),
+        level: 0,
+        action: 'install' as const,
+        status: 'requires' as const,
+        statusLabel: fmt.t('shop.requires', { name: signature('html_page') }),
+    };
+    const later = Object.values(UPGRADES).find(({ era }) => era > currentEra(state));
+    const locked = later && {
         ...pick('var_x'),
-        id: 'quantum_sup' as const,
-        signature: signature('quantum_sup'),
-        description: fmt.t('upgrade.quantum_sup'),
+        id: later.id,
+        signature: signature(later.id),
+        description: description(later.id),
         level: 0,
         action: 'install' as const,
         status: 'locked' as const,
-        statusLabel: fmt.t('shop.locked', { era: UPGRADES.quantum_sup.era }),
+        statusLabel: fmt.t('shop.locked', { era: later.era }),
     };
-    return [install, ready, funds, ram, maxed, locked];
+    return [install, ready, funds, ram, requires, maxed, ...(locked ? [locked] : [])];
 }

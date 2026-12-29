@@ -3,11 +3,28 @@
     import type { Formatter } from '../lib/formatter';
     import type { SkillRow } from '../lib/shop';
 
-    let { row, fmt, onbuy }: { row: SkillRow; fmt: Formatter; onbuy: (id: SkillId) => void } = $props();
+    let {
+        row,
+        fmt,
+        refused = false,
+        onbuy,
+    }: {
+        row: SkillRow;
+        fmt: Formatter;
+        /** The player just tried to buy it and could not: its price blinks. */
+        refused?: boolean;
+        onbuy: (id: SkillId) => void;
+    } = $props();
 </script>
 
-<li data-skill={row.id} class="skill skill-{row.status}" class:skill-owned={row.level > 0}>
-    <button type="button" class="skill-button" disabled={row.status !== 'ready'} onclick={() => onbuy(row.id)}>
+<li data-skill={row.id} class="skill skill-{row.status}" class:skill-owned={row.level > 0} class:skill-refused={refused}>
+    <button
+        type="button"
+        class="skill-button"
+        disabled={row.status === 'maxed'}
+        aria-disabled={row.status === 'funds' ? true : undefined}
+        onclick={() => onbuy(row.id)}
+    >
         <span class="skill-head">
             <span class="skill-name">{row.name}</span>
             <span class="skill-level">{row.levelLabel}</span>
