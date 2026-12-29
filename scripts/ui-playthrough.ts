@@ -514,8 +514,13 @@ async function main(): Promise<void> {
     const pricing: Record<string, string> = {};
     let nextLog = 0;
 
+    const scrollProblems: string[] = [];
     const openingCapture = async (newEra: number) => {
         eraTimes[newEra] = gameTime;
+        const extra = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+        if (extra > 0) {
+            scrollProblems.push(`the page is ${extra} px too tall in era ${newEra}`);
+        }
         await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('div.tabs button.tab')[0]?.click());
         const rows = await page.evaluate((n) => {
             const ul = document.querySelector(`#shop-era-${n}`);
@@ -537,6 +542,7 @@ async function main(): Promise<void> {
         const path = await shot(`era-${String(newEra).padStart(2, '0')}-opening`);
         log(`  screenshot ${path}`);
     };
+    await openingCapture(1);
 
     let ended = false;
     while (!ended) {
@@ -699,6 +705,9 @@ async function main(): Promise<void> {
     const numberProblems = await runNumberFaults(page);
     log(`CHECK10 keyboard run numbers: ${numberProblems.join(', ') || 'in the editor'}`);
 
+    // Check 13: the panels scroll, never the page.
+    log(`CHECK13 page height: ${scrollProblems.join(', ') || 'fits the window'}`);
+
     // Check 12: a purchase the player cannot make.
     const refusalProblems = await refusalFaults(page);
     const newcomer = await browser.newPage(options);
@@ -787,7 +796,7 @@ async function main(): Promise<void> {
         return page4;
     };
     const terminalProblems = await terminalFaults(newGame, url);
-    log(`CHECK13 terminal of a new game: ${terminalProblems.join(', ') || 'framed, run() in sight'}`);
+    log(`CHECK15 terminal of a new game: ${terminalProblems.join(', ') || 'framed, run() in sight'}`);
 
     const distinct = [...new Set(errors)];
     log(`CHECK7 console/page errors: ${errors.length} total, ${distinct.length} distinct`);
@@ -813,6 +822,7 @@ async function main(): Promise<void> {
         ...incidentProblems,
         ...refusalProblems,
         ...terminalProblems,
+        ...scrollProblems,
     ].filter(Boolean);
     log(problems.length > 0 ? `FAIL: ${problems.join(', ')}` : 'PASS');
     writeFileSync(`${OUT}/run.log`, logLines.join('\n'));
