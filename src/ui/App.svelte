@@ -1,9 +1,10 @@
 <script lang="ts">
     import { onDestroy, onMount, tick } from 'svelte';
+    import { MediaQuery } from 'svelte/reactivity';
     import { currentEra } from '../core/formulas';
     import GameScreen from './components/GameScreen.svelte';
     import { DEBUG_ENABLED } from './debug/flag';
-    import { type DesignId, isDesignId } from './designs';
+    import { type DesignId, isDesignId, PHONE_QUERY, shownDesign } from './designs';
     import { GameController } from './game.svelte';
     import { describeTarget, shortcutFor } from './lib/shortcuts';
     import { tabInfo } from './lib/tab';
@@ -18,7 +19,7 @@
     const requested = params.get('design') ?? storage.getItem(STORAGE_KEYS.design);
 
     const game = new GameController({ storage, languages: navigator.languages, sound: new WebAudioPlayer() });
-    let design: DesignId = $state(isDesignId(requested) ? requested : 'classic');
+    let chosen: DesignId = $state(isDesignId(requested) ? requested : 'classic');
 
     const faviconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     /** Resolved against the page's own favicon URL, so it follows the relative build base. */
@@ -32,6 +33,10 @@
         coarse.addEventListener('change', update);
         return () => coarse.removeEventListener('change', update);
     });
+
+    /** Followed on change too: a phone turns, a window narrows. */
+    const phone = new MediaQuery(PHONE_QUERY);
+    const design = $derived(shownDesign(chosen, phone.current));
 
     $effect(() => {
         document.documentElement.lang = game.locale;
@@ -56,7 +61,7 @@
     });
 
     function changeDesign(id: DesignId) {
-        design = id;
+        chosen = id;
         storage.setItem(STORAGE_KEYS.design, id);
     }
 

@@ -26,6 +26,14 @@ export const DESIGNS: Record<DesignId, DesignInfo> = {
     },
 };
 
+/** Where `mobile.css` turns the game into a phone app shell: the same media query, kept in step by a test. */
+export const PHONE_QUERY = '(max-width: 860px), (max-height: 500px) and (pointer: coarse)';
+
+/** A phone has no room for what sets the other designs apart, so it always shows Classic. The choice is kept. */
+export function shownDesign(chosen: DesignId, phone: boolean): DesignId {
+    return phone ? 'classic' : chosen;
+}
+
 export function isDesignId(value: unknown): value is DesignId {
     return typeof value === 'string' && (DESIGN_IDS as readonly string[]).includes(value);
 }

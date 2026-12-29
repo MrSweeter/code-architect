@@ -1,7 +1,7 @@
 /*
  * The phone app shell: status, the script or the panel, a console ticker, the run bar and a bottom
- * nav, in one screen that never scrolls. Loaded last, so its selectors beat each design's era rules: they all start
- * with `.screen[data-view]`. Wider screens keep the desktop grid of base.css.
+ * nav, in one screen that never scrolls. Phones always show Classic (`shownDesign`). Loaded last, so its selectors beat
+ * the era rules: they all start with `.screen[data-view]`. Wider screens keep the desktop grid of base.css.
  */
 
 /* Phone-only pieces. */
@@ -68,7 +68,6 @@
 
     /*
      * Clear of the notch and rounded corners (viewport-fit=cover in index.html); the bottom nav pads its own bottom.
-     * On Desk it also drops the desk around the hardware, which fills the screen.
      */
     .screen[data-view] {
         padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) 0 env(safe-area-inset-left, 0);
@@ -199,7 +198,6 @@
         cursor: pointer;
     }
 
-    /* The console, not its area: a design's area border (Desk Era 6) adds to it instead of eating it. */
     .screen[data-view][data-console="ticker"] .console {
         height: 52px;
     }
@@ -302,28 +300,8 @@
         height: 32px;
     }
 
-    /* Desk: the era bezels are drawn for a desktop monitor; 8 px at most on a phone. */
-    [data-design="desk"].screen[data-view]:not([data-era="8"]) .bezel {
-        border-width: 6px;
-        border-radius: 12px;
-    }
-
     [data-design="classic"][data-era="2"].screen[data-view] {
         border-width: 8px;
-    }
-
-    [data-design="desk"][data-era="2"].screen[data-view] .bezel {
-        box-shadow: inset 0 0 0 2px #8c8cff;
-    }
-
-    [data-design="desk"][data-era="6"].screen[data-view] :is(.area-status, .area-editor, .area-console, .area-panel) {
-        padding: 4px;
-        border-width: 6px;
-        border-radius: 8px;
-    }
-
-    [data-design="desk"][data-era="8"].screen[data-view] .bezel {
-        transform: none;
     }
 
     /* Fingers, not a mouse: 44 px targets (the run bar and the nav set their own). */
@@ -331,8 +309,9 @@
         min-height: 44px;
     }
 
-    [data-design="dashboard"].screen[data-view] .git {
-        grid-template-columns: minmax(0, 1fr);
+    /* Phones always show Classic (`shownDesign`): no choice to offer. */
+    .screen[data-view] .field-design {
+        display: none;
     }
 
     .screen[data-view] .celebration {

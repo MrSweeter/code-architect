@@ -1,8 +1,12 @@
 <script lang="ts">
+    import { MediaQuery } from 'svelte/reactivity';
     import { ERA_IDS } from '../core/types';
     import GameScreen from '../ui/components/GameScreen.svelte';
-    import { DESIGN_IDS, DESIGNS } from '../ui/designs';
+    import { DESIGN_IDS, DESIGNS, PHONE_QUERY, shownDesign } from '../ui/designs';
     import { fixtureController } from './fixtures';
+
+    /** The full screens turn into phones in a narrow window, like the game. */
+    const phone = new MediaQuery(PHONE_QUERY);
 
     const previews = DESIGN_IDS.map((design) => ({
         design,
@@ -37,7 +41,7 @@
                 {#each preview.games as game, index (index)}
                     <a class="frame-viewport frame-mini" href="./{preview.design}.html" aria-label="Era {index + 1}">
                         <div class="frame" inert>
-                            <GameScreen {game} design={preview.design} />
+                            <GameScreen {game} design={shownDesign(preview.design, phone.current)} />
                         </div>
                     </a>
                 {/each}

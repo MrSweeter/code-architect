@@ -109,7 +109,8 @@ in `src/ui/styles/designs/<id>.css`. What each one changes, and how to add one, 
 - Artboards: `/artboards/` (hub) and `/artboards/<id>.html`. Each shows tokens, controls, status bar, editor,
   every instruction state, console, refactoring, Git panel, settings, juice and the full screens of the ten
   eras, and each era's script in its two languages. `?era=2` keeps one era, `?only=<section-id>` one section.
-- Play a design: `/?design=<id>`, or pick it in the settings tab (remembered in localStorage).
+- Play a design: `/?design=<id>`, or pick it in the settings tab (remembered in localStorage). Phones always show
+  Classic.
 
 ### Phones and the PWA
 

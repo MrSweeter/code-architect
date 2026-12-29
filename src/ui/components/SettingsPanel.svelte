@@ -75,7 +75,7 @@
                 {/each}
             </select>
         </label>
-        <label class="field">
+        <label class="field field-design">
             <span class="field-label">{fmt.t('settings.design')}</span>
             <select value={design} onchange={(event) => ondesign(event.currentTarget.value as DesignId)}>
                 {#each DESIGN_IDS as id (id)}

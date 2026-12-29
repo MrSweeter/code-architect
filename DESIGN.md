@@ -28,7 +28,7 @@ Load order (`src/ui/styles/index.css`), later wins:
 4. `designs/classic.css`, `designs/dashboard.css`, `designs/desk.css`: one token set per era, plus each design's
    own layout.
 5. `incident.css`: the critical incident, which overrides every era palette.
-6. `mobile.css`: the phone app shell, which overrides every design at 860 px or less.
+6. `mobile.css`: the phone app shell, at 860 px or less, always in Classic.
 
 ## Tokens
 
@@ -213,11 +213,17 @@ At 860 px or less (or a touch screen under 500 px tall), `mobile.css` turns the 
 scrolls: status, the script or the panel, a two-line console ticker, a run bar and a bottom nav (`BottomNav.svelte`).
 `data-view` on `.screen` says which of the script or the panel shows; `data-console` says whether the console is a
 ticker or a sheet over the view (always a sheet during an incident). Its selectors start with `.screen[data-view]` to
-beat the design files, which have no narrow-screen rules of their own. While the script shows, the nav's shop item
-carries the release badge, since the goal card above the tabs is out of sight. Touch screens hide the key caps and the
-key line. The page never scrolls, so anything taller than the screen (the ending) scrolls itself, and the end card
-dialog fills the screen. Fields are 16 px on touch screens: under that, iOS zooms the page in on them. The build is also
-an installable, offline PWA ([docs/development.md](docs/development.md#phones-and-the-pwa)).
+beat the rules of each era, which have no narrow-screen version.
+
+**Phones always show Classic**, whatever design is chosen (`shownDesign` in `src/ui/designs.ts`): what sets Dashboard
+and Desk apart, a wide grid and a desk around the screen, has no room there. The choice is kept for a wider screen, and
+its setting is hidden meanwhile. `PHONE_QUERY` repeats the media query of `mobile.css`, and a test keeps them the same.
+
+While the script shows, the nav's shop item carries the release badge, since the goal card above the tabs is out of
+sight. Touch screens hide the key caps and the key line. The page never scrolls, so anything taller than the screen (the
+ending) scrolls itself, and the end card dialog fills the screen. Fields are 16 px on touch screens: under that, iOS
+zooms the page in on them. The build is also an installable, offline PWA
+([docs/development.md](docs/development.md#phones-and-the-pwa)).
 
 ## Accessibility
 

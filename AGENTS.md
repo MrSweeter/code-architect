@@ -62,7 +62,7 @@ Node 24 (`.nvmrc`). Run from the repo root.
 | Instruction, `requires` or era data | `GAME.md` (Instruction tree, Eras) and the era file in `docs/eras/` say the same as `src/core/data/`. `tests/docs` checks the tables. |
 | Player text | Keys in `en.ts` and `fr.ts`. |
 | State format | New field in the `everyFieldSet` fixture of `tests/core/save.test.ts`. No `SAVE_VERSION` bump or migration before the first release. |
-| UI | `npm run play:smoke` passes. Checked in the three designs (Classic, Dashboard, Desk), the eras it touches, and below 860 px. |
+| UI | `npm run play:smoke` passes. Checked in the three designs (Classic, Dashboard, Desk), the eras it touches, and below 860 px (Classic only). |
 
 The CI runs lint, check, tests and the game build on every PR, plus a simulator report on PRs that touch `src/core/`
 or `src/sim/`.
