@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
+    import { MediaQuery } from 'svelte/reactivity';
     import { BALANCE } from '../core/data/balance';
     import { ERAS, LAST_ERA } from '../core/data/eras';
     import { releaseVersion } from '../core/engine/release';
@@ -20,7 +21,7 @@
     import SettingsPanel from '../ui/components/SettingsPanel.svelte';
     import StatusBar from '../ui/components/StatusBar.svelte';
     import UpgradeRow from '../ui/components/UpgradeRow.svelte';
-    import { DESIGN_IDS, DESIGNS, type DesignId } from '../ui/designs';
+    import { DESIGN_IDS, DESIGNS, type DesignId, PHONE_QUERY, shownDesign } from '../ui/designs';
     import { drawEndCard, type EndCardOptions } from '../ui/end-card/draw';
     import { CODE_LANGUAGES } from '../ui/lib/code/languages';
     import { END_CARD_DESIGNS, END_CARD_FORMATS, endCardContent, isThemed } from '../ui/lib/end-card';
@@ -31,6 +32,10 @@
     import Swatch from './Swatch.svelte';
 
     let { design }: { design: DesignId } = $props();
+
+    /** The full screens turn into phones in a narrow window, like the game. */
+    const phone = new MediaQuery(PHONE_QUERY);
+    const screenDesign = $derived(shownDesign(design, phone.current));
 
     const ENDING: EndingRecord = {
         ngPlus: 0,
@@ -413,7 +418,7 @@
                     <div class="frame-viewport">
                         <div class="frame">
                             {#if screens[era - 1]}
-                                <GameScreen game={screens[era - 1] as (typeof screens)[number]} {design} />
+                                <GameScreen game={screens[era - 1] as (typeof screens)[number]} design={screenDesign} />
                             {/if}
                         </div>
                     </div>
@@ -438,7 +443,10 @@
                     <div class="frame-viewport">
                         <div class="frame">
                             {#if incidentScreens[era - 1]}
-                                <GameScreen game={incidentScreens[era - 1] as (typeof incidentScreens)[number]} {design} />
+                                <GameScreen
+                                    game={incidentScreens[era - 1] as (typeof incidentScreens)[number]}
+                                    design={screenDesign}
+                                />
                             {/if}
                         </div>
                     </div>
