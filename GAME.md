@@ -180,23 +180,23 @@ The simulator's bots play the real engine (`npm run sim`). The targets are for t
 `npm run sim -- all 20 --runs=8 --eras`. `--human` plays the same bot like a first-time player (reading, looking away),
 which is the fairer measure of the early eras.
 
-Today, active bot, `--runs=8` (seeds 42-49), measured on 2026-12-22:
+Today, active bot, `--runs=8` (seeds 42-49), measured on 2026-12-29:
 
 | Era | Target | Bot | `--human` | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | ~2 min (a tutorial, set by the 3 Commit threshold) | 1 min 31 | 2 min 36 | On target |
-| 2 | ~2 min (set by the 10 Commit threshold) | 1 min 43 | 3 min 16 | On target |
+| 1 | ~2 min (a tutorial, set by the 3 Commit threshold) | 1 min 28 | 2 min 37 | On target |
+| 2 | ~2 min (set by the 10 Commit threshold) | 1 min 43 | 3 min 15 | On target |
 | 3 | 20-30 min | 17 min | 21 min | Accepted: short for the bot, on target with `--human` (threshold 80) |
-| 4 | 20-30 min | 25 min | 29 min | On target |
-| 5 | ~1 h | 1 h 21 | 1 h 25 | Accepted over |
-| 6 | 1-1.75 h | 1 h 48 | 1 h 53 | Accepted over |
-| 7 | 1-1.75 h | 1 h 52 | 1 h 51 | Accepted over |
-| 8 | 1-1.75 h | 1 h 14 | 1 h 17 | On target |
-| 9 | 1-1.75 h | 1 h 45 | 1 h 46 | On target, at the edge |
-| 10 | 1-1.75 h | 1 h 07 | 1 h 09 | On target |
-| Ending | 10-12 h in all | 9 h 54 (9 h 35-10 h 23) | 10 h 22 | Accepted: bot just short, on target with `--human` |
+| 4 | 20-30 min | 24 min | 28 min | On target |
+| 5 | ~1 h | 1 h 19 | 1 h 23 | Accepted over |
+| 6 | 1-1.75 h | 1 h 45 | 1 h 51 | Accepted over |
+| 7 | 1-1.75 h | 1 h 50 | 1 h 52 | Accepted over |
+| 8 | 1-1.75 h | 1 h 14 | 1 h 13 | On target |
+| 9 | 1-1.75 h | 1 h 45 | 1 h 39 | On target, at the edge |
+| 10 | 1-1.75 h | 1 h 06 | 1 h 14 | On target |
+| Ending | 10-12 h in all | 9 h 46 (9 h 13-10 h 19) | 10 h 09 | Accepted: bot just short, on target with `--human` |
 
-Other bots: the casual one ends in about 14 h 25, the speedrunner in 8 h 10. The hoarder and the afk bots do not reach
+Other bots: the casual one ends in about 14 h, the speedrunner in 8 h 06. The hoarder and the afk bots do not reach
 the ending in 20 h, as expected. In each late era Commits, not a long run saving for the release, set the pace.
 
 "Accepted" means the miss was reviewed and kept on 2026-12-22: the ending is on target for a human player, so the

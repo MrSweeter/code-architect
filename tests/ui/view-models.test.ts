@@ -95,7 +95,7 @@ describe('upgradeRows', () => {
 
     it('formats costs in the player language', () => {
         const row = upgradeRows(makeState({ upgrades: { var_x: 60 } }), fr, 'c').find((item) => item.id === 'var_x');
-        expect(row?.costLabel.replace(/[\u202f\u00a0]/g, ' ')).toBe('205 551 $');
+        expect(row?.costLabel.replace(/[\u202f\u00a0]/g, ' ')).toBe('174 196 $');
         expect(row?.levelLabel).toBe('niv 60');
     });
 });
