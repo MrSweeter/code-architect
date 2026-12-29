@@ -81,6 +81,7 @@ a balance simulator play the same engine as the browser. The other commands, the
 | [docs/lore.md](docs/lore.md) | The story, ending included. |
 | [docs/code-languages.md](docs/code-languages.md) | The 20 languages the script can be shown in. |
 | [DESIGN.md](DESIGN.md) | The UI and UX: tokens, designs, effects, screen, shop, keyboard, text. |
+| [CHANGELOG.md](CHANGELOG.md) | What each version changes for players. |
 | [docs/development.md](docs/development.md) | Commands, architecture, debug panel, saves, wall of fame, simulator, CI and releases. |
 | [AGENTS.md](AGENTS.md) | The rules every change follows, for coding agents and people. [.claude/](.claude/) holds the shared Claude Code setup. |
 | [docs/design-doc.fr.md](docs/design-doc.fr.md) | The original design doc, in French. Historical: its numbers are old. |
