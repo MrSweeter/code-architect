@@ -87,7 +87,8 @@ const pwa = VitePWA({
         ],
     },
     workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // The text files are the font licences: without them, their address would open the game.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,txt}'],
         // The artboards are a developer tool, not worth a player's storage: their pages, and the chunk and styles of
         // src/artboard/main.ts (the game's entry is named `game`). `build:game` leaves them out anyway.
         // The wall of fame is online only: its page, its images and its own chunk stay out of the player's storage.

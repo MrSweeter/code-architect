@@ -1,0 +1,501 @@
+/*
+ * Era 1 in Classic and Retro Desk: a 1978 text-mode screen. Lines, titles set in their borders, dotted leaders, a text
+ * gauge and inverse video, never a button. Both palettes stay in designs/*.css. Loaded before incident.css and
+ * mobile.css, whose rules win at the same weight.
+ */
+
+@font-face {
+    font-family: "VT323";
+    src: url("../fonts/vt323.woff2") format("woff2");
+    font-display: block;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] {
+    /* What a title hides of its border, and a gauge of its dots. */
+    --frame-bg: var(--bg);
+
+    font-size: 20px;
+    line-height: 1.2;
+    /* The font has one weight: a drawn bold smears its pixels. */
+    font-synthesis: none;
+    /* Checkboxes: dark, ticked in green. */
+    color-scheme: dark;
+    accent-color: var(--accent);
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] :is(.editor-tabs, .meter) {
+    display: none;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] code {
+    font-family: inherit;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"]
+    :is(.status-bar, .editor, .console, .card, .upgrade-button, .skill-button, .key-hint) {
+    border: none;
+    background: transparent;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] :is(.stat-label, .shop-era, .key-hint) {
+    font-size: 0.9em;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] :is(.console, .code, .upgrade-description) {
+    font-size: 1em;
+}
+
+/* No line numbers on a terminal: keep the pseudo-element only for indentation. */
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .code-line::before {
+    content: "";
+    width: 0;
+    margin-right: calc(1ch + var(--indent, 0) * 4ch);
+}
+
+/* Close lines: run() is the last one, and must show without scrolling. */
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .code-line {
+    min-height: 1.2em;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .tok-comment {
+    font-style: normal;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] :is(.btn, .tab) {
+    padding: 0 6px;
+    border: none;
+    background: transparent;
+    color: var(--fg);
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .btn::before {
+    content: ">";
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .incident-fix .key-cap {
+    color: inherit;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .key-cap {
+    padding: 0;
+    border: none;
+    font-size: 1em;
+}
+
+/* Inverse video: what is chosen, what can be bought, and run(). */
+:is([data-design="classic"], [data-design="desk"])[data-era="1"]
+    :is(.tab-active, .buy-amount-active, .code-run-call, .run-bar),
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .upgrade-ready .upgrade-action {
+    background: var(--accent);
+    color: var(--accent-fg);
+    text-shadow: none;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"]
+    :is(.tab-active .key-cap, .upgrade-ready .upgrade-count, .code-run-call .tok) {
+    color: inherit;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] :is(.buy-amount, .buy-amount-option) {
+    border: none;
+}
+
+/* The state of a row is in its colours. Dimming it on top made it unreadable. */
+:is([data-design="classic"], [data-design="desk"])[data-era="1"]
+    :is(.upgrade-button, .skill-button, .shop-group-next .upgrades) {
+    opacity: 1;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .upgrade-description {
+    color: var(--muted);
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"]
+    :is(.upgrade-ready .upgrade-signature, .skill-ready .skill-name) {
+    color: var(--crit);
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"]
+    :is(.upgrade-requires, .upgrade-locked, .upgrade-maxed)
+    :is(.upgrade-signature, .upgrade-description, .upgrade-level, .upgrade-action, .upgrade-status, .key-cap) {
+    color: var(--faint);
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"]
+    :is(.skill-funds, .skill-maxed)
+    :is(.skill-name, .skill-level, .skill-description) {
+    color: var(--faint);
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"]
+    :is(.upgrade-requires .upgrade-status, .skill-funds .skill-cost) {
+    color: var(--muted);
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .upgrade-action {
+    font-size: 1em;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .upgrade-ready .upgrade-action {
+    padding: 0 6px;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .upgrades {
+    gap: 0;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .upgrade-button {
+    gap: 0;
+    padding: 6px 10px;
+}
+
+/* Dotted leaders, as borders: a screen reader would read out dots. */
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] :is(.upgrade-foot, .shop-era) {
+    align-items: baseline;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .upgrade-foot::after {
+    content: "";
+    flex: 1;
+    order: 1;
+    border-bottom: 2px dotted var(--border);
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .upgrade-foot > :last-child {
+    order: 2;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .shop-era {
+    align-items: center;
+    gap: 8px;
+    border: none;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .shop-era::after {
+    content: "";
+    flex: 1;
+    border-bottom: 1px dashed var(--border);
+}
+
+/* run(): the target of the whole era, and the one thing that moves until the first click. */
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .code-run {
+    margin-left: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .code-run-call {
+    display: inline-block;
+    /* The space before the comment is the padding on the right. */
+    padding-left: 1ch;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .code-run .tok-comment {
+    margin-left: 1ch;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .code-run-new .code-run-call {
+    animation: terminal-blink 1.6s step-end infinite;
+}
+
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .run-bar {
+    border: none;
+}
+
+@keyframes terminal-blink {
+    60% {
+        background: transparent;
+        color: var(--accent);
+    }
+}
+
+/* The cursor waits after the newest line, which is on top. */
+:is([data-design="classic"], [data-design="desk"])[data-era="1"] .log-line:first-child::after {
+    content: "";
+    display: inline-block;
+    width: 1ch;
+    height: 0.8em;
+    margin-left: 1ch;
+    vertical-align: -0.05em;
+    background: var(--accent);
+    animation: cursor-blink 1.2s step-end infinite;
+}
+
+@media (hover: hover) {
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"]
+        :is(.btn:hover:not(:disabled), .upgrade-ready .upgrade-button:hover) {
+        background: var(--accent);
+        color: var(--accent-fg);
+        text-shadow: none;
+    }
+
+    /* Inverse video must reach the parts that set their own colour, or they vanish into the background. */
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"]
+        .upgrade-ready
+        .upgrade-button:hover
+        :is(.key-cap, .upgrade-signature, .upgrade-description, .upgrade-level, .upgrade-action, .upgrade-cost) {
+        color: inherit;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .code-run:not(:disabled):hover {
+        background: transparent;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .code-run:not(:disabled):hover .code-run-call {
+        background: var(--crit);
+        color: var(--accent-fg);
+        animation: none;
+    }
+}
+
+/* Phones: thin lines, and the run bar as the one target. */
+@media (max-width: 860px), (max-height: 500px) and (pointer: coarse) {
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] {
+        font-size: 18px;
+    }
+
+    /* The list below needs the room. */
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .status-bar {
+        line-height: 1;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"]
+        :is(.status-bar, .editor, .console, .goal, .bottom-nav-item) {
+        border: 1px solid var(--border);
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] :is(.code-run-call, .code-run-new .code-run-call) {
+        padding: 0;
+        background: transparent;
+        color: var(--fg);
+        animation: none;
+    }
+}
+
+/* The frames, everywhere but on phones: the opposite of `PHONE_QUERY` (designs.ts). */
+@media not ((max-width: 860px) or ((max-height: 500px) and (pointer: coarse))) {
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] {
+        --gap: 18px;
+    }
+
+    /* The glass of the CRT is smaller than a whole window. */
+    [data-design="desk"][data-era="1"] {
+        --gap: 16px;
+
+        font-size: 18px;
+    }
+
+    /* A shorter console than in the other eras, for run() to show under the whole script. */
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .bezel {
+        grid-template-rows: auto minmax(0, 1fr) minmax(150px, calc(var(--viewport-h) * 0.24));
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .bezel {
+        padding: calc(var(--gap) + 4px);
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"]
+        :is(.status-bar, .editor, .console, .goal, .area-panel > .panel-body) {
+        position: relative;
+        border: 4px double var(--border);
+        box-shadow: none;
+    }
+
+    /* Their content scrolls inside them: cutting it here would cut the titles too. */
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] :is(.editor, .console) {
+        overflow: visible;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"]
+        :is(.status-title, .editor-title, .console-title, .goal > .card-title) {
+        display: block;
+        position: absolute;
+        top: -2px;
+        left: 12px;
+        z-index: 1;
+        max-width: calc(100% - 24px);
+        padding: 0 8px;
+        overflow: hidden;
+        transform: translateY(-50%);
+        border: none;
+        background: var(--frame-bg);
+        color: var(--fg);
+        font-family: var(--font-code);
+        font-size: 1em;
+        font-weight: normal;
+        letter-spacing: normal;
+        line-height: 1.2;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] :is(.status-title, .console-title) {
+        text-transform: uppercase;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .status-bar {
+        padding: 12px 16px 8px;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .brand {
+        justify-content: flex-start;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .brand-title {
+        font-size: 1.3em;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .stat {
+        gap: 0;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .stat .stat-value {
+        font-size: 1.25em;
+    }
+
+    /* On the red bar of an incident, the gauge is written in black like the rest. */
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"].incident .status-bar .meter {
+        --frame-bg: transparent;
+
+        color: inherit;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .code {
+        padding: 14px 8px 6px;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] :is(.key-hint, .log) {
+        padding-inline: calc(8px + 1ch);
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .log {
+        margin: 12px 0 4px;
+        padding-block: 0;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] :is(.incident-card, .console-hint) {
+        margin-top: 16px;
+    }
+
+    /* The release: its progress and its action share a line. */
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .goal {
+        flex-flow: row wrap;
+        align-items: baseline;
+        gap: 4px 1ch;
+        padding: 14px 14px 8px;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .goal > :is(.card-text, .incident-held) {
+        flex: 1 0 100%;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .goal > .btn {
+        margin-left: auto;
+        padding-right: 0;
+    }
+
+    /* Keeps the tabs and the buy amount under the scanlines of the screen. */
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .area-panel {
+        isolation: isolate;
+    }
+
+    /* The tabs sit in the top line of the list's frame, over its sticky buy amount. */
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .area-panel > .tabs {
+        position: relative;
+        z-index: 4;
+        gap: 0;
+        align-self: flex-start;
+        margin: 0 12px -0.65em;
+        border: none;
+        background: var(--frame-bg);
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .area-panel > .panel-body {
+        padding: var(--gap) 14px 12px;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .area-panel .buy-amount-bar {
+        margin-top: calc(-1 * var(--gap));
+        padding: var(--gap) 0 6px;
+        background: var(--frame-bg);
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .panel-body .card {
+        border: 1px solid var(--border);
+    }
+
+    /* The gauge: whole characters only, so a level reads as text. */
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .meter {
+        --cells: 10;
+
+        display: block;
+        flex: none;
+        width: calc((var(--cells) + 2) * 1ch);
+        height: 1.3em;
+        border-radius: 0;
+        background: transparent;
+        color: var(--fg);
+        font-family: var(--font-code);
+        white-space: pre;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .meter::before {
+        content: "[..........]";
+    }
+
+    /* One cell per KB, until the RAM is expanded. */
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .stat-ram .meter {
+        --cells: 8;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .stat-ram .meter::before {
+        content: "[........]";
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] :is(.meter-fill, .meter-locked) {
+        position: absolute;
+        top: 0;
+        /* The hundredth makes up for a share like 0.3 falling just under its cell. */
+        width: calc(round(down, var(--share) * var(--cells) + 0.01, 1) * 1ch);
+        height: 100%;
+        overflow: hidden;
+        background: var(--frame-bg);
+        transition: none;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .meter-fill {
+        left: 1ch;
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .meter-locked {
+        right: 1ch;
+        color: var(--danger);
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .meter-fill::before {
+        content: "##########";
+    }
+
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .meter-locked::before {
+        content: "!!!!!!!!!!";
+    }
+}
+
+/* A small laptop: the desk around the CRT leaves too little for run() to show. 16 px is the size the font is drawn for. */
+@media (min-width: 861px) and (max-height: 800px) {
+    [data-design="desk"][data-era="1"] {
+        font-size: 16px;
+    }
+
+    [data-design="desk"][data-era="1"] .bezel {
+        grid-template-rows: auto minmax(0, 1fr) 150px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .code-run-new .code-run-call,
+    :is([data-design="classic"], [data-design="desk"])[data-era="1"] .log-line:first-child::after {
+        animation: none;
+    }
+}

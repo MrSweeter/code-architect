@@ -67,7 +67,7 @@
 }
 
 /* Beats the blinking run() of Era 1: a blocked line must not ask for a click. */
-[data-design][data-era].incident .code-run {
+[data-design][data-era].incident :is(.code-run, .code-run-call) {
     animation: none;
 }
 

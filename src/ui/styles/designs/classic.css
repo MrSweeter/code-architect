@@ -1,21 +1,22 @@
 /* A - Classic IDE (v1): the look described in the design document, era by era. */
 
-/* Era 1: 1970s terminal. Text only: no button chrome, no syntax colours, phosphor glow. */
+/* Era 1: 1970s terminal, green phosphor. Its text-mode frames are in terminal.css. */
 [data-design="classic"][data-era="1"] {
     --bg: #0a140a;
     --surface: #0a140a;
     --surface-2: #0f1f0f;
     --fg: #33ff33;
-    --muted: #1f9e1f;
+    --muted: #2bc42b;
+    --faint: #1f9e1f;
     --accent: #33ff33;
     --accent-fg: #0a140a;
-    --border: #145214;
+    --border: #1c7a1c;
     --success: #33ff33;
     --warn: #c8ff33;
-    --danger: #ff5f33;
+    --danger: #ff7a4d;
     --crit: #b6ffb6;
     --quantum: #b6ffb6;
-    --font-code: "Courier New", "DejaVu Sans Mono", monospace;
+    --font-code: "VT323", "Courier New", "DejaVu Sans Mono", monospace;
     --font-ui: var(--font-code);
     --radius: 0;
     --tok-keyword: var(--fg);
@@ -23,8 +24,7 @@
     --tok-number: var(--fg);
     --tok-comment: var(--muted);
 
-    font-size: 15px;
-    text-shadow: 0 0 4px rgb(51 255 51 / 0.55);
+    text-shadow: 0 0 5px rgb(51 255 51 / 0.4);
 }
 
 [data-design="classic"][data-era="1"].screen::before {
@@ -33,79 +33,8 @@
     inset: 0;
     z-index: 2;
     pointer-events: none;
-    background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.25) 0 1px, transparent 1px 3px);
-    box-shadow: inset 0 0 120px rgb(0 0 0 / 0.85);
-}
-
-[data-design="classic"][data-era="1"] .editor-tabs,
-[data-design="classic"][data-era="1"] .meter {
-    display: none;
-}
-
-/* No line numbers on a terminal: keep the pseudo-element only for indentation. */
-[data-design="classic"][data-era="1"] .code-line::before {
-    content: "";
-    width: 0;
-    margin-right: calc(1ch + var(--indent, 0) * 4ch);
-}
-
-[data-design="classic"][data-era="1"] .status-bar,
-[data-design="classic"][data-era="1"] .editor,
-[data-design="classic"][data-era="1"] .console,
-[data-design="classic"][data-era="1"] .card,
-[data-design="classic"][data-era="1"] .upgrade-button,
-[data-design="classic"][data-era="1"] .skill-button {
-    border: none;
-    background: transparent;
-}
-
-[data-design="classic"][data-era="1"] .btn,
-[data-design="classic"][data-era="1"] .tab {
-    padding: 0 4px;
-    border: none;
-    background: transparent;
-    color: var(--fg);
-}
-
-[data-design="classic"][data-era="1"] .btn::before,
-[data-design="classic"][data-era="1"] .tab::before {
-    content: "> ";
-}
-
-[data-design="classic"][data-era="1"] .tab-active {
-    background: var(--fg);
-    color: var(--bg);
-    text-shadow: none;
-}
-
-@media (hover: hover) {
-    [data-design="classic"][data-era="1"] .btn:hover:not(:disabled),
-    [data-design="classic"][data-era="1"] .upgrade-ready .upgrade-button:hover {
-        background: var(--fg);
-        color: var(--bg);
-        text-shadow: none;
-    }
-
-    /* Inverse video must reach the parts that set their own colour, or they vanish into the background. */
-    [data-design="classic"][data-era="1"]
-        .upgrade-ready
-        .upgrade-button:hover
-        :is(.key-cap, .upgrade-signature, .upgrade-level, .upgrade-action, .upgrade-cost) {
-        color: inherit;
-    }
-}
-
-[data-design="classic"][data-era="1"] .upgrade-ready.upgrade-new .upgrade-button {
-    border: none;
-}
-
-[data-design="classic"][data-era="1"] .upgrade-ready .upgrade-signature::before {
-    content: "$ ";
-}
-
-[data-design="classic"][data-era="1"] .code-run {
-    border: none;
-    animation: blink 1s steps(2) infinite;
+    background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.16) 0 1px, transparent 1px 3px);
+    box-shadow: inset 0 0 90px rgb(0 0 0 / 0.55);
 }
 
 /* Era 4: 2000s dark IDE, the VS Code palette. */

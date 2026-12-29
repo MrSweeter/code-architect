@@ -52,6 +52,7 @@
 </script>
 
 <div class="status-bar">
+    <span class="status-title">{fmt.t('status.title')}</span>
     <div class="brand">
         <span class="brand-title"><span class="brand-name">{fmt.t('app.title')}</span>{@render titleAction?.()}</span>
         <span class="brand-era">{fmt.t('status.era')} {era}<span class="brand-era-name">{` - ${fmt.t(`era.${era}.name`)}`}</span> · <code class="brand-version">{version}</code></span>

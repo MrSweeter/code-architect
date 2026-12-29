@@ -23,8 +23,15 @@ export type Palettes = Record<EraId, Palette>;
 type CardColors = Pick<Palette, 'ring' | 'ringOnLight' | 'hot'> & Partial<Palette>;
 
 const CARD_COLORS: Record<EraId, CardColors> = {
-    // Brighter than the token, which the scanlines would swallow.
-    1: { ring: '#33ff33', ringOnLight: '#0a8f0a', hot: '#c8ff33', glows: true, muted: '#2bd02b' },
+    // Its own font: a canvas would not wait for the bundled one of the screen. A brighter `muted` than the token.
+    1: {
+        ring: '#33ff33',
+        ringOnLight: '#0a8f0a',
+        hot: '#c8ff33',
+        glows: true,
+        muted: '#2bd02b',
+        font: '"Courier New", "DejaVu Sans Mono", monospace',
+    },
     2: { ring: '#8c8cff', ringOnLight: '#5a5ae0', hot: '#ffe27a' },
     3: { ring: '#5c7cff', ringOnLight: '#0000ee', hot: '#8a0000', light: true },
     4: { ring: '#ce9178', ringOnLight: '#a65a2e', hot: '#ce9178' },

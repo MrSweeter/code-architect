@@ -187,6 +187,7 @@
                 highlight={game.highlight}
                 file={shown}
                 held={game.state.critical !== null}
+                fresh={game.state.stats.manualRuns === 0}
                 onfile={(role) => (file = role)}
                 onrun={run}
             />

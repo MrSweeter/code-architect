@@ -16,6 +16,7 @@
         highlight = null,
         file,
         held = false,
+        fresh = false,
         onfile,
         onrun,
     }: {
@@ -26,6 +27,8 @@
         file: FileRole;
         /** A critical anomaly holds run() until its incident fix. */
         held?: boolean;
+        /** Nobody has clicked run() yet: the terminal blinks it. */
+        fresh?: boolean;
         onfile: (role: FileRole) => void;
         onrun: (x: number, y: number, event: MouseEvent) => void;
     } = $props();
@@ -95,6 +98,7 @@
 </script>
 
 <div class="editor" data-file={file}>
+    <span class="editor-title">{def.files[file]}</span>
     <div class="editor-tabs" role="tablist" aria-label={fmt.t('script.files')} bind:this={tabs}>
         {#each FILE_ROLES as role (role)}
             <button
@@ -122,9 +126,13 @@
                 style:--indent={line.indent}
             >
                 {#if line.runnable}
-                    <button type="button" class="code-run" disabled={held} onclick={run}>
-                        {#each line.tokens as token, tokenIndex (tokenIndex)}<span class="tok tok-{token.kind}"
-                                >{token.text}</span
+                    <button type="button" class="code-run" class:code-run-new={fresh} disabled={held} onclick={run}>
+                        <span class="code-run-call"
+                            >{#each line.tokens.filter((token) => token.kind !== 'comment') as token, tokenIndex (tokenIndex)}<span
+                                    class="tok tok-{token.kind}">{token.text}</span
+                                >{/each}</span
+                        >{#each line.tokens.filter((token) => token.kind === 'comment') as token, tokenIndex (tokenIndex)}<span
+                                class="tok tok-comment">{token.text}</span
                             >{/each}
                     </button>
                 {:else}
