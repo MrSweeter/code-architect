@@ -549,7 +549,7 @@
         z-index: 2;
     }
 
-    /* The whole sheet scrolls: the incident card keeps its fix button instead of shrinking over it. */
+    /* The whole sheet scrolls, under an incident card that fits in it. */
     .screen[data-view][data-console="open"] .console {
         overflow-y: auto;
         overscroll-behavior: contain;
@@ -559,8 +559,14 @@
         flex-shrink: 0;
     }
 
+    /* The height of the sheet, less its margins: a longer text scrolls inside, and the fix button stays in sight. */
     .screen[data-view][data-console="open"] .incident-card {
-        max-height: none;
+        max-height: calc(100% - 16px);
+    }
+
+    /* The card has a title of its own, and a phone on its side no room for two. */
+    .screen[data-view].incident .console-title {
+        display: none;
     }
 
     .screen[data-view][data-console="open"] .log {

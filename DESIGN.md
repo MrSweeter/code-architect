@@ -171,9 +171,10 @@ level. Max buys as many levels as the money allows. A batch the player can't pay
   During an incident it says that releases wait for the fix. While the Shop tab is closed, a badge on it flags a
   waiting release (the Singularity only once the player can afford it).
 - **An incident** (a critical anomaly): the incident card tops the console with the downtime, what is blocked and the
-  fix steps (`✓` done, `▶` current, `·` to come), and a fix button that runs one step. The status bar counts the
-  downtime. The shop shows a notice, and every instruction greys out, `run()` included. The browser tab gets a flagged
-  title and the red favicon (`src/ui/lib/tab.ts`).
+  fix steps (`✓` done, `▶` current, `·` to come), and a fix button that runs one step. In a short console only the
+  text of the card scrolls: the button stays in sight (`play:smoke` checks it in every design and era, `play:phone` on
+  a phone held both ways). The status bar counts the downtime. The shop shows a notice, and every instruction greys out,
+  `run()` included. The browser tab gets a flagged title and the red favicon (`src/ui/lib/tab.ts`).
 
 ## Keyboard
 

@@ -102,6 +102,7 @@
 .incident-card {
     display: flex;
     flex-direction: column;
+    flex-shrink: 0;
     gap: 6px;
     max-height: 70%;
     margin: 8px 12px 0;
@@ -109,7 +110,19 @@
     border: 2px solid var(--danger);
     border-radius: var(--radius);
     background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+}
+
+/* In a short console only the text scrolls: the fix button stays in sight, as only the fix brings production back. */
+.incident-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
     overflow-y: auto;
+}
+
+.incident-body > * {
+    flex-shrink: 0;
 }
 
 .incident-head {
