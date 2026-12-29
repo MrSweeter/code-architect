@@ -73,7 +73,7 @@ scripts/         ui-playthrough.ts: the Playwright run behind `play:ui` and `pla
                  check of the animated story screens. ui-phone.ts: the phone layout check. make-icons.ts: the PWA
                  icons, rendered from the favicon.
                  make-screenshots.ts and make-story-images.ts: the images of docs/images/. wall.ts: the players
-                 of the wall of fame, from issue to branch.
+                 of the wall of fame, from issue to branch. release-notes.ts: a version's section of CHANGELOG.md.
 public/          Favicons: the normal one, and the one the tab shows during a critical incident. icons/: the
                  PWA icons (generated, committed).
 docs/            Reference docs: eras, story, code languages, the French design doc, this file. images/: the images
@@ -281,20 +281,22 @@ GitHub Actions, in [.github/workflows/](../.github/workflows/):
 | :--- | :--- | :--- |
 | `ci.yml` | Every push to `master` and every PR | `biome ci`, `npm run check`, `npm test`, `npm run build:game`. |
 | `balance.yml` | PRs that touch `src/core/` or `src/sim/` | `npm run sim -- all 20 --runs=8 --eras` on the PR, posted as one PR comment (tables) to read against [GAME.md](../GAME.md#pacing), updated on each push. It never blocks. On a fork PR it stays in the job summary. |
-| `release.yml` | A `v*` tag | The CI checks, then `build:game` deployed to GitHub Pages, then a GitHub Release with generated notes, the Pages link and a zip of the game. |
+| `release.yml` | A `v*` tag | The CI checks, then `build:game` deployed to GitHub Pages, then a GitHub Release with the version's section of [CHANGELOG.md](../CHANGELOG.md), the Pages link and a zip of the game. |
 | `wall-check.yml` | A wall of fame issue opened, or `verify()` commented by the owner | The entry checked, and the result commented on the issue. It publishes nothing. |
 | `wall.yml` | The label `on-the-wall` added or removed | The player of the issue added to or removed from the `wall` branch, which the page reads: see [Wall of fame](#managing-the-wall-of-fame). |
 
-Ship a version from an up-to-date `master`:
+Write the version's section in [CHANGELOG.md](../CHANGELOG.md) first, for players: `## v0.2.0 - YYYY-MM-DD`, on top.
+`npx tsx scripts/release-notes.ts v0.2.0` prints it as the GitHub Release will show it. Then ship from an up-to-date
+`master`:
 
 ```sh
 npm version minor            # or patch / major: bumps package.json, commits "[REL] v0.2.0", tags v0.2.0
 git push --follow-tags
 ```
 
-The tag must match `package.json`, or the release stops before deploying. A tag with a hyphen (`v0.2.0-beta.1`)
-makes a prerelease, but it still deploys. This version is the site's. It has nothing to do with the game's own
-`vMAJOR.MINOR.PATCH`.
+The tag must match `package.json` and have its section in the changelog, or the release stops before deploying. A tag
+with a hyphen (`v0.2.0-beta.1`) makes a prerelease, but it still deploys. This version is the site's. It has nothing to
+do with the game's own `vMAJOR.MINOR.PATCH`.
 
 One-time setup on GitHub:
 
