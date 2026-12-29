@@ -5,7 +5,7 @@
  * The games are the simulator's: a seeded bot and a stopped clock, so the same code gives the same images. The player on
  * the wall exists only here: the page's requests for the real ones are answered by this script.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { type Browser, type BrowserContextOptions, chromium, type Page } from 'playwright';
@@ -15,13 +15,15 @@ import { arriveBeforeEnding, arriveInEra } from '../src/ui/debug/cheats';
 import { END_CARD_DESIGNS, END_CARD_FORMATS, type EndCardFormat } from '../src/ui/lib/end-card';
 import { WALL_DATA, WALL_FORM_FIELDS, type WallEntry } from '../src/ui/lib/wall';
 import { STORAGE_KEYS } from '../src/ui/storage';
+import { dataUrl, fromDataUrl, writeWebp } from './webp';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const OUT = resolve(ROOT, 'docs/images');
+/** Made by make-story-images.ts. */
+const OTHERS = ['passage'];
 const NAME = 'MrSweeter';
 const DATE = Date.UTC(2026, 11, 27, 12);
 const SEED = 1;
-const WEBP_QUALITY = 0.9;
 /** Less high than the others: nobody has played yet, so the console is empty. */
 const GAME = { viewport: { width: 1280, height: 720 } };
 /** The era that presents the game. The nine others share a sheet. */
@@ -99,26 +101,15 @@ async function main(): Promise<void> {
             throw new Error('The preview server has no address.');
         }
 
-        rmSync(OUT, { recursive: true, force: true });
-        mkdirSync(join(OUT, 'cards'), { recursive: true });
+        mkdirSync(OUT, { recursive: true });
+        for (const name of readdirSync(OUT).filter((name) => !OTHERS.includes(name))) {
+            rmSync(join(OUT, name), { recursive: true });
+        }
+        mkdirSync(join(OUT, 'cards'));
         const studio = await browser.newPage();
 
-        /** Chrome writes the WebP. Transparent corners stay transparent. */
         const save = async (name: string, png: Buffer) => {
-            const webp = await studio.evaluate(
-                async ({ source, quality }) => {
-                    const image = new Image();
-                    image.src = source;
-                    await image.decode();
-                    const canvas = document.createElement('canvas');
-                    canvas.width = image.naturalWidth;
-                    canvas.height = image.naturalHeight;
-                    canvas.getContext('2d')?.drawImage(image, 0, 0);
-                    return canvas.toDataURL('image/webp', quality);
-                },
-                { source: dataUrl(png), quality: WEBP_QUALITY },
-            );
-            writeFileSync(join(OUT, `${name}.webp`), fromDataUrl(webp));
+            await writeWebp(studio, join(OUT, `${name}.webp`), png);
             console.log(`docs/images/${name}.webp`);
         };
         const shoot = async (name: string, page: Page) => {
@@ -200,14 +191,6 @@ async function main(): Promise<void> {
     if (errors.length > 0) {
         throw new Error(`The pages reported errors:\n${errors.join('\n')}`);
     }
-}
-
-function dataUrl(png: Buffer): string {
-    return `data:image/png;base64,${png.toString('base64')}`;
-}
-
-function fromDataUrl(url: string): Buffer {
-    return Buffer.from(url.split(',')[1] ?? '', 'base64');
 }
 
 main().catch((error) => {
