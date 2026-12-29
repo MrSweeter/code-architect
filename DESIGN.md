@@ -251,7 +251,9 @@ build is also an installable, offline PWA ([docs/development.md](docs/developmen
    `[data-design][data-era]` selector.
 2. Check the change on the artboards: `/artboards/<id>.html` for each design, `?era=N` to keep one era and
    `?only=<section-id>` to keep one section. They show every component state in every era.
-3. Check at 860 px or less (the phone shell, in portrait and landscape) and with reduced motion.
+3. Check at 860 px or less (the phone shell, in portrait and landscape) and with reduced motion. `npm run play:phone`
+   checks the room of the list and cut texts in every era and language, then a release, an anomaly, an incident and the
+   phone on its side.
 4. Keep the `data-upgrade`, `data-skill` and `data-rewrite` attributes (the UI playthrough clicks by them).
 5. Run `npm run play:smoke`. A PR needs screenshots of each design touched.
 

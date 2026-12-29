@@ -26,6 +26,7 @@ Node 24 (`.nvmrc`). Run from the repo root.
 | `npm run check` | `svelte-check` + `tsc`. Always. |
 | `npm run lint` / `npm run format` | Biome. Always (`format` fixes). |
 | `npm run play:smoke` | Plays Eras 1-3 in the system Chrome, ~6 s. Any UI change. |
+| `npm run play:phone` | Checks the phone layout in every era and language. Any change that shows at 860 px or less. |
 | `npm run sim -- all 20 --runs=8 --eras` | Ten bots × 8 seeds on the real engine, ~90 s. Any rule or number change. |
 | `npm run dev` | Game at `http://localhost:5173/`, artboards at `/artboards/`, with the debug panel. |
 
@@ -62,7 +63,7 @@ Node 24 (`.nvmrc`). Run from the repo root.
 | Instruction, `requires` or era data | `GAME.md` (Instruction tree, Eras) and the era file in `docs/eras/` say the same as `src/core/data/`. `tests/docs` checks the tables. |
 | Player text | Keys in `en.ts` and `fr.ts`. |
 | State format | New field in the `everyFieldSet` fixture of `tests/core/save.test.ts`. No `SAVE_VERSION` bump or migration before the first release. |
-| UI | `npm run play:smoke` passes. Checked in the three designs (Classic, Dashboard, Desk), the eras it touches, and below 860 px (Classic only). |
+| UI | `npm run play:smoke` passes, and `npm run play:phone` if it shows on a phone. Checked in the three designs (Classic, Dashboard, Desk), the eras it touches, and below 860 px (Classic only). |
 
 The CI runs lint, check, tests and the game build on every PR, plus a simulator report on PRs that touch `src/core/`
 or `src/sim/`.

@@ -39,7 +39,8 @@ in every design that needs a different one.
    its id). Look at every era the change can reach, not only the current one.
 2. Play it: `/?design=<id>`. The debug panel (bug icon, key `D`) jumps to any era with **go_to(era)**, and can trigger
    anomalies and the era's critical.
-3. Narrow the window below 860 px, and turn on reduced motion in the browser or OS.
+3. Narrow the window below 860 px, and turn on reduced motion in the browser or OS. For a change that shows there, run
+   `npm run play:phone` (~1 min). It must end on `PASS`.
 4. Run `npm run play:smoke` (Eras 1-3, ~6 s). It must end on `PASS`. For a change in later eras, run `npm run play:ui`
    (~3 min) and look at the screenshots in `/tmp/ui-play`.
 5. Run `npm run check` (it type-checks the `.svelte` files) and `npm test`.
