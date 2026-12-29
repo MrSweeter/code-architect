@@ -1,4 +1,4 @@
-import { hasOwnScreen, LORE } from '../data/lore';
+import { eraBranch, hasOwnScreen, LORE } from '../data/lore';
 import { type GameState, type HintId, LORE_IDS, type LoreId } from '../types';
 import type { EngineContext } from './context';
 
@@ -45,6 +45,19 @@ export function markLoreRead(state: GameState): void {
     if (state.loreUnread.length > 0) {
         state.loreUnread = [];
     }
+}
+
+/**
+ * The branch of the current era is still to offer: on every run, and after a reload, until the player is done with its
+ * line. Its commit joins the git log only once.
+ */
+export function branchDue(state: GameState): boolean {
+    return state.branchClosed !== state.era && state.singularityAt === null && LORE[eraBranch(state.era)].when(state);
+}
+
+/** The player is done with the branch line of the current era. */
+export function closeBranch(state: GameState): void {
+    state.branchClosed = state.era;
 }
 
 /** A stall hint was shown, dismissed or made pointless: it never comes back. */

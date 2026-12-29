@@ -408,6 +408,8 @@ export interface GameState {
     lore: LoreId[];
     /** The commits among them that the player has not had on screen yet: a dot on the Git tab until then. */
     loreUnread: LoreId[];
+    /** Last era of this run whose branch line the player is done with (0: none yet): it is not offered again. */
+    branchClosed: EraId | 0;
     /** Stall hints already shown once: they never come back. Kept forever. */
     hintsShown: HintId[];
 }

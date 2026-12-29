@@ -1,9 +1,9 @@
 import { BALANCE } from '../core/data/balance';
-import { hasOwnScreen, LORE } from '../core/data/lore';
+import { eraBranch, hasOwnScreen, LORE } from '../core/data/lore';
 import { patchAnomaly } from '../core/engine/anomalies';
 import type { EngineContext } from '../core/engine/context';
 import { incidentFixStep, spawnCritical } from '../core/engine/criticals';
-import { markHintShown, markLoreRead } from '../core/engine/lore';
+import { branchDue, closeBranch, markHintShown, markLoreRead } from '../core/engine/lore';
 import { applyOfflineProgress, recordSessionAverage } from '../core/engine/offline';
 import { refactor } from '../core/engine/prestige';
 import { buySkill, buyUpgrade, upgradeCount } from '../core/engine/purchase';
@@ -159,7 +159,7 @@ export class GameController {
     checkout: CodeLanguageId | 'main' | null = $derived.by(() => {
         const era = currentEra(this.state);
         const id = this.pins[0];
-        if (!id || LORE[id].branch !== era) {
+        if (id !== eraBranch(era) || this.state.singularityAt !== null) {
             return null;
         }
         if (this.onBranch) {
@@ -193,6 +193,8 @@ export class GameController {
     #forcedHint: HintId | null = null;
     /** Seconds the first pin has been in sight. */
     #pinSeen = 0;
+    /** The branch pinned again without a new commit: another run, or a reload. */
+    #offeredAgain: LoreId | null = null;
 
     constructor(options: GameControllerOptions) {
         this.#storage = options.storage;
@@ -274,6 +276,7 @@ export class GameController {
             tick(this.state, elapsed, this.#ctx);
         }
         this.#updateHint();
+        this.#offerBranch();
         this.#updatePin(Math.min(seconds, PIN_FRAME_MAX));
     }
 
@@ -318,11 +321,24 @@ export class GameController {
         }
     }
 
+    /** Pins the era's branch line when no new commit did: another run, or a reload that lost it. */
+    #offerBranch(): void {
+        const id = eraBranch(this.state.era);
+        const useful = this.onBranch || this.language !== branchLanguage(this.state.era);
+        if (useful && !this.pins.includes(id) && branchDue(this.state)) {
+            this.#offeredAgain = id;
+            this.#pin(id);
+        }
+    }
+
     #pin(id: LoreId): void {
         if (this.pins.length >= PIN_LIMIT) {
-            const [shown, skipped, ...next] = this.pins as [LoreId, LoreId, ...LoreId[]];
-            this.#logLore(skipped);
-            this.pins = [shown, ...next];
+            // The oldest that waits, but not the branch: the log has no button to offer it.
+            const skipped = this.pins.slice(1).find((waiting) => waiting !== eraBranch(this.state.era));
+            if (skipped) {
+                this.#logLore(skipped);
+                this.pins = this.pins.filter((waiting) => waiting !== skipped);
+            }
         }
         this.pins = [...this.pins, id];
     }
@@ -336,21 +352,26 @@ export class GameController {
         const switched = this.checkout === 'main';
         this.pins = this.pins.slice(1);
         this.#pinSeen = 0;
-        this.#logLore(id);
+        if (id !== this.#offeredAgain || this.state.loreUnread.includes(id)) {
+            // A branch offered again is a new commit only if a reload came before it was read.
+            this.#logLore(id);
+        }
+        if (id === eraBranch(this.state.era)) {
+            closeBranch(this.state);
+        }
         if (switched) {
             this.pushLog(checkoutLog(this.language));
         }
     }
 
-    /** The button of the pinned commit: to prev's branch, then back to what the settings say. */
+    /**
+     * The button of the pinned commit: to prev's branch, then back to what the settings say. The line stays, to compare
+     * the two, so that a double click loses nothing.
+     */
     switchBranch(): void {
         const target = this.checkout;
-        if (target === 'main') {
-            this.#setCheckedOut(null);
-            this.unpin();
-            this.pushLog(checkoutLog(null));
-        } else if (target) {
-            this.#setCheckedOut(target);
+        if (target) {
+            this.#setCheckedOut(target === 'main' ? null : target);
             this.#pinSeen = 0;
         }
     }
@@ -411,6 +432,7 @@ export class GameController {
     /** Another game is loaded: its story starts with the opening, or with the last thing the script said. */
     #resetStory(): void {
         this.pins = [];
+        this.#offeredAgain = null;
         this.#pinSeen = 0;
         this.celebration = null;
         this.endStory();
@@ -694,8 +716,8 @@ export class GameController {
         const saved = this.#loadSave();
         this.#resetStory();
         if (this.onBranch) {
-            // The line that offers the way back is gone: say why the code is not in the era's language.
-            this.pushLog(checkoutLog(this.language));
+            // Also after "Got it": it says why the code is not in the era's language, and offers the way back.
+            this.#pin(eraBranch(this.state.era));
         }
         if (saved) {
             applyOfflineProgress(this.state, this.#now(), this.#ctx);

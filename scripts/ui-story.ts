@@ -20,10 +20,15 @@ export async function storyFaults(browser: Browser, url: string, watch: (page: P
         watch(page);
         await page.clock.install({ time: DATE });
         if (state) {
-            await page.addInitScript(([key, save]) => localStorage.setItem(key, save), [
-                STORAGE_KEYS.save,
-                JSON.stringify(state),
-            ] as const);
+            // Once: a reload then finds what the game saved itself.
+            await page.addInitScript(
+                ([key, save]) => {
+                    if (localStorage.getItem(key) === null) {
+                        localStorage.setItem(key, save);
+                    }
+                },
+                [STORAGE_KEYS.save, JSON.stringify(state)] as const,
+            );
         }
         await page.goto(url);
         await page.waitForSelector('button.code-run');
@@ -98,7 +103,8 @@ export async function storyFaults(browser: Browser, url: string, watch: (page: P
             const reloaded = await perl();
             await page.clock.runFor(1000);
             await button.click();
-            return switched && kept && reloaded && !(await perl()) && gone(page, '.console-pin');
+            // The line stays after the way back: a click too many does not lose the branch.
+            return switched && kept && reloaded && !(await perl()) && button.isVisible();
         }),
         check('Escape during the entrance brings the old era back', ship(shippable), async (page) => {
             const before = await page.locator('.story-ghost').count();

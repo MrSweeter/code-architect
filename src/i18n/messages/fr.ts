@@ -490,7 +490,6 @@ export const fr: Messages = {
         drawing: { label: "Écrans de l'histoire", passage: 'Le passage', line: 'Une seule ligne' },
         openLog: 'Ouvrir le git log',
         onBranch: "Sur la branche '{branch}'. Retour sur main à la prochaine release.",
-        onMain: "Sur la branche 'main'.",
         unread: 'Nouveau commit',
     },
     /** Stall hints: one at a time, pinned on top of the console, never shown twice. */

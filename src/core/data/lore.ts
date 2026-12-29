@@ -152,6 +152,11 @@ export function hasOwnScreen(id: LoreId): boolean {
     return id === 'p1_init' || id === 's_hello' || id === 'p_reveal' || LORE[id].opens !== undefined;
 }
 
+/** The commit of the branch prev left in `era`. */
+export function eraBranch(era: EraId): LoreId {
+    return LORE_IDS.find((id) => LORE[id].branch === era) as LoreId;
+}
+
 /** The script line and the commit quoted on the screen of the release that opens `era`. */
 export function eraOpening(era: EraId): { script: LoreId | null; commit: LoreId | null } {
     const ids = LORE_IDS.filter((id) => LORE[id].opens === era);

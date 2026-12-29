@@ -4,7 +4,7 @@ import { ERAS } from '../../src/core/data/eras';
 import { LORE } from '../../src/core/data/lore';
 import { unlockBeat } from '../../src/core/engine/lore';
 import { exportSave, serializeState } from '../../src/core/save/save';
-import { type EraId, LORE_IDS, type LoreId } from '../../src/core/types';
+import { type EraId, type GameState, LORE_IDS, type LoreId } from '../../src/core/types';
 import { GameController } from '../../src/ui/game.svelte';
 import { currencyChoices } from '../../src/ui/lib/currency';
 import { pinSeconds } from '../../src/ui/lib/story';
@@ -366,16 +366,16 @@ describe('GameController', () => {
     });
 
     describe("prev's branches", () => {
-        /** Era 3, played from a save so that a second controller can reload it, with prev's Perl commit pinned. */
-        const offered = () => {
+        /** Era 3, played from a save so that a second controller can reload it, where prev's Perl commit is already in the git log. */
+        const offered = (patch: Partial<GameState> = {}) => {
             const state = makeState({
-                patch: { era: 3, money: ERAS[4].releaseCost, lifetimeCommits: 1e6 },
+                patch: { era: 3, money: ERAS[4].releaseCost, lifetimeCommits: 1e6, ...patch },
                 upgrades: { html_page: 1, marquee: 1, hit_counter: 1 },
             });
             state.lore = LORE_IDS.filter((id) => LORE[id].when(state));
             const storage = memoryStore({ [STORAGE_KEYS.save]: serializeState(state) });
             const game = new GameController(options(storage));
-            game.forcePin('p3_perl');
+            game.advance(0);
             return { game, storage };
         };
         const said = (game: GameController) => game.log.at(-1)?.render(game.fmt, game.language);
@@ -386,9 +386,8 @@ describe('GameController', () => {
             game.switchBranch();
             expect([game.language, game.checkout]).toEqual(['perl', 'main']);
             game.switchBranch();
-            expect([game.language, game.checkout]).toEqual(['javascript', null]);
-            expect(game.pins).toEqual([]);
-            expect(said(game)).toBe("Switched to branch 'main'.");
+            // The line stays: a double click, or a change of mind, loses nothing.
+            expect([game.language, game.checkout]).toEqual(['javascript', 'perl']);
         });
 
         it('gives the time to choose, then as much to come back', () => {
@@ -409,13 +408,56 @@ describe('GameController', () => {
             expect(said(game)).toBe("Switched to branch 'perl'. Back on main at the next release.");
         });
 
-        it('stays on the branch after a reload, and says so', () => {
+        it('keeps the button through a reload, until the line is closed', () => {
             const { game, storage } = offered();
-            game.switchBranch();
+            const reload = () => {
+                const reloaded = new GameController(options(storage));
+                reloaded.advance(0);
+                return reloaded;
+            };
             game.save();
-            const reloaded = new GameController(options(storage));
-            expect(reloaded.language).toBe('perl');
-            expect(said(reloaded)).toContain("'perl'");
+            expect(reload().checkout).toBe('perl');
+            game.switchBranch();
+            // On the branch, the way back returns even after "Got it".
+            game.unpin();
+            game.save();
+            const away = reload();
+            expect([away.language, away.checkout]).toEqual(['perl', 'main']);
+            away.switchBranch();
+            away.unpin();
+            away.save();
+            expect([reload().language, reload().checkout]).toEqual(['javascript', null]);
+        });
+
+        it('offers the branch again in New Game+, without a second new commit', () => {
+            const { game } = offered({ ngPlus: 1 });
+            expect(game.checkout).toBe('perl');
+            const lines = game.log.length;
+            game.unpin();
+            expect(game.log).toHaveLength(lines);
+            game.advance(1);
+            expect(game.pins).toEqual([]);
+        });
+
+        it('logs a new branch commit, even one the git log showed first', () => {
+            const state = makeState({
+                patch: { era: 3, lore: LORE_IDS.filter((id) => id !== 'p3_perl') },
+                upgrades: { html_page: 1, marquee: 1, hit_counter: 1 },
+            });
+            const game = new GameController({ ...options(), state });
+            game.advance(1);
+            expect([game.pins, game.state.loreUnread]).toEqual([['p3_perl'], ['p3_perl']]);
+            const lines = game.log.length;
+            game.readGitLog();
+            game.unpin();
+            expect(game.log).toHaveLength(lines + 1);
+        });
+
+        it('keeps the branch when too many lines wait', () => {
+            const { game } = offered();
+            game.pins = ['s1_ok', 'p3_perl', 's1_again', 'p1_faster', 's1_commit'];
+            game.cheat((_state, ctx) => ctx.emit({ type: 'lore', id: 'p1_ready' }));
+            expect(game.pins).toEqual(['s1_ok', 'p3_perl', 'p1_faster', 's1_commit', 'p1_ready']);
         });
 
         it('is back on main at the next release, for good', () => {
