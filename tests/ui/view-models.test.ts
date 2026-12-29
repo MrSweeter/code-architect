@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../../src/core/data/balance';
 import { ERAS } from '../../src/core/data/eras';
+import { UPGRADES } from '../../src/core/data/upgrades';
 import { moneyForCommits, upgradeBatchCost } from '../../src/core/formulas';
 import { CODE_LANGUAGES } from '../../src/ui/lib/code/languages';
 import { tokenize } from '../../src/ui/lib/code/tokenize';
 import { createFormatter } from '../../src/ui/lib/formatter';
 import { goalCard, goalNeedsAttention } from '../../src/ui/lib/goal';
 import { logForEvent } from '../../src/ui/lib/log';
+import { skillRefusal, upgradeRefusal } from '../../src/ui/lib/refusal';
 import { buildScript } from '../../src/ui/lib/script';
 import { shopGroups, shortcutRows, skillRows, upgradeRows } from '../../src/ui/lib/shop';
 import { compactStats, visitorEffect, visitorTip } from '../../src/ui/lib/status';
@@ -375,5 +377,21 @@ describe('touch wording', () => {
         expect(createFormatter('en').t('console.patch')).toBe('Click to patch');
         // Text with no mouse or key in it is the same.
         expect(createFormatter('en', true).t('tab.git')).toBe(en.t('tab.git'));
+    });
+});
+
+describe('refusals', () => {
+    it('points at what a refused purchase lacks, and at nothing when it is maxed', () => {
+        expect(upgradeRefusal('var_x', 'funds')?.target).toEqual({ type: 'stat', stat: 'money' });
+        expect(upgradeRefusal('pull_request', 'funds')?.target).toEqual({
+            type: 'stat',
+            stat: UPGRADES.pull_request.currency,
+        });
+        expect(upgradeRefusal('try_catch', 'ram')?.target).toEqual({ type: 'stat', stat: 'ram' });
+        expect(upgradeRefusal('sleep_time', 'requires')?.target).toEqual({ type: 'upgrade', id: 'while_loop' });
+        expect(upgradeRefusal('quantum_sup', 'locked')?.target).toEqual({ type: 'goal' });
+        expect(upgradeRefusal('while_loop', 'maxed')).toBeNull();
+        expect(skillRefusal('jit_compiler', 'funds')?.target).toEqual({ type: 'stat', stat: 'commits' });
+        expect(skillRefusal('jit_compiler', 'maxed')).toBeNull();
     });
 });

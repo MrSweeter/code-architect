@@ -7,18 +7,24 @@
         row,
         fmt,
         highlight = false,
+        refused = false,
+        wanted = false,
         shortcut = null,
         onbuy,
     }: {
         row: UpgradeRow;
         fmt: Formatter;
         highlight?: boolean;
+        /** The player just tried to buy it and could not: its reason blinks. */
+        refused?: boolean;
+        /** An instruction just refused needs this one first: its signature blinks. */
+        wanted?: boolean;
         /** Key that buys this row, shown where the design wants keyboard hints. */
         shortcut?: string | null;
         onbuy: (id: UpgradeId) => void;
     } = $props();
 
-    const disabled = $derived(row.status !== 'ready');
+    const maxed = $derived(row.status === 'maxed');
 
     /** Set for one animation when the row's parent gets installed: the instruction reveals itself. */
     let revealed = $state(false);
@@ -31,8 +37,9 @@
     });
 </script>
 
+<!-- A blocked row still takes the click, to answer with what it lacks: only a maxed one is really disabled. -->
 <li data-upgrade={row.id} class="upgrade upgrade-{row.status}" class:upgrade-new={row.action === 'install'} class:upgrade-pulse={highlight}
-    class:upgrade-notfound={row.notFound} class:upgrade-reveal={revealed}
+    class:upgrade-notfound={row.notFound} class:upgrade-reveal={revealed} class:upgrade-refused={refused} class:upgrade-wanted={wanted}
     onanimationend={(event) => {
         if (event.animationName === 'reveal') {
             revealed = false;
@@ -42,7 +49,8 @@
     <button
         type="button"
         class="upgrade-button"
-        {disabled}
+        disabled={maxed}
+        aria-disabled={!maxed && row.status !== 'ready' ? true : undefined}
         aria-keyshortcuts={shortcut ?? undefined}
         onclick={() => onbuy(row.id)}
     >

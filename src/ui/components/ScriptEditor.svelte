@@ -7,6 +7,7 @@
     import type { Formatter } from '../lib/formatter';
     import { runPointOf } from '../lib/run-point';
     import type { ScriptLine } from '../lib/script';
+    import { revealInPane } from '../lib/scroll';
 
     let {
         lines,
@@ -57,19 +58,7 @@
             if (!first || !last) {
                 return;
             }
-            // Measured by hand: scrollIntoView would also scroll the page when the editor is half off-screen.
-            const top = first.getBoundingClientRect().top;
-            const bottom = last.getBoundingClientRect().bottom;
-            const paneBox = pane.getBoundingClientRect();
-            // A block taller than the pane keeps its first line in sight.
-            const offset =
-                top < paneBox.top
-                    ? top - paneBox.top
-                    : Math.min(top - paneBox.top, Math.max(0, bottom - paneBox.bottom));
-            if (offset !== 0) {
-                const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                pane.scrollBy({ top: offset, behavior: reduced ? 'auto' : 'smooth' });
-            }
+            revealInPane(pane, first, last);
         });
     });
 

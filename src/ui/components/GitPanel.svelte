@@ -3,6 +3,7 @@
     import { commitBonus, hasEnded } from '../../core/formulas';
     import type { GameState, SkillId } from '../../core/types';
     import type { Formatter } from '../lib/formatter';
+    import type { Refusal } from '../lib/refusal';
     import { skillRows } from '../lib/shop';
     import GitLogCard from './GitLogCard.svelte';
     import GrandRefactorCard from './GrandRefactorCard.svelte';
@@ -13,6 +14,7 @@
     let {
         state,
         fmt,
+        refused = null,
         onrefactor,
         onbuyskill,
         ongrand = () => {},
@@ -20,6 +22,7 @@
     }: {
         state: GameState;
         fmt: Formatter;
+        refused?: Refusal | null;
         onrefactor: () => void;
         onbuyskill: (id: SkillId) => void;
         ongrand?: () => void;
@@ -49,7 +52,7 @@
         </p>
         <ul class="skill-list">
             {#each rows as row (row.id)}
-                <SkillCard {row} {fmt} onbuy={onbuyskill} />
+                <SkillCard {row} {fmt} refused={refused?.source === row.id} onbuy={onbuyskill} />
             {/each}
         </ul>
     </section>

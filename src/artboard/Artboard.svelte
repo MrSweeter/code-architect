@@ -19,6 +19,7 @@
     import RefactorCard from '../ui/components/RefactorCard.svelte';
     import ScriptEditor from '../ui/components/ScriptEditor.svelte';
     import SettingsPanel from '../ui/components/SettingsPanel.svelte';
+    import SkillCard from '../ui/components/SkillCard.svelte';
     import StatusBar from '../ui/components/StatusBar.svelte';
     import UpgradeRow from '../ui/components/UpgradeRow.svelte';
     import { DESIGN_IDS, DESIGNS, type DesignId, PHONE_QUERY, shownDesign } from '../ui/designs';
@@ -27,7 +28,9 @@
     import { END_CARD_DESIGNS, END_CARD_FORMATS, endCardContent, isThemed } from '../ui/lib/end-card';
     import { type Celebration, goalCard } from '../ui/lib/goal';
     import { hintText } from '../ui/lib/hints';
+    import { upgradeRefusal } from '../ui/lib/refusal';
     import { buildScript } from '../ui/lib/script';
+    import { skillRows } from '../ui/lib/shop';
     import { fixtureController, rowStateShowcase } from './fixtures';
     import Swatch from './Swatch.svelte';
 
@@ -313,7 +316,33 @@
                 <UpgradeRow {row} fmt={gameFor(era).fmt} onbuy={noop} />
             {/each}
         </ul>
-        <p class="artboard-note">install (ready), upgrade (ready), too expensive, no RAM, maxed, next era</p>
+        <p class="artboard-note">install (ready), upgrade (ready), too expensive, no RAM, parent missing, maxed, next era (none in Era 10)</p>
+    {/snippet}
+
+    {#snippet refusals(era: EraId)}
+        {@const { state, fmt, language } = gameFor(era)}
+        {@const rows = rowStateShowcase(state, fmt, language)}
+        {@const goal = goalCard(state, fmt, language)}
+        {@const skill = skillRows(state, fmt)[0]}
+        <div class="refused-loop">
+            <StatusBar {state} {fmt} refused={upgradeRefusal('try_catch', 'ram')} />
+            {#if goal}
+                <GoalCard {goal} {fmt} refused onship={noop} />
+            {/if}
+            <ul class="upgrades">
+                {#each rows.filter((row) => ['funds', 'ram', 'requires', 'locked'].includes(row.status)) as row (row.status + row.id)}
+                    <UpgradeRow {row} {fmt} refused onbuy={noop} />
+                {/each}
+                {#each rows.slice(0, 1) as row (row.id)}
+                    <UpgradeRow {row} {fmt} wanted onbuy={noop} />
+                {/each}
+            </ul>
+            {#if skill}
+                <ul class="skill-list">
+                    <SkillCard row={{ ...skill, status: 'funds' }} {fmt} refused onbuy={noop} />
+                </ul>
+            {/if}
+        </div>
     {/snippet}
 
     {#snippet consoleView(era: EraId)}
@@ -395,6 +424,7 @@
     {@render eraColumns('Status bar', 'Money, income, speed, RAM, Commits; Visitors appear in era 3, stars in era 5, Qubits in era 8.', status)}
     {@render eraColumns('Script editor', 'The generated script; the run() line is clickable, the let x line shows the purchase pulse.', editor)}
     {@render eraColumns('Instruction states', 'Every state a shop row can take.', shopStates)}
+    {@render eraColumns('Refused purchases', 'What blinks when the player cannot buy: the reason on the row or the skill, and what lacks (a figure of the status bar, the release to ship, the instruction to install first). Slower than in the game, and in a loop. Click blocked rows in the full screens to play it.', refusals)}
     {@render eraColumns('Console and anomalies', 'The pinned stall hint, active anomalies (click to patch), then one line of each log tone, the script talking to itself included.', consoleView)}
     {@render eraColumns('Refactoring', 'Not available yet (fresh run), then the confirmation step.', refactorStates)}
     {@render eraColumns('Releases and Singularity', 'The goal card of each era (saving, then ready): release vN.0 opens the next era, the Singularity ends the game. Below, the screen that opened the era, quoting the script and prev, and, in the last era, the ending.', goals)}

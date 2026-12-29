@@ -34,6 +34,7 @@ import type { Celebration } from './lib/goal';
 import { activeHint, type StuckSince, updateStuck } from './lib/hints';
 import { storedLocale } from './lib/locale';
 import { type LogDraft, type LogEntry, languagesUnlockedLog, logForEvent, scriptRefusedLog } from './lib/log';
+import { type Refusal, skillRefusal, upgradeRefusal } from './lib/refusal';
 import { type SaveDownload, saveDownload } from './lib/save-file';
 import { type EraFolds, type ShopGroup, shopGroups, shortcutRows } from './lib/shop';
 import type { ShortcutAction, ShortcutTab } from './lib/shortcuts';
@@ -70,6 +71,8 @@ const AUTOSAVE_MS = 10_000;
 const FLOATER_MS = 900;
 const SHAKE_MS = 250;
 const HIGHLIGHT_MS = 700;
+/** Longer than the two blinks of `effects.css`, for the still mark of reduced motion. */
+const REFUSED_MS = 1000;
 /** At high speed criticals happen every frame; the console shows at most one per second. */
 const CRIT_LOG_EVERY_MS = 1000;
 /** Floater of a clicked lucky cycle or quantum hit: at most one of each every 2 s, or fast clicking fills the screen. */
@@ -85,6 +88,8 @@ export class GameController {
     /** Only a clicked quantum hit flashes and shakes the screen; a lucky cycle just shows its floater. */
     flash: 'quantum' | null = $state(null);
     highlight: UpgradeId | null = $state(null);
+    /** The purchase just refused, while the screen points at what it lacks. */
+    refused: Refusal | null = $state.raw(null);
     /** Eras the player opened or closed in the shop; the others follow their completion. */
     eraFolds: EraFolds = $state({});
     soundOn = $state(false);
@@ -124,6 +129,7 @@ export class GameController {
     #tabBeforeDebug: PanelTab = 'shop';
     #lastCritLog = 0;
     #scriptRefused = false;
+    #refusedTimer: ReturnType<typeof setTimeout> | undefined;
     #lastCelebrated: Record<'crit' | 'quantum', number> = {
         crit: Number.NEGATIVE_INFINITY,
         quantum: Number.NEGATIVE_INFINITY,
@@ -256,13 +262,23 @@ export class GameController {
     }
 
     buy(id: UpgradeId): void {
-        if (buyUpgrade(this.state, id, this.#ctx, false, upgradeCount(this.state, id, this.buyAmount)).ok) {
+        const count = upgradeCount(this.state, id, this.buyAmount);
+        const result = buyUpgrade(this.state, id, this.#ctx, false, count);
+        if (result.ok) {
+            this.#clearRefusal();
             this.#pulse(id);
+            return;
         }
+        this.#refuse(upgradeRefusal(id, result.reason));
     }
 
     buySkill(id: SkillId): void {
-        buySkill(this.state, id, this.#ctx);
+        const result = buySkill(this.state, id, this.#ctx);
+        if (result.ok) {
+            this.#clearRefusal();
+            return;
+        }
+        this.#refuse(skillRefusal(id, result.reason));
     }
 
     patch(uid: number): void {
@@ -657,6 +673,30 @@ export class GameController {
             this.shaking = false;
             this.flash = null;
         }, SHAKE_MS);
+    }
+
+    #refuse(refusal: Refusal | null): void {
+        if (!refusal || refusal.source === this.refused?.source) {
+            // Already shown: a held key would make it blink without end.
+            return;
+        }
+        const { target } = refusal;
+        if (target.type === 'upgrade') {
+            // A key can ask from any tab, and only the shop shows the parent.
+            this.setTab('shop');
+            const group = this.#shopGroups().find(({ rows }) => rows.some((row) => row.id === target.id));
+            if (group?.collapsed && group.era !== null) {
+                this.toggleEra(group.era);
+            }
+        }
+        this.refused = refusal;
+        clearTimeout(this.#refusedTimer);
+        this.#refusedTimer = setTimeout(() => this.#clearRefusal(), REFUSED_MS);
+    }
+
+    #clearRefusal(): void {
+        clearTimeout(this.#refusedTimer);
+        this.refused = null;
     }
 
     #pulse(id: UpgradeId): void {

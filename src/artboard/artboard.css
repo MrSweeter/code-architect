@@ -235,6 +235,20 @@ body:has(.artboard) {
     animation-duration: 1.4s;
 }
 
+/* Spaced like the scope around it. */
+.refused-loop {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Again and again, slowly, so the artboard can show it. */
+.refused-loop
+    :is(.stat-value, .card-title, .btn-primary, .upgrade-foot > :last-child, .upgrade-signature, .skill-cost) {
+    animation-iteration-count: infinite;
+    animation-duration: 1.6s;
+}
+
 .frames {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 820px), 1fr));

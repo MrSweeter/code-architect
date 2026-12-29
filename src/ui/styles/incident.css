@@ -249,6 +249,12 @@
     color: var(--danger);
 }
 
+/* A refused purchase blinks in --danger, the colour of this bar: the other way round here. */
+[data-design="classic"].incident .stat-refused .stat-value {
+    --refused: var(--bg);
+    --refused-fg: var(--danger);
+}
+
 /* B - Ops Dashboard: every tile on alert. */
 
 [data-design="dashboard"].incident .stat {

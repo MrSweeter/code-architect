@@ -207,6 +207,58 @@
     background: color-mix(in srgb, var(--quantum) 28%, transparent);
 }
 
+/*
+ * A refused purchase: its reason and what it lacks blink twice, in inverse video like a terminal alert. Under three
+ * flashes a second, even with a key held down.
+ */
+:is(
+    .stat-refused .stat-value,
+    .goal-refused:not(.goal-ready) .card-title,
+    .goal-refused.goal-ready .btn-primary,
+    .upgrade-refused .upgrade-foot > :last-child,
+    .upgrade-wanted .upgrade-signature,
+    .skill-refused .skill-cost
+) {
+    --refused: var(--danger);
+    --refused-fg: var(--danger-fg, var(--bg));
+    animation: refused 0.4s step-end 2;
+}
+
+/* The inverse video hugs the text: these fill their line. */
+:is(.stat-refused .stat-value, .goal-refused .card-title, .skill-refused .skill-cost) {
+    width: fit-content;
+}
+
+/* Blocked rows are dimmed: not the ones that answer. */
+:is(.upgrade-refused, .upgrade-wanted) .upgrade-button,
+.skill-refused .skill-button {
+    opacity: 1;
+}
+
+@keyframes refused {
+    0% {
+        background: var(--refused);
+        color: var(--refused-fg);
+        text-shadow: none;
+    }
+    /* The text goes out with its background, as on a terminal. */
+    60% {
+        background: transparent;
+        color: var(--refused-fg);
+        text-shadow: none;
+    }
+}
+
+/* The mark of reduced motion: keyframes that never change, as a design's own colours would win over a plain rule. */
+@keyframes refused-still {
+    from,
+    to {
+        background: var(--refused);
+        color: var(--refused-fg);
+        text-shadow: none;
+    }
+}
+
 @keyframes flash {
     to {
         opacity: 0;
@@ -268,6 +320,17 @@
     .upgrade-pulse .upgrade-button,
     .upgrade-reveal .upgrade-button {
         animation: none;
+    }
+
+    :is(
+        .stat-refused .stat-value,
+        .goal-refused:not(.goal-ready) .card-title,
+        .goal-refused.goal-ready .btn-primary,
+        .upgrade-refused .upgrade-foot > :last-child,
+        .upgrade-wanted .upgrade-signature,
+        .skill-refused .skill-cost
+    ) {
+        animation: refused-still 1s;
     }
 
     .upgrade-reveal .upgrade-button::after {

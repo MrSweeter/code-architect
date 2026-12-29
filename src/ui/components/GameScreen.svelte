@@ -173,6 +173,7 @@
             <StatusBar
                 state={game.state}
                 {fmt}
+                refused={game.refused}
                 titleAction={DebugToggle && showDebug ? debugToggle : undefined}
                 open={statusOpen}
                 ontoggle={() => (statusOpen = !statusOpen)}
@@ -221,6 +222,7 @@
                 <GoalCard
                     {goal}
                     {fmt}
+                    refused={game.refused?.target.type === 'goal'}
                     onship={() => game.ship()}
                     onopengit={game.tab === 'git' ? undefined : () => game.setTab('git')}
                     open={goalOpen}
@@ -237,6 +239,7 @@
                         {groups}
                         {fmt}
                         highlight={game.highlight}
+                        refused={game.refused}
                         rewrites={pending > 0 ? rewriteRows(game.state, fmt) : []}
                         pendingRewrites={pending}
                         amount={game.buyAmount}
@@ -249,6 +252,7 @@
                     <GitPanel
                         state={game.state}
                         {fmt}
+                        refused={game.refused}
                         ongrand={() => game.grandRefactor()}
                         onendcard={() => (game.endCardOpen = true)}
                         onrefactor={() => game.refactor()}
