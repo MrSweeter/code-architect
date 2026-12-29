@@ -216,8 +216,19 @@ async function momentFaults(browser: Browser, url: string, save: string): Promis
                 await shoot(page, 'story');
                 const box = await button.boundingBox();
                 const inReach = box !== null && box.y + box.height <= PHONE.viewport.height;
+                // On its side too, all of it is in sight without scrolling.
+                await page.setViewportSize(LANDSCAPE);
+                await page.locator('.story-short').waitFor();
+                await shoot(page, 'story-landscape');
+                const covered = await page.evaluate(() => {
+                    const footer = document.querySelector('.story-footer')?.getBoundingClientRect().top ?? 0;
+                    const words = document.querySelectorAll('.story-voice, .story-latest');
+                    return [...words].some((line) => line.getBoundingClientRect().bottom > footer);
+                });
+                await page.setViewportSize(PHONE.viewport);
+                await page.locator('.story-phone').waitFor();
                 await button.tap();
-                return fits && inReach && (await page.locator('.story').count()) === 0;
+                return fits && inReach && !covered && (await page.locator('.story').count()) === 0;
             },
         ),
         moment(

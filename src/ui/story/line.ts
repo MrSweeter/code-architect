@@ -8,19 +8,21 @@ const TURN = Math.PI * 2;
 
 /** The script as one line of code that never breaks, wound around its star: a turn per era. */
 export function drawLine(picture: StoryPicture): void {
-    const { c, width, height, stage, palettes, code, random, era: current, kind, phone, commit } = picture;
+    const { c, width, height, stage, palettes, code, random, era: current, kind, phone, short, commit } = picture;
     const ending = kind === 'ending';
     c.fillStyle = palettes[10].bg;
     c.fillRect(0, 0, width, height);
     starfield({ c, width, height }, random, 2200);
 
     // On a phone, the lines of the ending need most of the screen.
-    const { star, spacing, size, top } = !phone
-        ? { star: 28, spacing: 17, size: 12, top: 270 }
-        : ending
-          ? { star: 10, spacing: 6.8, size: 5.4, top: 86 }
-          : { star: 15, spacing: 11, size: 8, top: 140 };
-    const x = stage.x + (phone ? 195 : ending ? 232 : 208);
+    const { star, spacing, size, top } = short
+        ? { star: 20, spacing: 12, size: 8.6, top: 165 }
+        : !phone
+          ? { star: 28, spacing: 17, size: 12, top: 270 }
+          : ending
+            ? { star: 10, spacing: 6.8, size: 5.4, top: 86 }
+            : { star: 15, spacing: 11, size: 8, top: 140 };
+    const x = stage.x + (phone ? 195 : short ? 165 : ending ? 232 : 208);
     const y = stage.y + top;
     const glowOf = palettes[current].ring;
     c.fillStyle = withStops(c.createRadialGradient(x, y, 0, x, y, star * 8), [
