@@ -50,3 +50,4 @@ Touches:
       bump or migration before the first release)
 - [ ] **Text:** keys in both `en.ts` and `fr.ts`, same placeholders
 - [ ] **UI:** `npm run play:smoke` passes; checked in the three designs, the eras touched, and below 860 px
+      (Classic only, with `npm run play:phone`)

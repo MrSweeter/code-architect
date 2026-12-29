@@ -13,8 +13,8 @@ every change follows in [AGENTS.md](../AGENTS.md).
 
 ## Commands
 
-Requirements: Node 24 (`.nvmrc`, the version CI uses), and a system Chrome for `play:ui` and `play:smoke`
-(Playwright drives the installed browser and downloads none).
+Requirements: Node 24 (`.nvmrc`, the version CI uses), and a system Chrome for `play:ui`, `play:smoke`
+and `play:phone` (Playwright drives the installed browser and downloads none).
 
 ```sh
 npm install
@@ -36,6 +36,7 @@ npm run dev        # then open http://localhost:5173/
 | `npm run sim -- [profile\|all] [hours] [--runs=<n>] [--eras] [--walls] [--spend=<share>] [--human] [--details]` | Balance simulator, see [Balance](#balance). |
 | `npm run play:ui -- [--until-era=<n>] [--out=<dir>]` | Plays the real game in Chrome like the active bot, see [UI playthrough](#ui-playthrough). |
 | `npm run play:smoke` | The same up to Era 3, in about 6 s: run it before committing a UI change. |
+| `npm run play:phone -- [--out=<dir>]` | Opens the shop on a phone screen in every era and language, then in the moments that change its layout: fails when the list lacks room or a text is cut. Screenshots in `/tmp/ui-phone`. |
 
 ## Architecture
 
@@ -68,9 +69,10 @@ src/
 tests/           Vitest suites mirroring src/, plus docs/: links, era tables and the instruction tree.
 artboards/       HTML entry points of the artboards.
 wall/            HTML entry point of the wall of fame.
-scripts/         ui-playthrough.ts: the Playwright run behind `play:ui` and `play:smoke`. make-icons.ts: the PWA
-                 icons, rendered from the favicon. make-screenshots.ts: the images of docs/images/. wall.ts: the
-                 players of the wall of fame, from issue to branch.
+scripts/         ui-playthrough.ts: the Playwright run behind `play:ui` and `play:smoke`. ui-phone.ts: the
+                 phone layout check. make-icons.ts: the PWA icons, rendered from the favicon.
+                 make-screenshots.ts: the images of docs/images/. wall.ts: the players of the wall of fame, from
+                 issue to branch.
 public/          Favicons: the normal one, and the one the tab shows during a critical incident. icons/: the
                  PWA icons (generated, committed).
 docs/            Reference docs: eras, story, code languages, the French design doc, this file. images/: the images
