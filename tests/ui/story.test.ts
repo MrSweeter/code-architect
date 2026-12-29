@@ -45,6 +45,7 @@ describe('story screens', () => {
             const layout = sceneLayout(width, height, 64);
             const { stage, scale } = layout;
             expect(layout.phone).toBe(width < 700);
+            expect(layout.short).toBe(height < 400);
             expect(layout.width * scale).toBeCloseTo(width);
             expect(layout.height * scale).toBeGreaterThanOrEqual(height - 0.01);
             expect(stage.x).toBeGreaterThanOrEqual(-0.01);

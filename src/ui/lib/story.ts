@@ -50,6 +50,8 @@ export function pinSeconds(text: string): number {
 
 export interface SceneLayout {
     phone: boolean;
+    /** A phone on its side: as wide as a desktop, without the height. */
+    short: boolean;
     /** Screen pixels per unit of the drawing. */
     scale: number;
     /** The whole picture, in units: it fills the screen, whatever its shape. */
@@ -60,6 +62,7 @@ export interface SceneLayout {
 }
 
 const DESKTOP = { width: 860, height: 540 };
+const SHORT = { width: 860, height: 330 };
 const PHONE = { width: 390, height: 560 };
 /** Below, the text would be too small to read: the screen scrolls instead. */
 const MIN_SCALE = 0.8;
@@ -68,11 +71,13 @@ const MAX_SCALE = 1.8;
 /** Fits the drawing in a screen of `width` x `height` pixels, above a footer. */
 export function sceneLayout(width: number, height: number, footer: number): SceneLayout {
     const phone = width < 700 && height > width;
-    const stage = phone ? PHONE : DESKTOP;
     const room = height - footer;
+    const short = !phone && room < DESKTOP.height * MIN_SCALE;
+    const stage = phone ? PHONE : short ? SHORT : DESKTOP;
     const scale = Math.min(width / stage.width, Math.max(room / stage.height, MIN_SCALE), MAX_SCALE);
     return {
         phone,
+        short,
         scale,
         width: width / scale,
         height: Math.max(height / scale, stage.height + footer / scale),

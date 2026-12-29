@@ -194,6 +194,7 @@
 <div
     class="story story-{drawing} story-at-{kind}"
     class:story-phone={layout?.phone}
+    class:story-short={layout?.short}
     data-design="classic"
     data-era={beats.era}
     data-phase={phase}

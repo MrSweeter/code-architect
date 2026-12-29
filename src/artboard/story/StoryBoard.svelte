@@ -27,6 +27,9 @@
         { name: 'ending', moment: { kind: 'ending', version: releaseVersion(LAST_ERA) } },
     ];
 
+    /** A desktop, a phone, and a phone on its side. */
+    const FRAMES = [{ suffix: '' }, { suffix: '-phone' }, { suffix: '-short' }];
+
     const query = new URLSearchParams(location.search);
     const requested = query.get('all');
     /** `?all=passage`: that drawing alone. scripts/make-story-images.ts takes its images there. */
@@ -58,10 +61,10 @@
     {#each drawings as drawing (drawing)}
         <section class="artboard-section" id={drawing}>
             <h2>{fmt.t(`story.drawing.${drawing}`)}</h2>
-            {#each [false, true] as phone (phone)}
+            {#each FRAMES as { suffix } (suffix)}
                 <div class="story-frames">
                     {#each MOMENTS as { name, moment } (name)}
-                        <div class="story-frame" class:story-frame-phone={phone} data-image="{name}{phone ? '-phone' : ''}">
+                        <div class="story-frame story-frame{suffix}" data-image="{name}{suffix}">
                             <StoryScene {moment} state={STATE} {drawing} {fmt} still onswitch={noop} onclose={noop} />
                         </div>
                     {/each}

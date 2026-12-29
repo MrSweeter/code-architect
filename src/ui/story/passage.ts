@@ -94,10 +94,11 @@ function through([x1, y1]: Point, [x2, y2]: Point, at: { x: number } | { y: numb
         : [x1 + ((at.y - y1) * (x2 - x1)) / (y2 - y1), at.y];
 }
 
-function plan({ width, height, era, kind, phone, stage }: StoryPicture): Plan {
+function plan({ width, height, era, kind, phone, short, stage }: StoryPicture): Plan {
     if (kind === 'ending') {
         // Ten equal shares at the height of the dates; the slant spreads from there.
-        const [slope, dateY, size] = phone ? [30 / 560, stage.y + 36, 12] : [70 / 540, stage.y + 100, 27];
+        const slope = phone ? 30 / 560 : 70 / 540;
+        const [dateY, size] = phone ? [stage.y + 36, 12] : short ? [stage.y + 36, 24] : [stage.y + 100, 27];
         const share = width / ERA_IDS.length;
         const at = (index: number, y: number): Point => [index * share + (dateY - y) * slope, y];
         return {
@@ -108,12 +109,13 @@ function plan({ width, height, era, kind, phone, stage }: StoryPicture): Plan {
             })),
         };
     }
-    const size = phone ? 76 : 116;
+    const size = phone ? 76 : short ? 84 : 116;
+    const dateY = short ? 82 : 150;
     const on = (x: number, y: number): Point => [stage.x + x, stage.y + y];
     return {
         layers: [
-            { era: era === 1 ? null : ((era - 1) as EraId), date: phone ? on(195, 78) : on(208, 150), size },
-            { era, date: phone ? on(195, 384) : on(632, 150), size },
+            { era: era === 1 ? null : ((era - 1) as EraId), date: phone ? on(195, 78) : on(208, dateY), size },
+            { era, date: phone ? on(195, 384) : on(632, dateY), size },
         ],
         seams: [
             {
@@ -162,7 +164,7 @@ function drawLayer(picture: StoryPicture, { era, date, size }: Plan['layers'][nu
 
 /** Draws every era once, then paints the moment of the clock from these pictures: cheap enough for each frame. */
 export function preparePassage(picture: StoryPicture): (clock: PassageClock) => void {
-    const { c, width, height, palettes, kind, phone, stage } = picture;
+    const { c, width, height, palettes, kind, phone, short, stage } = picture;
     const ending = kind === 'ending';
     const vertical = phone && !ending;
     const { layers, seams } = plan(picture);
@@ -210,9 +212,9 @@ export function preparePassage(picture: StoryPicture): (clock: PassageClock) => 
             }
         }
         if (ending) {
-            const top = stage.y + (phone ? 40 : 112);
+            const top = stage.y + (phone || short ? 40 : 112);
             c.globalAlpha = Math.min(1, slides.at(-1) ?? 1) * (1 - leave);
-            c.fillStyle = withStops(c.createLinearGradient(0, top, 0, top + (phone ? 20 : 53)), [
+            c.fillStyle = withStops(c.createLinearGradient(0, top, 0, top + (phone || short ? 20 : 53)), [
                 [0, 'rgb(4 4 10 / 0)'],
                 [1, 'rgb(4 4 10 / 0.9)'],
             ]);
