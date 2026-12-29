@@ -35,7 +35,7 @@ npm run dev        # then open http://localhost:5173/
 | `npm run preview` | Serve the last build of `dist/`. |
 | `npm run sim -- [profile\|all] [hours] [--runs=<n>] [--eras] [--walls] [--spend=<share>] [--human] [--details]` | Balance simulator, see [Balance](#balance). |
 | `npm run play:ui -- [--until-era=<n>] [--out=<dir>]` | Plays the real game in Chrome like the active bot, see [UI playthrough](#ui-playthrough). |
-| `npm run play:smoke` | The same up to Era 3, in about 6 s: run it before committing a UI change. |
+| `npm run play:smoke` | The same up to Era 3, in about 20 s, story animations included: run it before committing a UI change. |
 | `npm run play:phone -- [--out=<dir>]` | Opens the shop on a phone screen in every era and language, then in the moments that change its layout: fails when the list lacks room or a text is cut. Screenshots in `/tmp/ui-phone`. |
 
 ## Architecture
@@ -69,10 +69,11 @@ src/
 tests/           Vitest suites mirroring src/, plus docs/: links, era tables and the instruction tree.
 artboards/       HTML entry points of the artboards.
 wall/            HTML entry point of the wall of fame.
-scripts/         ui-playthrough.ts: the Playwright run behind `play:ui` and `play:smoke`. ui-phone.ts: the
-                 phone layout check. make-icons.ts: the PWA icons, rendered from the favicon.
-                 make-screenshots.ts: the images of docs/images/. wall.ts: the players of the wall of fame, from
-                 issue to branch.
+scripts/         ui-playthrough.ts: the Playwright run behind `play:ui` and `play:smoke`. ui-story.ts: its
+                 check of the animated story screens. ui-phone.ts: the phone layout check. make-icons.ts: the PWA
+                 icons, rendered from the favicon.
+                 make-screenshots.ts and make-story-images.ts: the images of docs/images/. wall.ts: the players
+                 of the wall of fame, from issue to branch.
 public/          Favicons: the normal one, and the one the tab shows during a critical incident. icons/: the
                  PWA icons (generated, committed).
 docs/            Reference docs: eras, story, code languages, the French design doc, this file. images/: the images
@@ -93,15 +94,17 @@ panel and its button to `null`: `npm run build` ships none of it.
 
 - **go_to(era):** the seeded `active` bot plays the real engine until it enters the era (era 10 in about a
   second), so the state is one a real player has on arrival. Same seed, same state. `ending` stops after the
-  Singularity and opens the end screen. Era 1 is a fresh install.
+  Singularity and plays the ending. Era 1 is a fresh install.
 - **time:** speed x1/x10/x100, warp +1 min/+10 min/+1 h. Both tick in live slices: anomalies and criticals
   still happen.
 - **anomalies:** spawn any kind the state allows; trigger the era's critical (not a drill).
 - **goals:** top up Commits and money for the next release or the Singularity; Grand Refactor now.
 - **lore():** unlock the story beats of one era or all of them, pin any stall hint, reset the hints shown.
+- **story:** go to an era through the full screen that opens it (1 is a new game), or take the tour: every screen in
+  a row, with the game in between. Pin any line of the story.
 - **input:** run an autoclicker, a script that presses Space every millisecond, and count its presses and the runs they
   got: none. Closing the panel stops it.
-- **screens:** open the release screen or the end screen.
+- **screens:** open the end screen.
 - `?scripted` in the address lets scripts press the game keys and `run()`, which the game otherwise ignores, here as in
   the shipped build. `play:ui` and `play:smoke` need it.
 - The first cheat copies the save to `code-architect/save-precheat`; **restore pre-cheat save** brings it back.
@@ -115,6 +118,8 @@ in `src/ui/styles/designs/<id>.css`. What each one changes, and how to add one, 
 - Artboards: `/artboards/` (hub) and `/artboards/<id>.html`. Each shows tokens, controls, status bar, editor,
   every instruction state, console, refactoring, Git panel, settings, juice and the full screens of the ten
   eras, and each era's script in its two languages. `?era=2` keeps one era, `?only=<section-id>` one section.
+- `/artboards/story.html`: the [story screens](../DESIGN.md#story-screens) in both drawings, on a desktop, a phone and a
+  phone on its side. `?all=passage` or `?all=line` keeps one, `?lang=fr` starts in French.
 - Play a design: `/?design=<id>`, or pick it in the settings tab (remembered in localStorage). Phones always show
   Classic.
 
@@ -154,6 +159,9 @@ through Vite's `define`, and `exportedAt`), and holds the state under `state`. I
 game, an end card or the wall looks different. The games are the simulator's (a seeded bot, a stopped clock), so the
 same code gives the same files. The name on them is the author's, the numbers are the bot's, and the real wall is not
 read.
+
+`docs/images/passage/` is apart: `npx tsx scripts/make-story-images.ts` makes it from the story artboard. It holds every
+screen of "The passage" (opening, releases, ending) in `en/` and `fr/`, for a desktop and a phone (`-phone`).
 
 ## Managing the wall of fame
 

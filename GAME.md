@@ -147,7 +147,8 @@ A Refactoring with Code Legacy keeps `floor(level × share)`, so a one-shot pare
   release.
 - **`edit(gameData)`** (Era 10): each level rewrites one game constant one tier up (`src/core/data/rewrites.ts`).
 - **Story and hints:** the script talks to itself in the console and a previous developer leaves commits in the git log
-  ([docs/lore.md](docs/lore.md)). Stall hints are pinned only when the player seems stuck.
+  ([docs/lore.md](docs/lore.md)). A new game, each release and the first ending show it on a full screen. Reading it
+  gives nothing, and only these screens wait for the player. Stall hints are pinned only when the player seems stuck.
 
 ## Versioning
 

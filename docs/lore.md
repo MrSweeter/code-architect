@@ -234,7 +234,20 @@ How the truth about prev is spread out, so that a player who reads the log can g
 7. **The ending, the only real reveal:** the log rewrites its author to `you`, and the script finally knows who
    "someone" is.
 
-## The release screen
+## Where it shows
 
-Each release screen quotes the two lines that open the era: the script's, then prev's. The ending screen quotes `Hello,
-World` and the author fix under its existing text.
+How it looks is in [DESIGN.md](../DESIGN.md#story-screens).
+
+- **The big steps have a full screen.** Each release shows the two lines that open its era: the script's, then prev's.
+  The first ending shows `Hello, World`, six clues of the ladder signed again by `you`, and the author fix, before the
+  page of its numbers. A New Game+ ending has only the page, which quotes the two lines.
+- **A new game opens on the premise**, with prev's first commit. It is the only text that is not one of the lines above:
+
+| EN | FR |
+| :--- | :--- |
+| `$ git clone the-script` | `$ git clone the-script` |
+| `1 file. 1 line. no README. no handover.` | `1 fichier. 1 ligne. pas de README. pas de passation.` |
+| `prev is gone. the script is yours.` | `prev n'est plus là. le script est à vous.` |
+
+- **Every other line is pinned in the console** when it comes, the script's and prev's alike, until it is read. Then the
+  script's joins the log and `stdout.log`, and prev's stays in the git log.
