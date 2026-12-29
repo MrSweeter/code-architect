@@ -42,6 +42,7 @@ const ARTBOARDS = {
     'artboard-classic': 'artboards/classic.html',
     'artboard-dashboard': 'artboards/dashboard.html',
     'artboard-desk': 'artboards/desk.html',
+    'artboard-story': 'artboards/story.html',
 };
 
 /** The PWA is the game alone: its plugin links the manifest from every page, at an address wrong for the others. */

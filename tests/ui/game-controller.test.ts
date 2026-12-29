@@ -211,18 +211,20 @@ describe('GameController', () => {
         });
     });
 
-    it('ships a release: next era, celebration screen and save', () => {
+    it('ships a release: next era, story screen and save', () => {
         const storage = memoryStore();
         const game = new GameController({
             ...options(storage),
             state: makeState({ patch: { lifetimeCommits: 3, money: ERAS[2].releaseCost } }),
         });
         game.ship();
-        expect(game.celebration).toEqual({ kind: 'release', era: 2, version: 'v1.0.0' });
+        expect(game.story).toEqual({ kind: 'release', era: 2, version: 'v1.0.0' });
         expect(new GameController(options(storage)).state.era).toBe(2);
-        game.closeCelebration();
+        game.closeStory();
+        expect(game.storyLeaving).toBe(true);
+        game.endStory();
         game.ship();
-        expect(game.celebration).toBeNull();
+        expect(game.story).toBeNull();
     });
 
     it('reaches the Singularity in the last era, then free play goes on', () => {
@@ -231,9 +233,55 @@ describe('GameController', () => {
             state: makeState({ patch: { era: 10, lifetimeCommits: 5e6, money: BALANCE.singularityCost } }),
         });
         game.ship();
-        expect(game.celebration).toEqual({ kind: 'singularity', version: 'v10.0.0' });
+        expect(game.story).toEqual({ kind: 'ending', version: 'v10.0.0' });
+        expect(game.celebration).toEqual({ version: 'v10.0.0' });
         expect(game.log.some((entry) => entry.tone === 'crit')).toBe(true);
         expect(game.state.singularityAt).not.toBeNull();
+    });
+
+    it('goes straight to the page of a New Game+ ending', () => {
+        const game = new GameController({
+            ...options(),
+            state: makeState({ patch: { era: 10, ngPlus: 1, lifetimeCommits: 5e6, money: BALANCE.singularityCost } }),
+        });
+        game.ship();
+        expect(game.story).toBeNull();
+        expect(game.celebration).not.toBeNull();
+    });
+
+    it('opens on the story in a new game only', () => {
+        const storage = memoryStore();
+        const game = new GameController(options(storage));
+        expect(game.story).toEqual({ kind: 'opening' });
+        game.closeStory();
+        game.endStory();
+        game.run();
+        game.save();
+        const played = new GameController(options(storage));
+        expect(played.story).toBeNull();
+        played.hardReset();
+        expect(played.story).toEqual({ kind: 'opening' });
+        played.importSave(exportSave(makeState({ patch: { era: 2 } }), '0.1.0', new Date(NOW)));
+        expect(played.story).toBeNull();
+    });
+
+    it('starts the clock of a new game once its opening is closed', () => {
+        const game = new GameController(options());
+        game.advance(60);
+        expect(game.state.stats.playSeconds).toBe(0);
+        expect(game.hint).toBeNull();
+        game.closeStory();
+        game.endStory();
+        game.advance(1);
+        expect(game.state.stats.playSeconds).toBe(1);
+    });
+
+    it('keeps the story drawing the player picked', () => {
+        const storage = memoryStore();
+        const game = new GameController(options(storage));
+        expect(game.drawing).toBeNull();
+        game.setDrawing('line');
+        expect(new GameController(options(storage)).drawing).toBe('line');
     });
 
     it('shows a lucky click every 2 s at most, without flash or shake', () => {

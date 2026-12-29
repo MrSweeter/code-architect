@@ -31,7 +31,6 @@ import { DEBUG_ENABLED } from './debug/flag';
 import { type CodeLanguageSetting, isCodeLanguageSetting, resolveLanguage } from './lib/code/resolve';
 import { resolveCurrency } from './lib/currency';
 import { createFormatter, type Formatter } from './lib/formatter';
-import type { Celebration } from './lib/goal';
 import { activeHint, type StuckSince, updateStuck } from './lib/hints';
 import { storedLocale } from './lib/locale';
 import { type LogDraft, type LogEntry, languagesUnlockedLog, logForEvent, scriptRefusedLog } from './lib/log';
@@ -39,6 +38,7 @@ import { type Refusal, skillRefusal, upgradeRefusal } from './lib/refusal';
 import { type SaveDownload, saveDownload } from './lib/save-file';
 import { type EraFolds, type ShopGroup, shopGroups, shortcutRows } from './lib/shop';
 import type { ShortcutAction, ShortcutTab } from './lib/shortcuts';
+import { isStoryDrawing, openingDue, type StoryDrawing, type StoryMoment } from './lib/story';
 import type { SoundCue, SoundPlayer } from './sound';
 import { type KeyValueStore, STORAGE_KEYS } from './storage';
 
@@ -105,8 +105,14 @@ export class GameController {
     buyAmount: BuyAmount = $state(1);
     /** What the player picked in the settings; `auto` follows the era. */
     codeLanguage: CodeLanguageSetting = $state('auto');
-    /** Screen shown after shipping a release or reaching the Singularity, until the player closes it. */
-    celebration: Celebration | null = $state(null);
+    /** The screen of the ending, until the player closes it. */
+    celebration: { version: string } | null = $state(null);
+    /** The full screen of the story shown now, over the celebration too. */
+    story: StoryMoment | null = $state.raw(null);
+    /** The story screen plays its way out. */
+    storyLeaving = $state(false);
+    /** The drawing the player picked for the story screens; `null` until then. */
+    drawing: StoryDrawing | null = $state(null);
     /** The end card dialog, over everything else. */
     endCardOpen = $state(false);
     /** The name on the end card: kept like a setting, never in the save. */
@@ -162,6 +168,8 @@ export class GameController {
         this.buyAmount = BUY_AMOUNTS.find((amount) => String(amount) === storedAmount) ?? 1;
         const storedLanguage = this.#storage.getItem(STORAGE_KEYS.codeLanguage);
         this.codeLanguage = isCodeLanguageSetting(storedLanguage) ? storedLanguage : 'auto';
+        const storedDrawing = this.#storage.getItem(STORAGE_KEYS.storyDrawing);
+        this.drawing = isStoryDrawing(storedDrawing) ? storedDrawing : null;
         this.locale = options.locale ?? storedLocale(this.#storage, options.languages ?? []);
         const storedCurrency = this.#storage.getItem(STORAGE_KEYS.currency);
         this.ownCurrency = isCurrencyCode(storedCurrency) ? storedCurrency : detectCurrency(options.languages ?? []);
@@ -213,6 +221,10 @@ export class GameController {
 
     /** Advances the game; a hidden tab coming back is caught up, bounded like offline progress. */
     advance(seconds: number): void {
+        if (this.story?.kind === 'opening') {
+            // The game starts once the player opens the script: reading is not play time.
+            return;
+        }
         const elapsed = Math.min(seconds, BALANCE.offlineMaxSeconds);
         if (DEBUG_ENABLED && this.speed !== 1) {
             // A sped-up frame is longer than a tick slice: live slices keep anomalies spawning.
@@ -247,6 +259,35 @@ export class GameController {
         this.#stuckSince = {};
         this.#forcedHint = null;
         this.hint = null;
+    }
+
+    //#endregion
+    //#region Story
+
+    #showStory(moment: StoryMoment): void {
+        this.story = moment;
+        this.storyLeaving = false;
+    }
+
+    /** Starts the way out; the screen calls `endStory` when it is over. */
+    closeStory(): void {
+        if (this.story) {
+            this.storyLeaving = true;
+        }
+    }
+
+    endStory(): void {
+        this.story = null;
+        this.storyLeaving = false;
+    }
+
+    /** Another game is loaded: a new one starts with the opening. */
+    #resetStory(): void {
+        this.celebration = null;
+        this.endStory();
+        if (openingDue(this.state)) {
+            this.#showStory({ kind: 'opening' });
+        }
     }
 
     //#endregion
@@ -337,6 +378,7 @@ export class GameController {
             this.log = this.log.slice(before);
             this.#resetHints();
             this.celebration = null;
+            this.endStory();
             this.eraFolds = {};
             this.save();
         }
@@ -406,6 +448,13 @@ export class GameController {
         this.codeLanguage = setting;
         if (this.#persist) {
             this.#storage.setItem(STORAGE_KEYS.codeLanguage, setting);
+        }
+    }
+
+    setDrawing(drawing: StoryDrawing): void {
+        this.drawing = drawing;
+        if (this.#persist) {
+            this.#storage.setItem(STORAGE_KEYS.storyDrawing, drawing);
         }
     }
 
@@ -479,6 +528,7 @@ export class GameController {
         }
         this.log = [];
         this.#resetHints();
+        this.#resetStory();
         this.save();
         return true;
     }
@@ -494,25 +544,35 @@ export class GameController {
         this.state = createInitialState(this.#now());
         this.log = [];
         this.#resetHints();
+        this.#resetStory();
         this.save();
     }
 
     #load(): void {
+        const saved = this.#loadSave();
+        this.#resetStory();
+        if (saved) {
+            applyOfflineProgress(this.state, this.#now(), this.#ctx);
+        }
+    }
+
+    /** `false` when there is no save to go on with: the game is a new one. */
+    #loadSave(): boolean {
         const raw = this.#storage.getItem(STORAGE_KEYS.save);
         if (!raw) {
             this.state = createInitialState(this.#now());
-            return;
+            return false;
         }
         try {
             this.state = deserializeState(raw, this.#now());
+            return true;
         } catch (error) {
             // Keep the damaged save aside rather than overwrite it, so it can still be recovered by hand.
             console.warn('[code-architect] Save could not be read, starting a new game.', error);
             this.#storage.setItem(STORAGE_KEYS.brokenSave, raw);
             this.state = createInitialState(this.#now());
-            return;
+            return false;
         }
-        applyOfflineProgress(this.state, this.#now(), this.#ctx);
     }
 
     //#endregion
@@ -545,6 +605,15 @@ export class GameController {
         }
         this.#forcedHint = id;
         this.hint = id;
+    }
+
+    /** Shows a story screen over the game as it is, to review it. The ending comes with its page. */
+    forceStory(moment: StoryMoment): void {
+        if (!DEBUG_ENABLED) {
+            return;
+        }
+        this.celebration = moment.kind === 'ending' ? { version: moment.version } : null;
+        this.#showStory(moment);
     }
 
     /** Opens the debug panel in place of the panel tabs, or goes back to the tab it replaced. */
@@ -607,8 +676,8 @@ export class GameController {
         this.state = state;
         this.log = [];
         this.#resetHints();
+        this.#resetStory();
         this.eraFolds = {};
-        this.celebration = null;
     }
 
     //#endregion
@@ -620,10 +689,15 @@ export class GameController {
             this.#sound?.play(cue, currentEra(this.state));
         }
         if (event.type === 'released') {
-            this.celebration = { kind: 'release', era: event.era, version: event.version };
+            this.#showStory({ kind: 'release', era: event.era, version: event.version });
         }
         if (event.type === 'singularity') {
-            this.celebration = { kind: 'singularity', version: formatVersion(currentVersion(this.state)) };
+            const version = formatVersion(currentVersion(this.state));
+            this.celebration = { version };
+            // New Game+ knows who prev was: its ending goes straight to the page.
+            if (this.state.ngPlus === 0) {
+                this.#showStory({ kind: 'ending', version });
+            }
         }
         if (event.type === 'critical-spawned') {
             this.shaking = true;

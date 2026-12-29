@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { prefersReducedMotion } from 'svelte/motion';
     import { currentEra } from '../../core/formulas';
     import { CURRENCY_SYMBOLS, type CurrencyCode, LOCALE_LABELS, LOCALES, type Locale } from '../../i18n';
     import { DESIGN_IDS, type DesignId } from '../designs';
@@ -6,6 +7,7 @@
     import { type CodeLanguageSetting, languageGroups, languageName, nativeLanguage } from '../lib/code/resolve';
     import { currencyChoices, FIRST_ERA } from '../lib/currency';
     import { downloadBlob } from '../lib/download';
+    import { STORY_DRAWINGS, type StoryDrawing, shownDrawing } from '../lib/story';
     import Button from './primitives/Button.svelte';
 
     let {
@@ -95,6 +97,17 @@
             <select value={design} onchange={(event) => ondesign(event.currentTarget.value as DesignId)}>
                 {#each DESIGN_IDS as id (id)}
                     <option value={id}>{fmt.t(`design.${id}`)}</option>
+                {/each}
+            </select>
+        </label>
+        <label class="field">
+            <span class="field-label">{fmt.t('story.drawing.label')}</span>
+            <select
+                value={shownDrawing(game.drawing, prefersReducedMotion.current)}
+                onchange={(event) => game.setDrawing(event.currentTarget.value as StoryDrawing)}
+            >
+                {#each STORY_DRAWINGS as id (id)}
+                    <option value={id}>{fmt.t(`story.drawing.${id}`)}</option>
                 {/each}
             </select>
         </label>

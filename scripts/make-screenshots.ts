@@ -10,9 +10,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { type Browser, type BrowserContextOptions, chromium, type Page } from 'playwright';
 import { build, preview } from 'vite';
-import { BALANCE } from '../src/core/data/balance';
 import { ERA_IDS } from '../src/core/types';
-import { arriveAtEnding, arriveInEra } from '../src/ui/debug/cheats';
+import { arriveBeforeEnding, arriveInEra } from '../src/ui/debug/cheats';
 import { END_CARD_DESIGNS, END_CARD_FORMATS, type EndCardFormat } from '../src/ui/lib/end-card';
 import { WALL_DATA, WALL_FORM_FIELDS, type WallEntry } from '../src/ui/lib/wall';
 import { STORAGE_KEYS } from '../src/ui/storage';
@@ -34,17 +33,6 @@ const WALL_CARD = 'landscape-tower';
 
 const errors: string[] = [];
 
-/** The seconds before the ending: the game itself has to reach it, to open the end screen. */
-function saveBeforeEnding(): string {
-    const state = arriveAtEnding(SEED, DATE);
-    state.singularityAt = null;
-    state.ending = null;
-    state.critical = null;
-    state.money = BALANCE.singularityCost;
-    state.lore = state.lore.filter((id) => id !== 's_hello' && id !== 'p_reveal');
-    return JSON.stringify(state);
-}
-
 async function openPage(browser: Browser, options: BrowserContextOptions): Promise<Page> {
     const context = await browser.newContext({
         ...options,
@@ -62,6 +50,13 @@ async function openPage(browser: Browser, options: BrowserContextOptions): Promi
     return page;
 }
 
+/** The story screen in front of the game, if there is one: a new game and the first ending have theirs. */
+async function closeStory(page: Page): Promise<void> {
+    if (await page.locator('.story').isVisible()) {
+        await page.locator('.story .btn-primary').click();
+    }
+}
+
 async function openGame(browser: Browser, url: string, options: BrowserContextOptions, save: string): Promise<Page> {
     const page = await openPage(browser, options);
     await page.addInitScript(
@@ -74,14 +69,17 @@ async function openGame(browser: Browser, url: string, options: BrowserContextOp
     );
     await page.goto(url);
     await page.waitForSelector('button.code-run');
+    await closeStory(page);
     return page;
 }
 
 /** The game on its end screen. */
 async function openEnding(browser: Browser, url: string, options: BrowserContextOptions): Promise<Page> {
-    const page = await openGame(browser, url, options, saveBeforeEnding());
+    const page = await openGame(browser, url, options, JSON.stringify(arriveBeforeEnding(SEED, DATE)));
     // On a phone, the button is in an area that isn't on screen.
     await page.locator('section.goal button.btn-primary').dispatchEvent('click');
+    await page.waitForSelector('.story-at-ending');
+    await closeStory(page);
     await page.waitForSelector('.celebration-ending');
     return page;
 }

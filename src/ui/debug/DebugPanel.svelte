@@ -35,13 +35,17 @@
     const era = $derived(currentEra(game.state));
     const available = $derived(new Set(availableAnomalyKinds(game.state)));
 
-    /** The simulation blocks the thread for up to a second: let the busy notice paint first. */
-    async function arrive(label: string, build: () => GameState) {
+    /**
+     * The simulation blocks the thread for up to a second: let the busy notice paint first. `then` runs before the page
+     * is updated, so a story screen opens over the game it leaves.
+     */
+    async function arrive(label: string, build: () => GameState, then = () => {}) {
         busy = `Simulating ${label} (seed ${seed})...`;
         notice = '';
         await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
         const started = performance.now();
         game.cheatTo(build());
+        then();
         busy = '';
         notice = `Simulated in ${Math.round(performance.now() - started)} ms: era ${currentEra(game.state)}, ${game.state.refactorCount} refactors, ${game.state.lifetimeCommits} Commits earned.`;
     }
@@ -50,19 +54,58 @@
         arrive(`era ${target}`, () => arriveInEra(target, seed, Date.now()));
     }
 
-    function previewRelease() {
-        const target = Math.max(2, era) as EraId;
-        game.celebration = {
-            kind: 'release',
-            era: target,
-            version: releaseVersion((target - 1) as EraId, game.state.ngPlus),
-        };
+    /** Goes to the era behind the screen of the release that opens it. A new game opens on its own. */
+    function arriveWithStory(target: EraId): Promise<void> {
+        return arrive(
+            `era ${target}`,
+            () => arriveInEra(target, seed, Date.now()),
+            () => {
+                if (target > 1) {
+                    const version = releaseVersion((target - 1) as EraId, game.state.ngPlus);
+                    game.forceStory({ kind: 'release', era: target, version });
+                }
+            },
+        );
     }
 
-    async function arriveAtTheEnding() {
-        await arrive('the ending', () => arriveAtEnding(seed, Date.now()));
-        showEndScreen();
+    function arriveAtTheEnding(): Promise<void> {
+        return arrive('the ending', () => arriveAtEnding(seed, Date.now()), showReveal);
     }
+
+    /** The tour: seconds on a story screen, then in the game it opened. */
+    const TOUR = { story: 4, game: 2.5 };
+    let touring = $state(false);
+
+    /** Waits, unless the tour is stopped or `done` says there is nothing left to wait for. */
+    async function pause(seconds: number, done = () => false) {
+        const end = performance.now() + seconds * 1000;
+        while (touring && performance.now() < end && !done()) {
+            await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+    }
+
+    /** Every transition in a row, from a new game to the ending, which stays open. */
+    async function tour() {
+        touring = true;
+        for (const id of ERA_IDS) {
+            await arriveWithStory(id);
+            await pause(TOUR.story, () => game.story === null);
+            if (touring) {
+                game.closeStory();
+            }
+            await pause(TOUR.story, () => game.story === null);
+            await pause(TOUR.game);
+            if (!touring) {
+                return;
+            }
+        }
+        await arriveAtTheEnding();
+        touring = false;
+    }
+
+    onDestroy(() => {
+        touring = false;
+    });
 
     let stopAutoclicker: (() => void) | null = $state(null);
     let presses = $state({ sent: 0, counted: 0 });
@@ -90,7 +133,11 @@
     onDestroy(() => stopAutoclicker?.());
 
     function showEndScreen() {
-        game.celebration = { kind: 'singularity', version: releaseVersion(10, game.state.ngPlus) };
+        game.celebration = { version: releaseVersion(10, game.state.ngPlus) };
+    }
+
+    function showReveal() {
+        game.forceStory({ kind: 'ending', version: releaseVersion(10, game.state.ngPlus) });
     }
 </script>
 
@@ -186,6 +233,29 @@
     </section>
 
     <section class="card">
+        <h3 class="card-title">story</h3>
+        <p class="card-hint">
+            Same as go_to(era), behind the full screen that opens the era: 1 is a new game. The tour goes on by itself, Continue goes faster.
+        </p>
+        <div class="button-row">
+            {#each ERA_IDS as id (id)}
+                <Button disabled={busy !== '' || touring} onclick={() => arriveWithStory(id)}>{id}</Button>
+            {/each}
+            <Button disabled={busy !== '' || touring} onclick={arriveAtTheEnding}>ending</Button>
+        </div>
+        <div class="button-row">
+            {#if touring}
+                <Button variant="primary" onclick={() => (touring = false)}>stop the tour</Button>
+            {:else}
+                <Button disabled={busy !== ''} onclick={tour}>tour: all of them, the game in between</Button>
+            {/if}
+        </div>
+        {#if busy}
+            <p class="card-hint" role="status">{busy}</p>
+        {/if}
+    </section>
+
+    <section class="card">
         <h3 class="card-title">input</h3>
         <p class="card-hint">
             A script that presses Space every millisecond.
@@ -207,7 +277,6 @@
         <h3 class="card-title">screens</h3>
         <p class="card-hint">The end screen offers the end card once the save has an ending: go_to(ending).</p>
         <div class="button-row">
-            <Button onclick={previewRelease}>release</Button>
             <Button onclick={showEndScreen}>end screen</Button>
         </div>
     </section>

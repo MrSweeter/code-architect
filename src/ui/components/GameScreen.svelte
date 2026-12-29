@@ -1,5 +1,7 @@
 <script lang="ts">
     import DebugPanel, { DebugToggle } from 'virtual:debug-panel';
+    import { untrack } from 'svelte';
+    import { prefersReducedMotion } from 'svelte/motion';
     import { pendingRewrites } from '../../core/engine/rewrite';
     import { currentEra } from '../../core/formulas';
     import { DEBUG_ENABLED } from '../debug/flag';
@@ -9,12 +11,14 @@
     import { runLine } from '../lib/code/render';
     import type { FileRole } from '../lib/code/types';
     import { buildFile } from '../lib/files';
+    import { ghostOf, haunt } from '../lib/ghost';
     import { goalCard, goalNeedsAttention } from '../lib/goal';
     import { hintText } from '../lib/hints';
     import { fromPlayer } from '../lib/input';
     import { type NavItemId, navActive, type PhoneView } from '../lib/nav';
     import { rewriteRows } from '../lib/rewrite';
     import { shopGroups } from '../lib/shop';
+    import { shownDrawing } from '../lib/story';
     import BottomNav from './BottomNav.svelte';
     import CelebrationScreen from './CelebrationScreen.svelte';
     import ConsolePanel from './ConsolePanel.svelte';
@@ -27,6 +31,7 @@
     import SettingsPanel from './SettingsPanel.svelte';
     import ShopPanel from './ShopPanel.svelte';
     import StatusBar from './StatusBar.svelte';
+    import StoryScene from './StoryScene.svelte';
 
     let {
         game,
@@ -130,6 +135,23 @@
         { id: 'settings', label: fmt.t('tab.settings') },
     ]);
 
+    const drawing = $derived(shownDrawing(game.drawing, prefersReducedMotion.current));
+    /** The game as it was before a release, which stays in sight until the story screen covers it. */
+    let ghost: HTMLElement | null = $state.raw(null);
+    $effect.pre(() => {
+        const kind = game.story?.kind;
+        // Before the page is updated: it still shows the era that ends.
+        ghost = kind === 'release' && screen && !untrack(() => prefersReducedMotion.current) ? ghostOf(screen) : null;
+    });
+
+    $effect(() => {
+        if (game.story?.kind === 'opening') {
+            // A reset comes from the settings: the new game starts on its script.
+            view = 'script';
+            consoleOpen = false;
+        }
+    });
+
     function navigate(id: NavItemId) {
         if (id === 'script') {
             // Close the debug panel on the way out, or the next tap on its toggle would close it instead.
@@ -151,149 +173,172 @@
     {/if}
 {/snippet}
 
-<div
-    bind:this={screen}
-    class="screen"
-    class:screen-shake={game.shaking}
-    class:glitch={paradox}
-    class:incident={game.state.critical !== null}
-    data-incident={game.state.critical?.kind}
-    class:screen-flash-quantum={game.flash === 'quantum'}
-    data-design={design}
-    data-era={era}
-    data-key-hints={game.keyHintsOn ? 'on' : 'off'}
-    data-view={view}
-    data-console={sheet ? 'open' : 'ticker'}
-    data-status={statusOpen ? 'open' : 'folded'}
-    data-goal={goalOpen ? 'open' : 'folded'}
-    lang={game.locale}
->
-    <div class="bezel">
-        <header class="area-status">
-            <StatusBar
+<!-- The story stands beside the screen, not in it: the styles of the era behind must not reach it. -->
+<div class="stage" lang={game.locale}>
+    <div
+        bind:this={screen}
+        class="screen"
+        class:screen-shake={game.shaking}
+        class:glitch={paradox}
+        class:incident={game.state.critical !== null}
+        data-incident={game.state.critical?.kind}
+        class:screen-flash-quantum={game.flash === 'quantum'}
+        data-design={design}
+        data-era={era}
+        data-key-hints={game.keyHintsOn ? 'on' : 'off'}
+        data-view={view}
+        data-console={sheet ? 'open' : 'ticker'}
+        data-status={statusOpen ? 'open' : 'folded'}
+        data-goal={goalOpen ? 'open' : 'folded'}
+    >
+        <!-- Behind a modal screen, neither Tab nor a screen reader reaches the game. -->
+        <div class="bezel" inert={game.story !== null || game.celebration !== null}>
+            <header class="area-status">
+                <StatusBar
+                    state={game.state}
+                    {fmt}
+                    refused={game.refused}
+                    titleAction={DebugToggle && showDebug ? debugToggle : undefined}
+                    open={statusOpen}
+                    ontoggle={() => (statusOpen = !statusOpen)}
+                />
+            </header>
+            <main class="area-editor">
+                <ScriptEditor
+                    {lines}
+                    {fmt}
+                    language={game.language}
+                    highlight={game.highlight}
+                    file={shown}
+                    held={game.state.critical !== null}
+                    fresh={game.state.stats.manualRuns === 0}
+                    onfile={(role) => (file = role)}
+                    onrun={run}
+                />
+            </main>
+            <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions: the toggle button is the keyboard way in -->
+            <section class="area-console" onclick={tapConsole}>
+                {#if !game.state.critical}
+                    <button
+                        type="button"
+                        class="console-toggle"
+                        aria-expanded={sheet}
+                        aria-label={fmt.t(sheet ? 'console.collapse' : 'console.expand')}
+                        onclick={() => (consoleOpen = !consoleOpen)}
+                    ></button>
+                {/if}
+                <ConsolePanel
+                    anomalies={game.state.anomalies}
+                    critical={game.state.critical}
+                    log={game.log}
+                    time={game.state.time}
+                    {era}
+                    {fmt}
+                    language={game.language}
+                    onpatch={(uid) => game.patch(uid)}
+                    onfix={() => game.fixIncident()}
+                    hint={game.hint ? hintText(fmt, game.hint, game.state) : null}
+                    ondismiss={() => game.dismissHint()}
+                />
+            </section>
+            <aside class="area-panel">
+                <!-- Above the tabs: the next goal stays in sight from every panel, so no tab repeats it. -->
+                {#if goal}
+                    <GoalCard
+                        {goal}
+                        {fmt}
+                        refused={game.refused?.target.type === 'goal'}
+                        onship={() => game.ship()}
+                        onopengit={game.tab === 'git' ? undefined : () => game.setTab('git')}
+                        open={goalOpen}
+                        ontoggle={() => (goalOpen = !goalOpen)}
+                    />
+                {/if}
+                <Tabs {tabs} active={game.tab} onselect={(tab) => game.setTab(tab)} label={fmt.t('app.title')} />
+                <div class="panel-body">
+                    {#if game.tab === 'shop'}
+                        {#if game.state.critical}
+                            <p class="incident-notice">{fmt.t('incident.shopNotice')}</p>
+                        {/if}
+                        <ShopPanel
+                            {groups}
+                            {fmt}
+                            highlight={game.highlight}
+                            refused={game.refused}
+                            rewrites={pending > 0 ? rewriteRows(game.state, fmt) : []}
+                            pendingRewrites={pending}
+                            amount={game.buyAmount}
+                            onamount={(amount) => game.setBuyAmount(amount)}
+                            onbuy={(id) => game.buy(id)}
+                            ontoggle={(era) => game.toggleEra(era)}
+                            onrewrite={(id) => game.pickRewrite(id)}
+                        />
+                    {:else if game.tab === 'git'}
+                        <GitPanel
+                            state={game.state}
+                            {fmt}
+                            refused={game.refused}
+                            ongrand={() => game.grandRefactor()}
+                            onendcard={() => (game.endCardOpen = true)}
+                            onrefactor={() => game.refactor()}
+                            onbuyskill={(id) => game.buySkill(id)}
+                        />
+                    {:else if DebugPanel && showDebug && game.tab === 'debug'}
+                        <DebugPanel {game} />
+                    {:else}
+                        <SettingsPanel {game} {design} {ondesign} {onupdate} />
+                    {/if}
+                </div>
+            </aside>
+            <div class="area-run">
+                <button type="button" class="run-bar" disabled={game.state.critical !== null} onclick={runFromBar}
+                    >{runLine(def, fmt.locale)}</button
+                >
+            </div>
+            <div class="area-nav">
+                <BottomNav items={navItems} active={navActive(view, game.tab)} onselect={navigate} label={fmt.t('app.title')} />
+            </div>
+        </div>
+        <FloatingLayer floaters={game.floaters} />
+        {#if game.celebration && (!game.story || game.storyLeaving)}
+            <CelebrationScreen
+                version={game.celebration.version}
                 state={game.state}
                 {fmt}
-                refused={game.refused}
-                titleAction={DebugToggle && showDebug ? debugToggle : undefined}
-                open={statusOpen}
-                ontoggle={() => (statusOpen = !statusOpen)}
-            />
-        </header>
-        <main class="area-editor">
-            <ScriptEditor
-                {lines}
-                {fmt}
                 language={game.language}
-                highlight={game.highlight}
-                file={shown}
-                held={game.state.critical !== null}
-                fresh={game.state.stats.manualRuns === 0}
-                onfile={(role) => (file = role)}
-                onrun={run}
+                covered={game.story !== null}
+                onclose={() => game.closeCelebration()}
+                ongrand={() => game.grandRefactor()}
+                onendcard={() => (game.endCardOpen = true)}
             />
-        </main>
-        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions: the toggle button is the keyboard way in -->
-        <section class="area-console" onclick={tapConsole}>
-            {#if !game.state.critical}
-                <button
-                    type="button"
-                    class="console-toggle"
-                    aria-expanded={sheet}
-                    aria-label={fmt.t(sheet ? 'console.collapse' : 'console.expand')}
-                    onclick={() => (consoleOpen = !consoleOpen)}
-                ></button>
-            {/if}
-            <ConsolePanel
-                anomalies={game.state.anomalies}
-                critical={game.state.critical}
-                log={game.log}
-                time={game.state.time}
-                {era}
+        {/if}
+        {#if game.endCardOpen && game.state.ending}
+            <EndCardDialog
+                ending={game.state.ending}
                 {fmt}
-                language={game.language}
-                onpatch={(uid) => game.patch(uid)}
-                onfix={() => game.fixIncident()}
-                hint={game.hint ? hintText(fmt, game.hint, game.state) : null}
-                ondismiss={() => game.dismissHint()}
+                name={game.playerName}
+                onname={(name) => game.setPlayerName(name)}
+                onclose={() => (game.endCardOpen = false)}
             />
-        </section>
-        <aside class="area-panel">
-            <!-- Above the tabs: the next goal stays in sight from every panel, so no tab repeats it. -->
-            {#if goal}
-                <GoalCard
-                    {goal}
-                    {fmt}
-                    refused={game.refused?.target.type === 'goal'}
-                    onship={() => game.ship()}
-                    onopengit={game.tab === 'git' ? undefined : () => game.setTab('git')}
-                    open={goalOpen}
-                    ontoggle={() => (goalOpen = !goalOpen)}
-                />
-            {/if}
-            <Tabs {tabs} active={game.tab} onselect={(tab) => game.setTab(tab)} label={fmt.t('app.title')} />
-            <div class="panel-body">
-                {#if game.tab === 'shop'}
-                    {#if game.state.critical}
-                        <p class="incident-notice">{fmt.t('incident.shopNotice')}</p>
-                    {/if}
-                    <ShopPanel
-                        {groups}
-                        {fmt}
-                        highlight={game.highlight}
-                        refused={game.refused}
-                        rewrites={pending > 0 ? rewriteRows(game.state, fmt) : []}
-                        pendingRewrites={pending}
-                        amount={game.buyAmount}
-                        onamount={(amount) => game.setBuyAmount(amount)}
-                        onbuy={(id) => game.buy(id)}
-                        ontoggle={(era) => game.toggleEra(era)}
-                        onrewrite={(id) => game.pickRewrite(id)}
-                    />
-                {:else if game.tab === 'git'}
-                    <GitPanel
-                        state={game.state}
-                        {fmt}
-                        refused={game.refused}
-                        ongrand={() => game.grandRefactor()}
-                        onendcard={() => (game.endCardOpen = true)}
-                        onrefactor={() => game.refactor()}
-                        onbuyskill={(id) => game.buySkill(id)}
-                    />
-                {:else if DebugPanel && showDebug && game.tab === 'debug'}
-                    <DebugPanel {game} />
-                {:else}
-                    <SettingsPanel {game} {design} {ondesign} {onupdate} />
-                {/if}
-            </div>
-        </aside>
-        <div class="area-run">
-            <button type="button" class="run-bar" disabled={game.state.critical !== null} onclick={runFromBar}
-                >{runLine(def, fmt.locale)}</button
-            >
-        </div>
-        <div class="area-nav">
-            <BottomNav items={navItems} active={navActive(view, game.tab)} onselect={navigate} label={fmt.t('app.title')} />
-        </div>
+        {/if}
     </div>
-    <FloatingLayer floaters={game.floaters} />
-    {#if game.celebration}
-        <CelebrationScreen
-            celebration={game.celebration}
-            state={game.state}
-            {fmt}
-            language={game.language}
-            onclose={() => game.closeCelebration()}
-            ongrand={() => game.grandRefactor()}
-                        onendcard={() => (game.endCardOpen = true)}
-        />
+    <!-- The way out shows the new game, however early it starts. -->
+    {#if ghost && !game.storyLeaving}
+        <div class="story-ghost" inert aria-hidden="true" use:haunt={ghost}></div>
     {/if}
-    {#if game.endCardOpen && game.state.ending}
-        <EndCardDialog
-            ending={game.state.ending}
-            {fmt}
-            name={game.playerName}
-            onname={(name) => game.setPlayerName(name)}
-            onclose={() => (game.endCardOpen = false)}
-        />
+    {#if game.story}
+        {#key game.story}
+            <StoryScene
+                moment={game.story}
+                state={game.state}
+                {drawing}
+                {fmt}
+                leaving={game.storyLeaving}
+                onswitch={(id) => game.setDrawing(id)}
+                onclose={() => game.closeStory()}
+                oncovered={() => (ghost = null)}
+                onleft={() => game.endStory()}
+            />
+        {/key}
     {/if}
 </div>

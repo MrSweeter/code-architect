@@ -28,6 +28,17 @@ export function arriveAtEnding(seed: number, now: number): GameState {
     return asOfNow(final, now);
 }
 
+/** The seconds before the Singularity, which only has to ship: the game itself reaches it, and opens its screens. */
+export function arriveBeforeEnding(seed: number, now: number): GameState {
+    const state = arriveAtEnding(seed, now);
+    state.singularityAt = null;
+    state.ending = null;
+    state.critical = null;
+    state.money = BALANCE.singularityCost;
+    state.lore = state.lore.filter((id) => id !== 's_hello' && id !== 'p_reveal');
+    return state;
+}
+
 /**
  * The sim's clock starts at 0: left as is, the next load would pay decades of offline progress, and the end card would
  * be dated 1970.

@@ -15,6 +15,7 @@ import { fr } from '../src/i18n/messages/fr';
 import { PROFILES, savingForGoal, shipGoals, shouldRefactor, spendCommits, spendMoney } from '../src/sim/policy';
 import { DESIGN_IDS } from '../src/ui/designs';
 import { STORAGE_KEYS } from '../src/ui/storage';
+import { storyFaults } from './ui-story';
 
 const OUT = process.argv.find((a) => a.startsWith('--out='))?.slice(6) ?? '/tmp/ui-play';
 const UNTIL = Number(process.argv.find((a) => a.startsWith('--until-era='))?.slice(12) ?? 99);
@@ -97,6 +98,22 @@ function plan(state: GameState, rng: () => number): Action[] {
  */
 async function pauseSoon(page: Page): Promise<void> {
     await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
+}
+
+/** The story screen in front of the game, if there is one: a new game, a release and the first ending have theirs. */
+async function closeStory(page: Page): Promise<void> {
+    await page.evaluate(async () => {
+        document.querySelector<HTMLButtonElement>('.story button.btn-primary')?.click();
+        for (let j = 0; j < 8; j++) {
+            await Promise.resolve();
+        }
+    });
+}
+
+/** The opening of a new game, on a page whose clock runs: gone before anything is measured or pressed. */
+async function closeOpening(page: Page): Promise<void> {
+    await closeStory(page);
+    await page.locator('.story').waitFor({ state: 'detached' });
 }
 
 /** Clicks the actions in the page; returns how many could not be done. */
@@ -398,6 +415,7 @@ async function terminalFaults(open: () => Promise<Page>, home: string): Promise<
         const page = await open();
         await page.goto(new URL(`/?design=${id}`, home).href);
         await page.waitForSelector('.code-run-new');
+        await closeOpening(page);
         const hidden = await page.evaluate(() =>
             ['.status-title', '.editor-title', '.console-title', '.goal > .card-title'].filter((selector) => {
                 const title = document.querySelector(selector);
@@ -444,6 +462,7 @@ async function terminalFaults(open: () => Promise<Page>, home: string): Promise<
 async function parentFaults(page: Page, home: string): Promise<string[]> {
     await page.goto(new URL('/?design=classic', home).href);
     await page.waitForSelector('.code-run');
+    await closeOpening(page);
     const key = await page.locator('[data-upgrade="sleep_time"] button').getAttribute('aria-keyshortcuts');
     await page.locator('div.tabs button.tab').nth(1).click();
     await page.keyboard.press(key ?? '');
@@ -491,6 +510,7 @@ async function main(): Promise<void> {
     await page.goto(`${url}&scripted`);
     await page.waitForSelector('button.code-run');
     await pauseSoon(page);
+    await closeStory(page);
 
     const shot = async (name: string) => {
         const path = `${OUT}/${name}.png`;
@@ -648,19 +668,18 @@ async function main(): Promise<void> {
             });
             releases++;
             const after = await readState();
-            const celebrating = await page.locator('div.celebration').count();
             if (after.singularityAt !== null) {
                 log(`ENDING reached at ${hms(gameTime)} (save play time ${hms(after.singularityAt)})`);
-                const path = await shot('ending-celebration');
-                log(`  screenshot ${path}`);
+                log(`  screenshot ${await shot('ending-story')}`);
+                await closeStory(page);
+                log(`  screenshot ${await shot('ending-celebration')}`);
                 eraTimes[11] = gameTime;
                 ended = true;
             }
-            if (celebrating) {
-                await page.evaluate(() =>
-                    document.querySelector<HTMLButtonElement>('.celebration-panel > button.btn-primary')?.click(),
-                );
-            }
+            await closeStory(page);
+            await page.evaluate(() =>
+                document.querySelector<HTMLButtonElement>('.celebration-panel > button.btn-primary')?.click(),
+            );
             if (after.era !== era) {
                 era = after.era;
                 await openingCapture(era);
@@ -798,6 +817,10 @@ async function main(): Promise<void> {
     const terminalProblems = await terminalFaults(newGame, url);
     log(`CHECK15 terminal of a new game: ${terminalProblems.join(', ') || 'framed, run() in sight'}`);
 
+    // Check 14: everything above plays without the animations.
+    const storyProblems = await storyFaults(browser, url, (page) => watch(page, 'story'));
+    log(`CHECK14 story screens in motion: ${storyProblems.join(', ') || 'come and go'}`);
+
     const distinct = [...new Set(errors)];
     log(`CHECK7 console/page errors: ${errors.length} total, ${distinct.length} distinct`);
     for (const e of distinct) {
@@ -823,6 +846,7 @@ async function main(): Promise<void> {
         ...refusalProblems,
         ...terminalProblems,
         ...scrollProblems,
+        ...storyProblems,
     ].filter(Boolean);
     log(problems.length > 0 ? `FAIL: ${problems.join(', ')}` : 'PASS');
     writeFileSync(`${OUT}/run.log`, logLines.join('\n'));
