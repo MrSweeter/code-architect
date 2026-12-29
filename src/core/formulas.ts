@@ -352,14 +352,11 @@ export function simulationFactor(state: GameState): number {
 }
 
 /**
- * Gain of one cycle before the random critical and quantum rolls: nothing during a paradox, the bare
- * minimum during a critical anomaly (no multiplier counts, Commits included).
+ * Gain of one cycle before the random critical and quantum rolls: nothing during a paradox or a critical
+ * anomaly.
  */
 export function gainPerCycle(state: GameState): number {
-    if (hasCritical(state)) {
-        return BALANCE.criticalGain;
-    }
-    if (hasAnomaly(state, 'paradox')) {
+    if (hasCritical(state) || hasAnomaly(state, 'paradox')) {
         return 0;
     }
     return (

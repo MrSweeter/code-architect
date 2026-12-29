@@ -6,6 +6,7 @@ import { GameController } from '../../src/ui/game.svelte';
 import { createFormatter } from '../../src/ui/lib/formatter';
 import { goalCard } from '../../src/ui/lib/goal';
 import { logForEvent } from '../../src/ui/lib/log';
+import { buildScript } from '../../src/ui/lib/script';
 import { tabInfo } from '../../src/ui/lib/tab';
 import { memoryStore } from '../../src/ui/storage';
 import { makeContext, makeState, NOW, sequenceRng } from '../helpers';
@@ -36,6 +37,29 @@ describe('incident fix in the game controller', () => {
         );
         game.shortcut({ type: 'patch' });
         expect(game.state.anomalies).toHaveLength(0);
+    });
+});
+
+describe('run() during an incident', () => {
+    it('pays nothing and shows no number, by click or key, until the fix', () => {
+        const game = incidentGame();
+        const runComment = () => {
+            const line = buildScript(game.state, fmt, 'c').find((candidate) => candidate.runnable);
+            return line?.tokens.map((token) => token.text).join('');
+        };
+        const before = game.state.money;
+        game.shortcut({ type: 'run' }, { x: 10, y: 10 });
+        game.run(10, 10);
+        expect(game.state.money).toBe(before);
+        expect(game.floaters).toHaveLength(0);
+        expect(runComment()).toContain('Fix the incident first');
+        while (game.state.critical) {
+            game.fixIncident();
+        }
+        game.shortcut({ type: 'run' }, { x: 10, y: 10 });
+        expect(game.state.money).toBeGreaterThan(before);
+        expect(game.floaters).toHaveLength(1);
+        expect(runComment()).toContain('Click to run');
     });
 });
 

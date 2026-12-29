@@ -2,6 +2,7 @@ import {
     autoClicksPerSecond,
     cyclesPerClick,
     cyclesPerSecond,
+    hasCritical,
     qubitsPerSecond,
     starsPerSecond,
     visitorsPerSecond,
@@ -73,8 +74,14 @@ export function tickLive(state: GameState, dt: number, ctx: EngineContext): void
     }
 }
 
-/** A click on run(): one cycle, plus the GOSUB cycles and the neural link. */
+/**
+ * A click on run(): one cycle, plus the GOSUB cycles and the neural link. During a critical anomaly it does
+ * nothing and does not count as a run.
+ */
 export function manualRun(state: GameState, ctx: EngineContext): number {
+    if (hasCritical(state)) {
+        return 0;
+    }
     state.stats.manualRuns += 1;
     markAction(state);
     const gain = runClick(state, ctx);

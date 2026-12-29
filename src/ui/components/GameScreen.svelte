@@ -185,6 +185,7 @@
                 language={game.language}
                 highlight={game.highlight}
                 file={shown}
+                held={game.state.critical !== null}
                 onfile={(role) => (file = role)}
                 onrun={run}
             />
@@ -261,7 +262,9 @@
             </div>
         </aside>
         <div class="area-run">
-            <button type="button" class="run-bar" onclick={runFromBar}>{runLine(def, fmt.locale)}</button>
+            <button type="button" class="run-bar" disabled={game.state.critical !== null} onclick={runFromBar}
+                >{runLine(def, fmt.locale)}</button
+            >
         </div>
         <div class="area-nav">
             <BottomNav items={navItems} active={navActive(view, game.tab)} onselect={navigate} label={fmt.t('app.title')} />

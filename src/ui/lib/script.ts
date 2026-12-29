@@ -360,8 +360,9 @@ export function buildScript(state: GameState, fmt: Formatter, language: CodeLang
         // printf(x) prints what each click earns: it sits right above the run line it pays.
         lines.push(...renderConstructs([call('printf', [variable('x')], 'printf_x')], def, fmt.locale));
     }
+    const runHint = fmt.t(state.critical ? 'incident.heldButton' : 'script.runHint');
     lines.push({
-        text: `${runLine(def, fmt.locale)} ${trailingComment(def, fmt.locale, fmt.t('script.runHint'))}`,
+        text: `${runLine(def, fmt.locale)} ${trailingComment(def, fmt.locale, runHint)}`,
         indent: 0,
         upgrade: 'manual_run',
         runnable: true,
