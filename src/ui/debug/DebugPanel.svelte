@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onDestroy } from 'svelte';
     import { availableAnomalyKinds, spawnAnomaly } from '../../core/engine/anomalies';
     import { spawnCritical } from '../../core/engine/criticals';
     import { releaseVersion } from '../../core/engine/release';
@@ -6,6 +7,7 @@
     import { ANOMALY_KINDS, ERA_IDS, type EraId, type GameState, HINT_IDS, LORE_IDS } from '../../core/types';
     import Button from '../components/primitives/Button.svelte';
     import type { GameController } from '../game.svelte';
+    import { startAutoclicker } from './autoclicker';
     import {
         arriveAtEnding,
         arriveInEra,
@@ -15,6 +17,7 @@
         unlockLore,
         warp,
     } from './cheats';
+    import { scriptsAllowed } from './flag';
 
     let { game }: { game: GameController } = $props();
 
@@ -60,6 +63,31 @@
         await arrive('the ending', () => arriveAtEnding(seed, Date.now()));
         showEndScreen();
     }
+
+    let stopAutoclicker: (() => void) | null = $state(null);
+    let presses = $state({ sent: 0, counted: 0 });
+
+    function toggleAutoclicker() {
+        if (stopAutoclicker) {
+            stopAutoclicker();
+            stopAutoclicker = null;
+            return;
+        }
+        presses = { sent: 0, counted: 0 };
+        // As a cheat: with ?scripted its runs count, so the save is kept first.
+        game.cheat(() => {
+            stopAutoclicker = startAutoclicker(
+                (runs) => {
+                    presses.sent += 1;
+                    presses.counted += runs;
+                },
+                () => game.state.stats.manualRuns,
+            );
+        });
+    }
+
+    // Closing the panel stops it: nothing would show that it still runs.
+    onDestroy(() => stopAutoclicker?.());
 
     function showEndScreen() {
         game.celebration = { kind: 'singularity', version: releaseVersion(10, game.state.ngPlus) };
@@ -155,6 +183,24 @@
             {/each}
             <Button variant="danger" onclick={() => game.cheat((state) => resetHints(state))}>reset hints</Button>
         </div>
+    </section>
+
+    <section class="card">
+        <h3 class="card-title">input</h3>
+        <p class="card-hint">
+            A script that presses Space every millisecond.
+            {scriptsAllowed()
+                ? 'Opened with ?scripted: its runs count.'
+                : 'The game must count none. Add ?scripted to the address to let it play.'}
+        </p>
+        <div class="button-row">
+            <Button variant={stopAutoclicker ? 'primary' : 'default'} onclick={toggleAutoclicker}
+                >{stopAutoclicker ? 'stop autoclicker' : 'run autoclicker'}</Button
+            >
+        </div>
+        {#if presses.sent > 0}
+            <p class="card-hint">sent {presses.sent}, counted {presses.counted}</p>
+        {/if}
     </section>
 
     <section class="card">

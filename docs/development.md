@@ -99,7 +99,11 @@ panel and its button to `null`: `npm run build` ships none of it.
 - **anomalies:** spawn any kind the state allows; trigger the era's critical (not a drill).
 - **goals:** top up Commits and money for the next release or the Singularity; Grand Refactor now.
 - **lore():** unlock the story beats of one era or all of them, pin any stall hint, reset the hints shown.
+- **input:** run an autoclicker, a script that presses Space every millisecond, and count its presses and the runs they
+  got: none. Closing the panel stops it.
 - **screens:** open the release screen or the end screen.
+- `?scripted` in the address lets scripts press the game keys and `run()`, which the game otherwise ignores, here as in
+  the shipped build. `play:ui` and `play:smoke` need it.
 - The first cheat copies the save to `code-architect/save-precheat`; **restore pre-cheat save** brings it back.
 
 ### Designs and artboards
@@ -159,6 +163,10 @@ The player's side is in the [README](../README.md#wall-of-fame). The button "Joi
 To put a player on the wall, look at the name, the numbers and the image of their issue, and at the save if there is one
 (none of them is proof: a save can be edited). Then add the label **`on-the-wall`** to the issue. A few minutes later
 the player is on the wall, and their issue is answered and closed.
+
+The game ignores the keys and `run()` clicks of a script pasted in the browser's console. It can't see an autoclicker
+outside the page, a script that clicks the shop, or an edited save: an ending far quicker than those of
+[Pacing](../GAME.md#pacing) deserves a question.
 
 - **Two labels:** the form adds `wall-of-fame`, which only sorts the issues. `on-the-wall` publishes. GitHub lets no
   visitor add a label, and `wall.yml` ignores that one unless the owner of the repository added it.

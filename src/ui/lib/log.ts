@@ -76,6 +76,11 @@ export function languagesUnlockedLog(era: EraId): LogDraft {
     };
 }
 
+/** The answer to a script that presses the keys or clicks run() for the player. */
+export function scriptRefusedLog(): LogDraft {
+    return { tone: 'warn', render: (fmt) => fmt.t('console.scriptRefused') };
+}
+
 /**
  * Maps a game event to a console line; frequent events (plain cycles) return `null`. `era` is the era
  * when it happened: anomaly labels belong to the machine of that era.

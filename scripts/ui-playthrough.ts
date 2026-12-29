@@ -11,6 +11,7 @@ import { createSeededRng } from '../src/core/rng';
 import { deserializeState } from '../src/core/save/save';
 import type { GameState } from '../src/core/types';
 import { SKILL_IDS } from '../src/core/types';
+import { fr } from '../src/i18n/messages/fr';
 import { PROFILES, savingForGoal, shipGoals, shouldRefactor, spendCommits, spendMoney } from '../src/sim/policy';
 import { STORAGE_KEYS } from '../src/ui/storage';
 
@@ -28,6 +29,24 @@ function log(message: string): void {
 }
 const hms = (s: number) =>
     `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')} min ${String(Math.floor(s % 60)).padStart(2, '0')} s`;
+
+/** An autoclicker a player ran, word for word. */
+const AUTOCLICKER = `
+// Stop any loop that's already running
+if (typeof loopId !== 'undefined') clearInterval(loopId);
+clearInterval(window.spaceLoop);
+
+window.spaceLoop = setInterval(() => {
+  document.dispatchEvent(new KeyboardEvent('keydown', {
+    key: ' ',
+    code: 'Space',
+    keyCode: 32,
+    which: 32,
+    bubbles: true,
+    cancelable: true
+  }));
+}, 1); // milliseconds between presses
+`;
 
 type Action =
     | { t: 'buy'; id: string }
@@ -145,6 +164,69 @@ async function perform(page: Page, actions: Action[]): Promise<number> {
     }, actions);
 }
 
+/** The game as it would be saved now. */
+async function readGame(page: Page): Promise<GameState> {
+    const json = await page.evaluate((key) => {
+        window.dispatchEvent(new Event('pagehide'));
+        return localStorage.getItem(key);
+    }, STORAGE_KEYS.save);
+    return deserializeState(json as string, T0);
+}
+
+/** Runs the autoclicker for a second of the page's clock: the presses it made, and the runs the game counted. */
+async function autoclick(page: Page): Promise<{ presses: number; runs: number; acted: boolean }> {
+    const before = await readGame(page);
+    await page.evaluate(() => {
+        document.addEventListener('keydown', () => {
+            document.body.dataset.presses = String(Number(document.body.dataset.presses ?? 0) + 1);
+        });
+    });
+    await page.evaluate(AUTOCLICKER);
+    await page.clock.runFor(1000);
+    await page.evaluate('clearInterval(window.spaceLoop)');
+    const presses = Number(await page.evaluate(() => document.body.dataset.presses ?? 0));
+    const after = await readGame(page);
+    return {
+        presses,
+        runs: after.stats.manualRuns - before.stats.manualRuns,
+        acted: after.lastActionAt !== before.lastActionAt,
+    };
+}
+
+/** What is wrong with the answer of a game that scripts may not play, in words. */
+async function scriptFaults(page: Page): Promise<string[]> {
+    const found: string[] = [];
+    const { presses, runs, acted } = await autoclick(page);
+    log(`CHECK8 autoclicker: ${presses} presses, ${runs} runs counted`);
+    if (presses < 500) {
+        found.push(`the autoclicker only pressed ${presses} times`);
+    }
+    if (runs !== 0 || acted) {
+        found.push(`the autoclicker played: ${runs} runs`);
+    }
+    const runsAfter = async (act: () => Promise<unknown>) => {
+        const before = (await readGame(page)).stats.manualRuns;
+        await act();
+        return (await readGame(page)).stats.manualRuns - before;
+    };
+    const line = page.locator('button.code-run');
+    if ((await runsAfter(() => line.evaluate((button) => (button as HTMLElement).click()))) !== 0) {
+        found.push('a scripted click counted as a run');
+    }
+    // The offline page is in French by then.
+    const answers = await page.locator('li.log-line', { hasText: fr.console.scriptRefused }).count();
+    if (answers !== 1) {
+        found.push(`the console answered the scripts ${answers} times`);
+    }
+    if ((await runsAfter(() => page.keyboard.press('Space'))) !== 1) {
+        found.push("the player's Space did not run");
+    }
+    if ((await runsAfter(() => line.click())) !== 1) {
+        found.push("the player's click did not run");
+    }
+    return found;
+}
+
 async function main(): Promise<void> {
     const started = Date.now();
     const server = await createServer({ server: { port: 5199, strictPort: false }, logLevel: 'error' });
@@ -168,7 +250,8 @@ async function main(): Promise<void> {
     const page = await context.newPage();
     watch(page, 'main');
     await page.clock.install({ time: T0 });
-    await page.goto(url);
+    // The bot plays through scripted clicks, which the game ignores otherwise.
+    await page.goto(`${url}&scripted`);
     await page.waitForSelector('button.code-run');
     await pauseSoon(page);
 
@@ -177,13 +260,7 @@ async function main(): Promise<void> {
         await page.screenshot({ path });
         return path;
     };
-    const readState = async (): Promise<GameState> => {
-        const json = await page.evaluate((key) => {
-            window.dispatchEvent(new Event('pagehide'));
-            return localStorage.getItem(key);
-        }, STORAGE_KEYS.save);
-        return deserializeState(json as string, T0);
-    };
+    const readState = () => readGame(page);
 
     const rng = createSeededRng(7);
     let gameTime = 0;
@@ -393,6 +470,11 @@ async function main(): Promise<void> {
     );
     const expected = finalState.offlineIncomePerSec * 0.25 * 7200;
     const stored = await context.storageState();
+
+    // Check 8, first half: where scripts may play, the autoclicker works, so what stops it later is the game.
+    const allowed = await autoclick(page);
+    log(`CHECK8 autoclicker with ?scripted: ${allowed.presses} presses, ${allowed.runs} runs counted`);
+    const scriptProblems = allowed.runs > 0 ? [] : ['the autoclicker did not run with ?scripted'];
     await page.close();
 
     // Check 5: reopen 2 h later.
@@ -422,6 +504,29 @@ async function main(): Promise<void> {
     await page2.screenshot({ path: `${OUT}/git-tab-fr.png` });
     log(`  screenshot ${OUT}/git-tab-fr.png`);
 
+    // Check 8: a page that scripts may not play.
+    scriptProblems.push(...(await scriptFaults(page2)));
+
+    // Check 9: the autoclicker of the debug panel, on the same page, until the panel closes.
+    await page2.keyboard.press('d');
+    await page2.getByRole('button', { name: 'run autoclicker' }).click();
+    await page2.clock.runFor(1000);
+    const panelCount = await page2.locator('.debug .card-hint', { hasText: /^sent / }).textContent();
+    log(`CHECK9 debug panel autoclicker: ${panelCount}`);
+    log(`  screenshot ${OUT}/debug-autoclicker.png`);
+    await page2.screenshot({ path: `${OUT}/debug-autoclicker.png` });
+    if (!/^sent \d{3,}, counted 0$/.test(panelCount ?? '')) {
+        scriptProblems.push(`the debug panel's autoclicker says "${panelCount}"`);
+    }
+    await page2.keyboard.press('d');
+    const fakePresses = () => page2.evaluate(() => document.body.dataset.presses);
+    // The key that closed the panel is a press too: count from here.
+    const closedAt = await fakePresses();
+    await page2.clock.runFor(100);
+    if ((await fakePresses()) !== closedAt) {
+        scriptProblems.push("the debug panel's autoclicker still runs once the panel is closed");
+    }
+
     const distinct = [...new Set(errors)];
     log(`CHECK7 console/page errors: ${errors.length} total, ${distinct.length} distinct`);
     for (const e of distinct) {
@@ -441,6 +546,7 @@ async function main(): Promise<void> {
         failedClicks > 0 ? `${failedClicks} failed clicks` : '',
         mismatches > 0 ? `${mismatches} plan mismatches` : '',
         errors.length > 0 ? `${errors.length} console errors` : '',
+        ...scriptProblems,
     ].filter(Boolean);
     log(problems.length > 0 ? `FAIL: ${problems.join(', ')}` : 'PASS');
     writeFileSync(`${OUT}/run.log`, logLines.join('\n'));
