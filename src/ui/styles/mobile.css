@@ -516,6 +516,32 @@
         margin: 4px 10px 0;
     }
 
+    /* The new story line takes both lines of the ticker, cut there: a tap opens the sheet, where it is whole. */
+    .screen[data-view][data-console="ticker"] .console-pin {
+        flex: none;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        height: 44px;
+        margin: 4px 0 4px 10px;
+        padding: 0 8px;
+    }
+
+    .screen[data-view][data-console="ticker"] .console-pin > p {
+        display: -webkit-box;
+        overflow: hidden;
+        line-height: 1.3;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    .screen[data-view][data-console="ticker"] .console-pin-actions {
+        grid-column: 3;
+    }
+
+    .screen[data-view][data-console="ticker"] .console-pin-actions button:not(:last-child) {
+        display: none;
+    }
+
     .screen[data-view][data-console="ticker"] :is(.anomaly-label, .console-hint-text) {
         flex: 1 1 auto;
         min-width: 0;
@@ -535,11 +561,13 @@
     }
 
     /* One line beside a panel, which needs the room; a patch or a hint to tap keeps the two lines. */
-    .screen[data-view="panel"][data-console="ticker"] .console:not(:has(.anomaly, .console-hint)) {
+    .screen[data-view="panel"][data-console="ticker"] .console:not(:has(.anomaly, .console-hint, .console-pin)) {
         height: 32px;
     }
 
-    .screen[data-view="panel"][data-console="ticker"] .console:not(:has(.anomaly, .console-hint)) .log::before {
+    .screen[data-view="panel"][data-console="ticker"]
+        .console:not(:has(.anomaly, .console-hint, .console-pin))
+        .log::before {
         display: none;
     }
 

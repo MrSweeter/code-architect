@@ -6,7 +6,7 @@
         label,
     }: {
         /** `badge` is the accessible text of a dot drawing attention to the tab; `key` its keyboard shortcut. */
-        tabs: { id: T; label: string; badge?: string; key?: string }[];
+        tabs: { id: T; label: string; badge?: string | undefined; key?: string }[];
         active: T;
         onselect: (id: T) => void;
         label: string;

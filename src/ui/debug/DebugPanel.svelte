@@ -4,7 +4,15 @@
     import { spawnCritical } from '../../core/engine/criticals';
     import { releaseVersion } from '../../core/engine/release';
     import { currentEra } from '../../core/formulas';
-    import { ANOMALY_KINDS, ERA_IDS, type EraId, type GameState, HINT_IDS, LORE_IDS } from '../../core/types';
+    import {
+        ANOMALY_KINDS,
+        ERA_IDS,
+        type EraId,
+        type GameState,
+        HINT_IDS,
+        LORE_IDS,
+        type LoreId,
+    } from '../../core/types';
     import Button from '../components/primitives/Button.svelte';
     import type { GameController } from '../game.svelte';
     import { startAutoclicker } from './autoclicker';
@@ -53,6 +61,8 @@
     function arriveAt(target: EraId) {
         arrive(`era ${target}`, () => arriveInEra(target, seed, Date.now()));
     }
+
+    let line: LoreId = $state('p1_faster');
 
     /** Goes to the era behind the screen of the release that opens it. A new game opens on its own. */
     function arriveWithStory(target: EraId): Promise<void> {
@@ -235,7 +245,7 @@
     <section class="card">
         <h3 class="card-title">story</h3>
         <p class="card-hint">
-            Same as go_to(era), behind the full screen that opens the era: 1 is a new game. The tour goes on by itself, Continue goes faster.
+            Same as go_to(era), behind the full screen that opens the era: 1 is a new game. The tour goes on by itself, Continue goes faster. Or pin a line.
         </p>
         <div class="button-row">
             {#each ERA_IDS as id (id)}
@@ -253,6 +263,15 @@
         {#if busy}
             <p class="card-hint" role="status">{busy}</p>
         {/if}
+        <label class="field field-inline">
+            <span class="field-label">line</span>
+            <select bind:value={line}>
+                {#each LORE_IDS as id (id)}
+                    <option value={id}>{id}</option>
+                {/each}
+            </select>
+            <Button onclick={() => game.forcePin(line)}>pin</Button>
+        </label>
     </section>
 
     <section class="card">

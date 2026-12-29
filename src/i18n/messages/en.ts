@@ -463,7 +463,7 @@ export const en = {
         n10_loop: "[REL] core: it's a loop. ship it anyway. leave a note for the next you",
         n_third: '[REM] git: third time. stop reading the log and play',
     },
-    /** The full screens of the story. */
+    /** The full screens of the story, and its lines pinned in the console. */
     story: {
         /** The opening of a new game, in the script's voice: the only text these screens add. */
         opening: {
@@ -472,6 +472,8 @@ export const en = {
             start: 'Open the script',
         },
         drawing: { label: 'Story screens', passage: 'The passage', line: 'One line' },
+        openLog: 'Open git log',
+        unread: 'New commit',
     },
     /** Stall hints: one at a time, pinned on top of the console, never shown twice. */
     hint: {

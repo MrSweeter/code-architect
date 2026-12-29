@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ERAS } from '../../src/core/data/eras';
 import { eraOpening, LORE } from '../../src/core/data/lore';
-import { checkLore, dueLore, markHintShown } from '../../src/core/engine/lore';
+import { checkLore, dueLore, markHintShown, markLoreRead } from '../../src/core/engine/lore';
 import { grandRefactor, shipRelease } from '../../src/core/engine/release';
 import { manualRun } from '../../src/core/engine/tick';
 import { deserializeState, serializeState } from '../../src/core/save/save';
@@ -39,6 +39,27 @@ describe('lore', () => {
         expect(dueLore(state)).not.toContain('s3_404');
     });
 
+    it('leaves a commit unread until the git log shows it, unless a full screen just did', () => {
+        const state = makeState({
+            patch: { lifetimeCommits: 3, money: ERAS[2].releaseCost, refactorCount: 1, eraRefactors: 1 },
+        });
+        const ctx = makeContext();
+        checkLore(state, ctx);
+        expect(state.loreUnread).toEqual(['p1_faster', 'p1_ready']);
+        shipRelease(state, ctx);
+        expect(state.lore).toContain('p2_port');
+        expect(state.loreUnread).toEqual(['p1_faster', 'p1_ready']);
+        markLoreRead(state);
+        expect(state.loreUnread).toEqual([]);
+    });
+
+    it('has nothing unread in a save made before the unread mark, and drops what it does not hold', () => {
+        const { loreUnread: _, ...older } = JSON.parse(serializeState(makeState({ patch: { lore: ['p1_faster'] } })));
+        expect(deserializeState(JSON.stringify(older), NOW).loreUnread).toEqual([]);
+        const damaged = JSON.stringify({ ...older, loreUnread: ['p1_faster', 'p2_tv', 'nope'] });
+        expect(deserializeState(damaged, NOW).loreUnread).toEqual(['p1_faster']);
+    });
+
     it('gives every release a script line and a commit to quote', () => {
         for (const era of ERA_IDS.filter((id): id is Exclude<EraId, 1> => id !== 1)) {
             const { script, commit } = eraOpening(era);
@@ -51,11 +72,13 @@ describe('lore', () => {
         const state = makeState({ patch: { era: 10, singularityAt: 9000, lifetimeCommits: 5e6 } });
         state.lore = [...state.lore, ...dueLore(state)];
         state.hintsShown = ['start'];
+        state.loreUnread = ['p10_last'];
         expect(state.lore).toContain('p_reveal');
         const ctx = makeContext();
         expect(grandRefactor(state, ctx)).toBe(true);
         expect(state.lore).toContain('p_reveal');
         expect(state.hintsShown).toEqual(['start']);
+        expect(state.loreUnread).toEqual(['p10_last']);
         expect(loreOf(ctx.events)).toEqual(['s_again']);
         state.era = 4;
         expect(dueLore(state)).toEqual(['n1_notes', 'n4_leaks']);

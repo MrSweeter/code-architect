@@ -469,7 +469,7 @@ export const fr: Messages = {
         n10_loop: "[REL] core: c'est une boucle. livre quand même. laisse une note au prochain toi",
         n_third: '[REM] git: troisième fois. arrête de lire le log et joue',
     },
-    /** The full screens of the story. */
+    /** The full screens of the story, and its lines pinned in the console. */
     story: {
         opening: {
             project: '1 fichier. 1 ligne. pas de README. pas de passation.',
@@ -477,6 +477,8 @@ export const fr: Messages = {
             start: 'Ouvrir le script',
         },
         drawing: { label: "Écrans de l'histoire", passage: 'Le passage', line: 'Une seule ligne' },
+        openLog: 'Ouvrir le git log',
+        unread: 'Nouveau commit',
     },
     /** Stall hints: one at a time, pinned on top of the console, never shown twice. */
     hint: {

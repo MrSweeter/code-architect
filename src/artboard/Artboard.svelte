@@ -3,9 +3,10 @@
     import { MediaQuery } from 'svelte/reactivity';
     import { BALANCE } from '../core/data/balance';
     import { ERAS, LAST_ERA } from '../core/data/eras';
+    import { hasOwnScreen, LORE } from '../core/data/lore';
     import { releaseVersion } from '../core/engine/release';
     import { createInitialState } from '../core/state';
-    import { type EndingRecord, ERA_IDS, type EraId } from '../core/types';
+    import { type EndingRecord, ERA_IDS, type EraId, LORE_IDS } from '../core/types';
     import { LOCALE_LABELS, LOCALES, type Locale } from '../i18n';
     import CelebrationScreen from '../ui/components/CelebrationScreen.svelte';
     import ConsolePanel from '../ui/components/ConsolePanel.svelte';
@@ -26,6 +27,7 @@
     import { drawEndCard, type EndCardOptions } from '../ui/end-card/draw';
     import { CODE_LANGUAGES } from '../ui/lib/code/languages';
     import { END_CARD_DESIGNS, END_CARD_FORMATS, endCardContent, isThemed } from '../ui/lib/end-card';
+    import { commitRow } from '../ui/lib/gitlog';
     import { goalCard } from '../ui/lib/goal';
     import { hintText } from '../ui/lib/hints';
     import { upgradeRefusal } from '../ui/lib/refusal';
@@ -131,6 +133,12 @@
         return { ...gameFor(era).state, ngPlus, singularityAt: ENDING.playSeconds, ending: { ...ENDING, ngPlus } };
     }
 
+    /** A commit of the era as it comes in the console: one that no full screen shows. */
+    function newCommit(era: EraId) {
+        const id = LORE_IDS.find((id) => id.startsWith(`p${era}_`) && LORE[id].voice === 'prev' && !hasOwnScreen(id));
+        return id ? commitRow(gameFor(era).fmt, id, false) : null;
+    }
+
     const noop = () => {};
 
     /** Themed designs in every era; the fixed ones once, in the last. */
@@ -152,7 +160,7 @@
 
     const demoTabs = [
         { id: 'shop', label: 'instructions' },
-        { id: 'git', label: 'git' },
+        { id: 'git', label: 'git', badge: 'New commit' },
         { id: 'settings', label: 'settings' },
     ];
     const demoFloaters = [
@@ -340,6 +348,18 @@
                 onpatch={noop}
                 hint={hintText(gameFor(era).fmt, era === 1 ? 'start' : 'anomaly', gameFor(era).state)}
                 ondismiss={noop}
+            />
+        </div>
+        <div class="fixed-height">
+            <ConsolePanel
+                anomalies={[]}
+                log={gameFor(era).log}
+                time={gameFor(era).state.time}
+                {era}
+                fmt={gameFor(era).fmt}
+                language={gameFor(era).language}
+                onpatch={noop}
+                pin={newCommit(era)}
             />
         </div>
     {/snippet}

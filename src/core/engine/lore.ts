@@ -1,4 +1,4 @@
-import { LORE } from '../data/lore';
+import { hasOwnScreen, LORE } from '../data/lore';
 import { type GameState, type HintId, LORE_IDS, type LoreId } from '../types';
 import type { EngineContext } from './context';
 
@@ -27,8 +27,23 @@ export function dueLore(state: GameState): LoreId[] {
 /** Unlocks the beats whose moment has come and announces each one. Cheap enough to run every tick slice. */
 export function checkLore(state: GameState, ctx: EngineContext): void {
     for (const id of dueLore(state)) {
-        state.lore.push(id);
-        ctx.emit({ type: 'lore', id });
+        unlockBeat(state, id, ctx);
+    }
+}
+
+/** Unlocks one beat. A commit stays unread until the git log shows it, unless a full screen just did. */
+export function unlockBeat(state: GameState, id: LoreId, ctx: EngineContext): void {
+    state.lore.push(id);
+    if (LORE[id].voice !== 'script' && !hasOwnScreen(id)) {
+        state.loreUnread.push(id);
+    }
+    ctx.emit({ type: 'lore', id });
+}
+
+/** The git log is on screen: nothing left to point at. */
+export function markLoreRead(state: GameState): void {
+    if (state.loreUnread.length > 0) {
+        state.loreUnread = [];
     }
 }
 

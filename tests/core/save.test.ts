@@ -70,7 +70,8 @@ function everyFieldSet(): GameState {
             incidents: 5,
             date: NOW - 5000,
         },
-        lore: ['p1_init', 's1_ok'],
+        lore: ['p1_init', 's1_ok', 'p1_faster'],
+        loreUnread: ['p1_faster'],
         hintsShown: ['start', 'anomaly'],
     };
 }

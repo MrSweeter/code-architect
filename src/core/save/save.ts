@@ -89,6 +89,7 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState {
     state.hintsShown = knownIds(data.hintsShown, HINT_IDS);
     // A save without its story keeps a fresh game's: the git log is never empty.
     state.lore = Array.isArray(data.lore) ? knownIds(data.lore, LORE_IDS) : state.lore;
+    state.loreUnread = knownIds(data.loreUnread, LORE_IDS).filter((id) => state.lore.includes(id));
     // Live anomalies and buffs are short-lived and tied to the run clock: they are not restored.
     // A critical anomaly is: reloading the page must not skip its incident fix.
     return state;

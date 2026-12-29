@@ -43,6 +43,11 @@ export function openingDue(state: GameState): boolean {
     return state.stats.manualRuns === 0 && state.ngPlus === 0 && state.era === 1;
 }
 
+/** How long a line stays pinned in the console: the time to notice it, then to read it. */
+export function pinSeconds(text: string): number {
+    return 4 + text.length * 0.1;
+}
+
 export interface SceneLayout {
     phone: boolean;
     /** Screen pixels per unit of the drawing. */

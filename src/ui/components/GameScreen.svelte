@@ -1,17 +1,20 @@
 <script lang="ts">
     import DebugPanel, { DebugToggle } from 'virtual:debug-panel';
-    import { untrack } from 'svelte';
+    import { tick, untrack } from 'svelte';
     import { prefersReducedMotion } from 'svelte/motion';
+    import { MediaQuery } from 'svelte/reactivity';
+    import { LORE } from '../../core/data/lore';
     import { pendingRewrites } from '../../core/engine/rewrite';
     import { currentEra } from '../../core/formulas';
     import { DEBUG_ENABLED } from '../debug/flag';
-    import type { DesignId } from '../designs';
+    import { type DesignId, PHONE_QUERY } from '../designs';
     import type { GameController, PanelTab } from '../game.svelte';
     import { CODE_LANGUAGES } from '../lib/code/languages';
     import { runLine } from '../lib/code/render';
     import type { FileRole } from '../lib/code/types';
     import { buildFile } from '../lib/files';
     import { ghostOf, haunt } from '../lib/ghost';
+    import { authorRevealed, commitRow } from '../lib/gitlog';
     import { goalCard, goalNeedsAttention } from '../lib/goal';
     import { hintText } from '../lib/hints';
     import { fromPlayer } from '../lib/input';
@@ -88,6 +91,11 @@
     /** The phone console: a two-line ticker, or a sheet over the view. An incident holds it open until fixed. */
     let consoleOpen = $state(false);
     const sheet = $derived(consoleOpen || game.state.critical !== null);
+    const phone = new MediaQuery(PHONE_QUERY);
+    $effect(() => {
+        // The ticker has two lines: an anomaly to patch comes first, it may not last as long as the story line.
+        game.pinWaits = phone.current && !sheet && game.state.anomalies.length > 0;
+    });
 
     /** Phones fold the status bar to two rows and the goal card to one line. UI state only, not saved. */
     let statusOpen = $state(false);
@@ -117,13 +125,14 @@
     const pending = $derived(pendingRewrites(game.state));
     const paradox = $derived(game.state.anomalies.some((anomaly) => anomaly.kind === 'paradox'));
     const goal = $derived(goalCard(game.state, fmt, game.language));
-    const tabs = $derived<{ id: PanelTab; label: string; key?: string }[]>([
+    const unread = $derived(game.state.loreUnread.length > 0 ? fmt.t('story.unread') : undefined);
+    const tabs = $derived<{ id: PanelTab; label: string; key?: string; badge?: string | undefined }[]>([
         { id: 'shop', label: fmt.t('tab.shop'), key: 'I' },
-        { id: 'git', label: fmt.t('tab.git'), key: 'G' },
+        { id: 'git', label: fmt.t('tab.git'), key: 'G', badge: unread },
         { id: 'settings', label: fmt.t('tab.settings'), key: 'S' },
     ]);
     const def = $derived(CODE_LANGUAGES[game.language]);
-    const navItems = $derived<{ id: NavItemId; label: string; badge?: string }[]>([
+    const navItems = $derived<{ id: NavItemId; label: string; badge?: string | undefined }[]>([
         { id: 'script', label: fmt.t('nav.script') },
         {
             id: 'shop',
@@ -131,11 +140,19 @@
             // The goal card sits above the panel tabs: only the script view hides it.
             badge: view === 'script' && goalNeedsAttention(goal) ? fmt.t('release.badge') : undefined,
         },
-        { id: 'git', label: fmt.t('tab.git') },
+        { id: 'git', label: fmt.t('tab.git'), badge: unread },
         { id: 'settings', label: fmt.t('tab.settings') },
     ]);
 
     const drawing = $derived(shownDrawing(game.drawing, prefersReducedMotion.current));
+    const pin = $derived.by(() => {
+        const id = game.pins[0];
+        if (!id || game.pinWaits) {
+            return null;
+        }
+        return LORE[id].voice === 'script' ? fmt.t(`lore.${id}`) : commitRow(fmt, id, authorRevealed(game.state));
+    });
+
     /** The game as it was before a release, which stays in sight until the story screen covers it. */
     let ghost: HTMLElement | null = $state.raw(null);
     $effect.pre(() => {
@@ -151,6 +168,15 @@
             consoleOpen = false;
         }
     });
+
+    async function openGitLog() {
+        game.unpin();
+        game.setTab('git');
+        view = 'panel';
+        consoleOpen = false;
+        await tick();
+        screen?.querySelector('.git-log')?.scrollIntoView({ block: 'nearest' });
+    }
 
     function navigate(id: NavItemId) {
         if (id === 'script') {
@@ -239,6 +265,10 @@
                     onfix={() => game.fixIncident()}
                     hint={game.hint ? hintText(fmt, game.hint, game.state) : null}
                     ondismiss={() => game.dismissHint()}
+                    {pin}
+                    {drawing}
+                    onunpin={() => game.unpin()}
+                    onopenlog={openGitLog}
                 />
             </section>
             <aside class="area-panel">
@@ -280,6 +310,8 @@
                             refused={game.refused}
                             ongrand={() => game.grandRefactor()}
                             onendcard={() => (game.endCardOpen = true)}
+                            covered={(phone.current && sheet) || game.story !== null || game.celebration !== null}
+                            onread={() => game.readGitLog()}
                             onrefactor={() => game.refactor()}
                             onbuyskill={(id) => game.buySkill(id)}
                         />

@@ -122,6 +122,11 @@ export const LORE: Record<LoreId, LoreDef> = {
     n_third: { voice: 'you', ngPlus: 2, when: newGamePlus(2) },
 };
 
+/** Beats that have a full screen to themselves: the opening of a new game, a release, the ending. */
+export function hasOwnScreen(id: LoreId): boolean {
+    return id === 'p1_init' || id === 's_hello' || id === 'p_reveal' || LORE[id].opens !== undefined;
+}
+
 /** The script line and the commit quoted on the screen of the release that opens `era`. */
 export function eraOpening(era: EraId): { script: LoreId | null; commit: LoreId | null } {
     const ids = LORE_IDS.filter((id) => LORE[id].opens === era);

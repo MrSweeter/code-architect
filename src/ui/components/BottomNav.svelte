@@ -9,7 +9,7 @@
         label,
     }: {
         /** `badge` is the accessible text of a dot drawing attention to the item. */
-        items: { id: NavItemId; label: string; badge?: string }[];
+        items: { id: NavItemId; label: string; badge?: string | undefined }[];
         /** The item shown; `null` when the view open has no item (the debug panel). */
         active: NavItemId | null;
         onselect: (id: NavItemId) => void;

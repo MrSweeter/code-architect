@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BALANCE } from '../../src/core/data/balance';
 import { ERAS } from '../../src/core/data/eras';
+import { unlockBeat } from '../../src/core/engine/lore';
 import { exportSave, serializeState } from '../../src/core/save/save';
-import type { EraId } from '../../src/core/types';
+import type { EraId, LoreId } from '../../src/core/types';
 import { GameController } from '../../src/ui/game.svelte';
 import { currencyChoices } from '../../src/ui/lib/currency';
+import { pinSeconds } from '../../src/ui/lib/story';
 import { memoryStore, STORAGE_KEYS } from '../../src/ui/storage';
 import { makeState, NOW, sequenceRng } from '../helpers';
 
@@ -276,12 +278,90 @@ describe('GameController', () => {
         expect(game.state.stats.playSeconds).toBe(1);
     });
 
+    it('starts the console of a reloaded game with the last words of the script', () => {
+        const state = makeState({ patch: { lore: ['p1_init', 's1_ok', 's1_again', 'p1_faster'] } });
+        const storage = memoryStore({ [STORAGE_KEYS.save]: serializeState(state) });
+        const game = new GameController(options(storage));
+        expect(game.log.map((entry) => entry.render(game.fmt, 'c'))).toEqual([game.fmt.t('lore.s1_again')]);
+    });
+
     it('keeps the story drawing the player picked', () => {
         const storage = memoryStore();
         const game = new GameController(options(storage));
         expect(game.drawing).toBeNull();
         game.setDrawing('line');
         expect(new GameController(options(storage)).drawing).toBe('line');
+    });
+
+    describe('pinned story lines', () => {
+        const pinned = (...lines: LoreId[]) => {
+            const game = new GameController({
+                ...options(),
+                state: makeState({ patch: { lore: ['p1_init', 's1_ok'] } }),
+            });
+            game.cheat((state, ctx) => {
+                for (const id of lines) {
+                    unlockBeat(state, id, ctx);
+                }
+            });
+            return game;
+        };
+        const lore = (game: GameController) =>
+            game.log.filter((entry) => entry.tone === 'lore' || entry.tone === 'info');
+
+        it('shows them one at a time for their reading time, then logs them', () => {
+            const game = pinned('p1_faster', 'p1_ready');
+            expect(game.pins).toEqual(['p1_faster', 'p1_ready']);
+            expect(lore(game)).toHaveLength(0);
+            const seconds = Math.ceil(pinSeconds(game.fmt.t('lore.p1_faster')));
+            for (let second = 1; second < seconds; second++) {
+                game.advance(1);
+            }
+            expect(game.pins[0]).toBe('p1_faster');
+            game.advance(1);
+            expect(game.pins).toEqual(['p1_ready']);
+            expect(lore(game)).toHaveLength(1);
+            game.unpin();
+            expect(game.pins).toEqual([]);
+            expect(lore(game)).toHaveLength(2);
+        });
+
+        it('waits while an incident, an anomaly or a full screen hides them, and through a hidden tab', () => {
+            const game = pinned('p1_faster');
+            game.forceStory({ kind: 'release', era: 2, version: '1.0.0' });
+            for (let second = 0; second < 60; second++) {
+                game.advance(1);
+            }
+            game.endStory();
+            game.triggerIncident();
+            expect(game.state.critical).not.toBeNull();
+            for (let second = 0; second < 60; second++) {
+                game.advance(1);
+            }
+            game.state.critical = null;
+            // The ticker of phones, taken by an anomaly.
+            game.pinWaits = true;
+            for (let second = 0; second < 60; second++) {
+                game.advance(1);
+            }
+            game.pinWaits = false;
+            game.advance(3600);
+            expect(game.pins[0]).toBe('p1_faster');
+        });
+
+        it('never pins what a full screen shows, and logs the oldest when too many wait', () => {
+            const game = pinned(
+                's2_ready',
+                'p2_port',
+                's1_ok',
+                's1_again',
+                'p1_faster',
+                's1_commit',
+                'p1_ready',
+                'p2_tv',
+            );
+            expect(game.pins).toEqual(['s1_ok', 'p1_faster', 's1_commit', 'p1_ready', 'p2_tv']);
+        });
     });
 
     it('shows a lucky click every 2 s at most, without flash or shake', () => {
